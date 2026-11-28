@@ -8,6 +8,13 @@ try{const r=new URLSearchParams(location.search).get('ref');if(r)localStorage.su
 
 const $=s=>document.querySelector(s);
 const say=m=>{try{toast(m)}catch(e){alert(m)}};
+// ---------- settings: spectating + replays (both ON by default; the server copy is what other players are checked against) ----------
+const prefs=()=>{const p=(typeof S!=='undefined'&&S&&S.prefs)||{};return{spec:p.spec!==false,rep:p.rep!==false}};
+window.SUFF_prefs=prefs;
+// the weekly leaderboard runs Monday 00:00 to Sunday 23:59 UTC; this must match _wk() in the SQL
+function weekKey(){const d=new Date(),t=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()),dow=(new Date(t).getUTCDay()+6)%7;return new Date(t-dow*864e5).toISOString().slice(0,10)}
+window.SUFF_weekKey=weekKey;
+function weekResetText(){const d=new Date(),t=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()),dow=(new Date(t).getUTCDay()+6)%7,end=t+(7-dow)*864e5,ms=Math.max(0,end-Date.now()),dd=Math.floor(ms/864e5),hh=Math.floor(ms%864e5/36e5),mm=Math.floor(ms%36e5/6e4);return (dd?dd+'d ':'')+hh+'h '+mm+'m'}
 let sb=null,busy=false,profile={username:null,code:''},editing=false,isAdmin=false,roleName='unknown',diag='';
 
 const GLOGO='<svg width="18" height="18" viewBox="0 0 48 48" style="flex:none"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
@@ -84,6 +91,10 @@ function buildUI(){
           </div>
         </div>
 
+        <div style="font-weight:bold;color:#34d399;margin-bottom:4px">🔒 Privacy</div>
+        <label style="display:flex;align-items:flex-start;gap:8px;margin-bottom:6px;font-size:13px;cursor:pointer"><input type="checkbox" id="acct-spec" checked style="margin-top:3px"><span><b>👁 Spectating</b><br><span style="font-size:11px;color:#a1a1aa">Players who send you a quiz can watch you take it live.</span></span></label>
+        <label style="display:flex;align-items:flex-start;gap:8px;margin-bottom:12px;font-size:13px;cursor:pointer"><input type="checkbox" id="acct-rep" checked style="margin-top:3px"><span><b>🎞️ Replays</b><br><span style="font-size:11px;color:#a1a1aa">Death &amp; kill replay buttons in your runs, and senders can replay your finished quizzes.</span></span></label>
+
         <div style="font-weight:bold;color:#34d399;margin-bottom:4px">🎁 Invite friends</div>
         <div style="margin-bottom:6px;font-size:13px">You get <b style="color:#facc15">1,000 gold</b>, they get <b style="color:#facc15">350 gold</b>.</div>
         <input id="acct-link" class="acct-in" readonly style="font-size:12px;margin-bottom:8px">
@@ -112,6 +123,8 @@ function buildUI(){
   $('#adm-take').onclick=()=>giveGold(-1);
   for(const id of ['#adm-target','#adm-amt']){$(id).addEventListener('keydown',e=>e.stopPropagation());$(id).addEventListener('keyup',e=>e.stopPropagation())}
   $('#acct-namesave').onclick=saveName;
+  $('#acct-spec').onchange=()=>setPref('spec',$('#acct-spec').checked);
+  $('#acct-rep').onchange=()=>setPref('rep',$('#acct-rep').checked);
   $('#acct-nameinput').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')saveName()});
   $('#acct-nameinput').addEventListener('keyup',e=>e.stopPropagation());
 }
@@ -179,6 +192,13 @@ function statsHTML(){
   return rows.map(r=>`<div class="acct-stat">${r[0]}<b>${r[1]}</b></div>`).join('');
 }
 
+async function setPref(k,v){
+  S.prefs=S.prefs||{};S.prefs[k]=!!v;try{save()}catch(e){}
+  say(k==='spec'?(v?'👁 Spectating is ON: quiz senders can watch you.':'👁 Spectating is OFF: nobody can watch your quizzes.'):(v?'🎞️ Replays are ON.':'🎞️ Replays are OFF.'));
+  try{if(sb){const r=prefs();await sb.rpc('set_privacy',{p_spec:r.spec,p_rep:r.rep})}}catch(e){}
+}
+function showPrefs(){const r=prefs(),a=$('#acct-spec'),b=$('#acct-rep');if(a)a.checked=r.spec;if(b)b.checked=r.rep}
+
 async function render(){
   if(!sb)return;
   const {data:{session}}=await sb.auth.getSession();
@@ -199,6 +219,7 @@ async function render(){
   $('#acct-admin').style.display=isAdmin?'block':'none';
   $('#acct-diag').textContent='build v13-TELEPORT · role: '+roleName+' · save: '+String((S&&S.owner)||'none').slice(0,6)+' · acct: '+String(myId||'none').slice(0,6)+(diag?' · '+diag:'');
   $('#acct-stats').innerHTML=statsHTML();
+  showPrefs();
   const ranks=Object.entries(S.best||{}).slice(0,6).map(([k,v])=>k+': '+v).join(' · ');
   $('#acct-ranks').textContent=ranks?'🏆 Best ranks: '+ranks:'';
   $('#acct-link').value=profile.code?location.origin+location.pathname+'?ref='+profile.code:'Loading…';
@@ -214,6 +235,8 @@ async function loadProfile(){
       diag='profile: '+r.error.message;
     }
     if(p){profile.code=p.referral_code;profile.username=p.username||null;profile.banned=!!p.banned}
+    try{const pr=await sb.from('profiles').select('spectate_ok,replay_ok').maybeSingle();
+      if(!pr.error&&pr.data){S.prefs=S.prefs||{};S.prefs.spec=pr.data.spectate_ok!==false;S.prefs.rep=pr.data.replay_ok!==false;try{save()}catch(e){}}}catch(e){}
     const {data:r,error:re}=await sb.from('user_roles').select('role').maybeSingle();
     if(re)diag+=' role: '+re.message;
     roleName=r?r.role:'unknown';
@@ -288,7 +311,7 @@ async function afterLogin(){
 
 // ================= v5: leaderboard, gift codes, admin panel, extra admin tools =================
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let myId=null,admTab='players',spamT=null;
+let myId=null,admTab='players',spamT=null,lbScope='all',lbSort='solved';
 
 function badgeFlags(){
   const st=S.st||{},b=S.badges||{};
@@ -312,7 +335,8 @@ async function syncStats(){
   try{
     if(!sb)return;
     const st=S.st||{};
-    await sb.rpc('sync_stats',{p_streak:st.bs||0,p_solved:Object.keys(st.sol||{}).length,p_runs:(S.mem&&S.mem.runs)||0});
+    const wk=(S.wk&&S.wk.w===weekKey())?(S.wk.bs|0):0;
+    await sb.rpc('sync_stats',{p_streak:st.bs||0,p_solved:Object.keys(st.sol||{}).length,p_runs:(S.mem&&S.mem.runs)||0,p_wk_streak:wk});
     await sb.rpc('sync_profile',{p:statsBlob()});
   }catch(e){}
 }
@@ -323,6 +347,10 @@ function buildExtra(){
   document.body.insertAdjacentHTML('beforeend',`
   <div id="lb-modal" style="${WRAP}"><div style="${BOX}">
     <div style="font:900 20px Cinzel,serif;color:#facc15;margin-bottom:8px">🏆 Leaderboard</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
+      <button class="acct-b lb-scope" data-scope="all" style="background:#3f3f46">🌍 All-time</button>
+      <button class="acct-b lb-scope" data-scope="week" style="background:#3f3f46">📅 This week</button>
+    </div>
     <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
       <button class="acct-b lb-tab" data-sort="solved" style="background:#3f3f46">🧩 Solved</button>
       <button class="acct-b lb-tab" data-sort="streak" style="background:#3f3f46">🔥 Streak</button>
@@ -357,8 +385,9 @@ function buildExtra(){
   $('#lb-body').addEventListener('click',e=>{const r=e.target.closest('[data-view]');if(r)viewPlayer(r.dataset.view)});
   $('#adm-close').onclick=()=>$('#adm-modal').style.display='none';
   document.querySelectorAll('.lb-tab').forEach(b=>b.onclick=()=>showLB(b.dataset.sort));
+  document.querySelectorAll('.lb-scope').forEach(b=>b.onclick=()=>{lbScope=b.dataset.scope;showLB(lbSort==='players'?'solved':lbSort)});
   document.querySelectorAll('.adm-tab').forEach(b=>b.onclick=()=>{admTab=b.dataset.tab;admLoad()});
-  $('#acct-lb').onclick=()=>showLB('solved');
+  $('#acct-lb').onclick=()=>showLB('solved');   // opens on whichever scope you used last
   $('#acct-code').addEventListener('keydown',e=>{if(e.key==='Enter')redeemCode()});
   $('#acct-redeem').onclick=redeemCode;
   $('#adm-panel').onclick=openAdmin;
@@ -388,9 +417,11 @@ async function redeemCode(){
 
 // ---------- leaderboard ----------
 async function showLB(sort){
-  sort=sort||'solved';
+  sort=sort||'solved';lbSort=sort;
   $('#lb-modal').style.display='flex';
   $('#lb-body').textContent='Loading…';
+  document.querySelectorAll('.lb-scope').forEach(b=>b.style.background=b.dataset.scope===lbScope?'#a16207':'#3f3f46');
+  document.querySelectorAll('.lb-tab').forEach(b=>b.style.opacity=(b.dataset.sort===sort)?'1':'.7');
   await syncStats();
   await loadBadges();
   if(sort==='players'){
@@ -401,12 +432,14 @@ async function showLB(sort){
     ).join(''):'<div style="color:#a1a1aa">No players yet.</div>';
     return;
   }
-  const {data,error}=await sb.rpc('get_leaderboard',{sort_by:sort});
-  if(error){$('#lb-body').textContent='Could not load: '+error.message;return}
+  const weekly=lbScope==='week';
+  const {data,error}=await sb.rpc(weekly?'get_leaderboard_weekly':'get_leaderboard',{sort_by:sort});
+  if(error){$('#lb-body').textContent='Could not load: '+(/does not exist|schema cache/i.test(error.message)&&weekly?'run the Part 5 SQL (weekly leaderboard) in Supabase first.':error.message);return}
   const unit={solved:'puzzles',streak:'in a row',runs:'runs'}[sort]||'';
-  $('#lb-body').innerHTML=(data&&data.length)?data.map((r,i)=>
+  const note=weekly?`<div style="font-size:12px;color:#fcd34d;margin-bottom:6px">📅 Weekly board · resets in <b>${weekResetText()}</b> (Monday 00:00 UTC). Only this week's runs and scores count. Badges, pets and your all-time stats are never reset.</div>`:'';
+  $('#lb-body').innerHTML=note+((data&&data.length)?data.map((r,i)=>
     `<div data-view="${esc(r.uname)}" style="cursor:pointer;display:flex;justify-content:space-between;padding:6px 8px;border-bottom:1px solid #27272a;${r.uname===profile.username?'background:#052e22;':''}"><span>${['🥇','🥈','🥉'][i]||(i+1)+'.'} ${esc(r.uname)}</span><b style="color:#facc15">${r[sort]||0} ${unit}</b></div>`
-  ).join(''):'<div style="color:#a1a1aa">No players on the board yet.</div>';
+  ).join(''):`<div style="color:#a1a1aa">${weekly?'Nobody has scored this week yet. Be the first!':'No players on the board yet.'}</div>`);
 }
 
 // ---------- admin panel ----------

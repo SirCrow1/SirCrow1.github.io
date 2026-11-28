@@ -1263,7 +1263,10 @@ sync();
                     <button data-t="s" class="tab-btn bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold px-2 py-2 rounded transition title-font text-xs sm:text-sm w-full text-center">🛡️ Armory</button>
                     <button data-t="h" class="tab-btn bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold px-2 py-2 rounded transition title-font text-xs sm:text-sm w-full text-center">🖼️ Gallery</button>
                     <button data-t="a" class="tab-btn bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold px-2 py-2 rounded transition title-font text-xs sm:text-sm w-full text-center">🏅 Achievements</button>
-                    <button id="wgnav" type="button" class="col-span-3 bg-violet-700 hover:bg-violet-600 text-white shadow-[0_0_10px_rgba(139,92,246,0.4)] font-bold px-2 py-2 rounded transition title-font text-xs sm:text-sm w-full text-center">⚔️ Wagers &amp; Duels</button>
+                    <div class="col-span-3 grid grid-cols-2 gap-3">
+                        <button id="wgnav" type="button" class="bg-violet-700 hover:bg-violet-600 text-white shadow-[0_0_10px_rgba(139,92,246,0.4)] font-bold px-2 py-2 rounded transition title-font text-xs sm:text-sm w-full text-center">⚔️ Wagers &amp; Duels</button>
+                        <button data-t="m" class="tab-btn bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold px-2 py-2 rounded transition title-font text-xs sm:text-sm w-full text-center">🎮 Game Mode</button>
+                    </div>
                 </nav>
 
                 <!-- Tab: Profile (filled by account-v14.js) -->
@@ -1288,6 +1291,14 @@ sync();
                 <section id="t-s" hidden class="space-y-6 text-center py-8">
                     <h3 class="title-font text-lg font-bold text-emerald-400 border-b border-emerald-950 pb-2 text-left">🛡️ Armor & Skins</h3>
                     <div id="armory-shop"></div>
+                </section>
+
+                <!-- Tab: Game Mode (placeholder: the modes get added later into #gm-modes) -->
+                <section id="t-m" hidden class="space-y-6 text-center py-8">
+                    <h3 class="title-font text-lg font-bold text-emerald-400 border-b border-emerald-950 pb-2 text-left">🎮 Game Mode</h3>
+                    <div id="gm-modes" class="flex flex-col items-center gap-3">
+                        <button id="gm-soon" type="button" disabled class="w-full max-w-xs bg-zinc-800 text-zinc-400 font-bold py-4 px-6 rounded-lg border border-zinc-700 title-font text-lg cursor-not-allowed">🚧 Coming Soon</button>
+                    </div>
                 </section>
 
                 <!-- Tab: Achievements -->
@@ -1609,7 +1620,7 @@ sync();
                 const t = btn.dataset.t;
                 btn.classList.add('on', 'bg-emerald-600', 'text-zinc-950', 'shadow-[0_0_10px_rgba(16,185,129,0.4)]');
                 btn.classList.remove('bg-zinc-800', 'text-zinc-200');
-                ['d','s','g','h','a','p'].forEach(id => {
+                ['d','s','g','h','a','p','m'].forEach(id => {
                     const sec = $('#t-' + id);
                     if (sec) sec.hidden = (id !== t);
                 });
@@ -1700,7 +1711,7 @@ ${G}
         function trackStat(k,x){
             if(typeof G==='undefined'||!G||G.gal)return;const st=S.st;if(!st.sol)st.sol={};
             const before=badgeData().map(b=>b.done);
-            if(k=='p'){const r=G.rooms[G.i],key=qkey(r&&r.q);if(key)st.sol[key]=1;G.str=(G.str||0)+1;st.bs=Math.max(st.bs||0,G.str);G.pz=(G.pz||0)+1;st.tot=G.rooms.length;st.bp=Math.max(st.bp||0,G.pz)}
+            if(k=='p'){const r=G.rooms[G.i],key=qkey(r&&r.q);if(key)st.sol[key]=1;G.str=(G.str||0)+1;st.bs=Math.max(st.bs||0,G.str);try{const wk=window.SUFF_weekKey?window.SUFF_weekKey():'';if(wk){if(!S.wk||S.wk.w!==wk)S.wk={w:wk,bs:0};S.wk.bs=Math.max(S.wk.bs,G.str)}}catch(e){}G.pz=(G.pz||0)+1;st.tot=G.rooms.length;st.bp=Math.max(st.bp||0,G.pz)}
             else if(k=='l'){st.lairs[x]=1}
             else if(k=='i'){st.items[x]=1}
             else if(k=='d'){G.str=0;(G.dset||(G.dset=new Set())).add(x);st.bdk=Math.max(st.bdk||0,G.dset.size);if(G.dset.size>=GN.length+GSK.length)st.adr=1}
@@ -3035,7 +3046,7 @@ ${G}
             b.gone=1;
             die(null,16);G.ch=b
         }
-        // ----- the secret door: a faint seam in the back wall (about 2 in 5 rooms have one) -----
+        // ----- the secret door: a faint seam in the back wall (about 7 in 10 rooms have one) -----
         function secretDoorDraw(now){
             if(!G.sec||G.sec.used)return;
             const x=G.sec.x,near=Math.max(0,1-Math.hypot(G.hx-x,G.hy-150)/180),a=.1+near*.45;
@@ -3895,6 +3906,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
         }
         function pickEnding(k){if(!G||G.state!='endchoice')return;$('#bc').style.display='none';G.end=k;winStart()}
 
+        const SECRET_DOOR_CHANCE=.70;   // chance that a normal room has a secret door
         function mkRoom(){
             const r=G.rooms[G.i];SND.fast(r.boss);
             G.tg=[];G.sel=null;G.dr=null;G.w0=null;G.ka=1;G.last=0;G.hx=150;G.hy=320;G.moving=0;if(G.i>0)G.fin=.5;G.bar=mkBarrels();G.chs=[];G.deb=[];G.cn=[];G.fl=[];G.sec=null;
@@ -3904,7 +3916,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
             if(r.boss&&!r.qs){G.state='choose';$('#q').textContent='The Demon Lord blocks the gate to the princess...';showChoice();return}
             mkQ();
             G.maxX=G.wide?745:470;G.chs=mkChests();{const cand=G.wide?gapXs():[180,350];let free=cand.filter(x=>!G.chs.some(c=>Math.abs(c.x-x)<60));
-                if(Math.random()<.40){   // 40% of rooms have a secret door; if chests took every wall spot, the door wins and the crowding chest is removed
+                if(Math.random()<SECRET_DOOR_CHANCE){   // 70% of rooms have a secret door (was 40%); if chests took every wall spot, the door wins and the crowding chest is removed
                     if(!free.length&&cand.length){const x=rnd(cand);G.chs=G.chs.filter(c=>Math.abs(c.x-x)>=60);free=[x]}
                     G.sec=free.length?{x:rnd(free),used:0}:null}else G.sec=null}
             useBg(buildRoomBg());   // every room gets its own theme + decor (needs the doors from mkQ so nothing sits on a doorway)
@@ -4664,14 +4676,15 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
             }
         }
         // replay the death: restart the whole cutscene from its first frame (also un-pauses it)
+        const replaysOn=()=>{try{return !!(G&&G.gal)||!window.SUFF_prefs||window.SUFF_prefs().rep!==false}catch(e){return true}};   // Replays setting (Account window); Death Gallery replays always work
         function replayDeath(){
-            if(!G||(G.state!='dying'&&G.state!='secretDie'))return;
+            if(!G||(G.state!='dying'&&G.state!='secretDie')||!replaysOn())return;
             G.mvrep=null;
             if(G.paused)togglePause();
             if(G.state=='secretDie'){if(G.sc&&G.sc.dead){G.sc.dead.t=0;G.sc.dead.click=false;{const D=G.sc.dead;srSnd(D.type,D.blx,D.x,D.bv,G.sc)}}}   // secret-room trap deaths have their own timer
             else{G.dt=0;G.ba=null;G.bp=null;deathSnd()}
         }
-        $('#rp').addEventListener('click',e=>{e.stopPropagation();if(G&&(G.state=='clear'||G.state=='bclear'))killReplay();else replayDeath()});
+        $('#rp').addEventListener('click',e=>{e.stopPropagation();if(!replaysOn())return;if(G&&(G.state=='clear'||G.state=='bclear'))killReplay();else replayDeath()});
         $('#rp').addEventListener('mousedown',e=>e.stopPropagation());
         $('#pz').addEventListener('click',e=>{e.stopPropagation();togglePause()});
         $('#pz').addEventListener('mousedown',e=>e.stopPropagation());
@@ -4761,8 +4774,8 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
             if(G.state=='choose'){if(e.code=='Digit1'||e.code=='Numpad1')pickTrial('weak');if(e.code=='Digit2'||e.code=='Numpad2')pickTrial('bonus');return}
             if(G.state=='endchoice'){if(e.code=='Digit1'||e.code=='Numpad1')pickEnding('good');if(e.code=='Digit2'||e.code=='Numpad2')pickEnding('bad');return}
             if((G.state=='dying'||G.state=='secretDie')&&e.code=='KeyP'){togglePause();return}
-            if((G.state=='clear'||G.state=='bclear')&&e.code=='KeyR'){killReplay();return}
-            if((G.state=='dying'||G.state=='secretDie')&&e.code=='KeyR'){replayDeath();return}
+            if((G.state=='clear'||G.state=='bclear')&&e.code=='KeyR'){if(replaysOn())killReplay();return}
+            if((G.state=='dying'||G.state=='secretDie')&&e.code=='KeyR'){if(replaysOn())replayDeath();return}
             if(G.mvrep&&(e.code=='Escape'||e.code=='Space'||e.code=='Enter'||e.code=='KeyJ')){G.mvrep=null;return}
             if(G.gal&&(G.state=='dying'||G.state=='secretDie'||(G.galK&&G.galK[0]=='m'))&&!G.paused&&(e.code=='ArrowLeft'||e.code=='ArrowRight')){e.preventDefault();galStep(e.code=='ArrowRight'?1:-1);return}
             if((G.state=='dying'||G.state=='secretDie')&&G.paused)return;
@@ -4800,7 +4813,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
         function upd(dt){
             const s=G.state;
             if(G.kr){G.kr.t+=dt*30*KRSP;if(G.kr.t>=G.kr.n)G.kr=null;return}   // the game freezes while the kill replay plays
-            {const dv=(s=='dying'||s=='secretDie')?'':'none',kl=(s=='clear'||s=='bclear'),rb=$('#rp');$('#pz').style.display=dv;rb.style.display=(dv==''||kl)?'':'none';rb.style.top=kl?'.5rem':'2.75rem';{const tx=kl?'↺ Replay kill (R)':'↺ Replay (R)';if(rb.textContent!=tx)rb.textContent=tx}}
+            {const dv=(s=='dying'||s=='secretDie')?'':'none',kl=(s=='clear'||s=='bclear'),rb=$('#rp');$('#pz').style.display=dv;rb.style.display=((dv==''||kl)&&replaysOn())?'':'none';rb.style.top=kl?'.5rem':'2.75rem';{const tx=kl?'↺ Replay kill (R)':'↺ Replay (R)';if(rb.textContent!=tx)rb.textContent=tx}}
             G.cd-=dt;G.sw-=dt;if(s=='dying'&&!G.mvrep)G.dt+=dt;if(G.mvrep){G.mvrep.t+=dt*MVSPD;if(G.mvrep.t>=G.mvrep.dur)G.mvrep=null}if(s!='play')G.goal=null;
             if(s!='win')$('#tm').textContent='⏱️ '+((performance.now()-G.t0)/1e3|0)+'s';
             if(s=='play'){
@@ -6779,7 +6792,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
         // ---------- REPLAY OF THE KNIGHT'S LAST MOVES (slow motion) ----------
         const MVSPD=.6;   // replay speed: 60% of real time
         function replayMoves(){
-            if(!G||G.state!='dying'||!G.rep||G.rep.length<8)return;
+            if(!G||G.state!='dying'||!replaysOn()||!G.rep||G.rep.length<8)return;
             if(G.paused)togglePause();
             if(G.mvrep){G.mvrep=null;return}
             G.mvrep={t:0,t0:G.rep[0].t,dur:G.rep[G.rep.length-1].t-G.rep[0].t}
@@ -6812,7 +6825,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
             rpAcc+=dt;if(rpAcc<1/30)return;rpAcc-=1/30;
             G.rq=G.rq||0;rpSlot(G.rq%RPN).x.drawImage(cv,0,0,RPW,RPH);G.rq++;if((G.state=='clear'||G.state=='bclear')&&G.kq!=null&&G.rq-G.kq>=RPN-RPPRE)G.kf=1}
         // the replay only plays when the player presses the button (or R) after a kill
-        function killReplay(){if(!G||G.kr||(G.state!='clear'&&G.state!='bclear')||G.kq==null)return;const a=Math.max(G.rq-RPN+1,G.kq-RPPRE),n=G.rq-a;if(n>8)G.kr={a,n,t:0}}
+        function killReplay(){if(!G||G.kr||!replaysOn()||(G.state!='clear'&&G.state!='bclear')||G.kq==null)return;const a=Math.max(G.rq-RPN+1,G.kq-RPPRE),n=G.rq-a;if(n>8)G.kr={a,n,t:0}}
         function drawKill(now){
             const k=G.kr,f=Math.min(k.n-1,Math.floor(k.t)),sl=rpSlot((k.a+f)%RPN);
             ctx.drawImage(sl.c,0,0,W,H);

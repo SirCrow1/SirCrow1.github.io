@@ -8,10 +8,11 @@ const MOVES=[['Jab',6],['Quick Slash',8],['Dagger Stab',8],['Shield Bash',9],['R
 const ERR={not_logged_in:'Sign in first (👤 Account).',no_such_player:'No player with that name.',self:"You can't pick yourself.",bad_amount:'Check the gold amounts.',bad_pass:'Pass mark must be 1-100%.',
  bad_time:'Time limit must be 5-300 seconds (or empty).',too_many:'Too many open quizzes (max 10, or 3 for the same player).',bad_questions:'Those questions could not be used.',banned:'This account is banned.',
  not_found:'Not found.',full:'That room is full.',not_enough:'Need at least 2 players to start.',not_host:'Only the host can start.',bad_players:'Room size must be 2-10.',not_yours:'You are not in that one.',already:'Already answered.',closed:'That one is already over.',late:'Too late.',already_in_duel:'You are already in a duel.',own_duel:"That's your own duel.",not_invited:'That duel is for someone else.',wrong_round:'Round already moved on.',bad_code:'No open room with that code.',no_gold:"You don't have enough 🪙 for that room.",already_in_room:'You are already in a party room.'};
-Object.assign(ERR,{special_used:'You already used your special move this duel.',too_late:'Answer already locked in.',playing:"You can't watch a game you are playing in.",private:'That room is private. Use its room code in the box above.',not_started:'That room has not started yet. Come back when the game begins.'});
+Object.assign(ERR,{special_used:'You already used your special move this duel.',too_late:'Answer already locked in.',playing:"You can't watch a game you are playing in.",private:'That room is private. Use its room code in the box above.',not_started:'That one has not started yet. Come back when it begins.',spectate_off:'That player has spectating turned off.',replay_off:'That player has replays turned off.'});
 const $=s=>document.querySelector(s);
 const say=m=>{try{toast(m)}catch(e){alert(m)}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let QW=null,qwPoll=0,qwTick=0,qwPolling=false,RP=null;
 let sb=null,modal=null,tab='inbox',Q=null,D=null,GR=null,W=null,gPoll=0,gTick=0,gPolling=false,qTimer=0,dPoll=0,dTick=0,wPoll=0,wTick=0,wPolling=false,busy=false;
 
 const setGold=d=>{S.gold=Math.max(0,(S.gold|0)+d);save();try{shopGold()}catch(e){}try{shopRender()}catch(e){}};
@@ -19,6 +20,7 @@ const collect=()=>{try{window.SUFF_claimGold&&window.SUFF_claimGold()}catch(e){}
 const errMsg=c=>ERR[c]||('Error: '+c);
 async function rpc(fn,args,quiet){const {data,error}=await sb.rpc(fn,args||{});if(error){if(!quiet)say('⚠️ '+(/function .* does not exist|schema cache/i.test(error.message)?'Run the latest sufference-setup.sql in Supabase first.':error.message));return null}return data}
 async function loggedIn(){try{const {data}=await sb.auth.getSession();return !!(data&&data.session)}catch(e){return false}}
+const specOn=()=>{try{return window.SUFF_prefs?window.SUFF_prefs().spec!==false:true}catch(e){return true}};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ---------- turn a deck question into something the server accepts ----------
@@ -124,10 +126,10 @@ async function open(){
   if(!await loggedIn()){tab='inbox';mark();view('<div style="padding:14px;text-align:center">Sign in with Google first (👤 Account) to send quizzes and duel other players.</div>');return}
   collect();go(tab);
 }
-function close(){modal.style.display='none';clearInterval(gPoll);clearInterval(gTick);clearInterval(dPoll);clearInterval(dTick);clearInterval(qTimer);clearInterval(wPoll);clearInterval(wTick);W=null}
+function close(){modal.style.display='none';clearInterval(gPoll);clearInterval(gTick);clearInterval(dPoll);clearInterval(dTick);clearInterval(qTimer);clearInterval(wPoll);clearInterval(wTick);W=null;stopQW();RP=null}
 const mark=()=>modal.querySelectorAll('.wg-tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===tab));
 function go(t){
-  tab=t;mark();clearInterval(dPoll);clearInterval(dTick);clearInterval(gPoll);clearInterval(gTick);clearInterval(wPoll);clearInterval(wTick);W=null;
+  tab=t;mark();clearInterval(dPoll);clearInterval(dTick);clearInterval(gPoll);clearInterval(gTick);clearInterval(wPoll);clearInterval(wTick);W=null;stopQW();RP=null;
   if(Q){showQ();return}
   if(t==='inbox')inbox();else if(t==='send')sendForm();else if(t==='group')groupHome();else if(t==='watch')watchHome();else duelHome();
 }
@@ -149,7 +151,7 @@ async function inbox(){
       <div style="font-size:12px;color:#a1a1aa">${rules(c)}${res}</div>
       <div style="margin:4px 0">You risk <b style="color:#fca5a5">🪙${c.stake}</b> · pass and you win <b style="color:#86efac">🪙${c.payout}</b></div>${act}</div>`}).join('')||'<div style="color:#71717a;font-size:13px">Nothing received yet.</div>';
   const out=(r.outgoing||[]).map(c=>{
-    const act=c.status==='pending'?`<button class="wg-b wg-z" data-act="close" data-id="${c.id}">Cancel &amp; refund</button>`:'';
+    const act=c.status==='pending'?`<button class="wg-b wg-z" data-act="close" data-id="${c.id}">Cancel &amp; refund</button>`:c.status==='active'?`<button class="wg-b wg-g" data-act="qwatch" data-id="${c.id}" data-from="inbox">👁 Watch live</button>`:(c.status==='passed'||c.status==='failed')?`<button class="wg-b wg-z" data-act="qreplay" data-id="${c.id}">🎞️ Replay</button>`:'';
     const res=c.total!=null?` · they scored ${c.correct}/${c.total}`:'';
     return`<div class="wg-card"><div>To <b>${esc(c.who)}</b>: <b>${esc(c.title)}</b> ${chip(c.status)}</div>
       <div style="font-size:12px;color:#a1a1aa">${rules(c)}${res}</div>
@@ -221,10 +223,12 @@ async function play(id,stake){
 function showQ(){
   clearInterval(qTimer);
   const q=Q.qs[Q.i];let inp;
+  if(specOn())rpc('challenge_progress',{p_id:Q.id,p_answers:Q.ans},true);   // lets the sender watch live (the server checks your Spectating setting too)
   if(q.t==='mc')inp=q.o.map((o,i)=>`<button class="wg-opt" data-act="qa" data-v="${i}">${'ABCDEF'[i]}. ${esc(o)}</button>`).join('');
   else if(q.t==='tf')inp='<button class="wg-opt" data-act="qa" data-v="true">✅ True</button><button class="wg-opt" data-act="qa" data-v="false">❌ False</button>';
   else inp='<input id="wg-fb" class="wg-in" placeholder="Type your answer…" autocomplete="off"><button class="wg-b wg-g" style="margin-top:8px" data-act="qfb">Submit</button>';
   view(`<div style="display:flex;justify-content:space-between;font-size:12px;color:#a1a1aa"><span>${esc(Q.title)} · question ${Q.i+1}/${Q.qs.length}</span><span>🪙${Q.stake} at risk · pass ${Q.pass}%</span></div>
+   ${specOn()?'<div style="font-size:11px;color:#71717a">👁 The sender can watch this live. Turn it off in 👤 Account → Privacy.</div>':''}
    ${Q.secs?'<div class="wg-bar" style="margin:6px 0"><i id="wg-tb" style="width:100%;background:#fbbf24;transition:width .15s linear"></i></div>':''}
    <div style="text-align:center;margin-top:4px">${kc(myGear())}</div><div style="font:700 17px sans-serif;margin:10px 0;color:#fff">${esc(q.q)}</div>${inp}
    <div style="margin-top:8px"><button class="wg-b wg-z" data-act="qskip">Skip</button></div>`);
@@ -819,7 +823,10 @@ function groupFb(){const f=$('#gfb');if(!f||f.disabled)return;groupAnswer(f.valu
 // ---------- WATCH (spectate other players' duels and group trivia, read-only) ----------
 async function watchHome(){
   W=null;view('Loading…');
-  const r=await rpc('watch_list');if(!r||tab!=='watch')return;
+  const [r0,ch]=await Promise.all([rpc('watch_list',null,true),rpc('challenge_list',null,true)]);if(tab!=='watch')return;
+  const r=r0||{duels:[],parties:[]};
+  const live=((ch&&ch.outgoing)||[]).filter(c=>c.status==='active');
+  const qBlock=`<div style="display:flex;justify-content:space-between"><b style="color:#fcd34d">Your quizzes being played</b><button class="wg-b wg-z" data-act="refresh">↻ Refresh</button></div>`+(live.length?live.map(c=>`<div class="wg-card"><b>${esc(c.who)}</b> is taking <b>${esc(c.title)}</b><div style="font-size:12px;color:#a1a1aa">${rules(c)}</div><button class="wg-b wg-g" style="margin-top:5px" data-act="qwatch" data-id="${c.id}" data-from="watch">👁 Watch live</button></div>`).join(''):'<div style="color:#71717a;font-size:13px;margin-bottom:10px">Nobody is taking a quiz you sent right now.</div>')+(r0?'':'<div style="font-size:11px;color:#71717a;margin-bottom:10px">Live duel / group watching is not set up in the database yet.</div>')+'<div style="height:10px"></div>';
   const du=(r.duels||[]).map(d=>`<div class="wg-card"><b>${esc(d.p1)}</b> ⚔️ <b>${esc(d.p2)}</b> · ${esc(d.title)}
     <div style="font-size:12px;color:#a1a1aa">Round ${Math.min(d.rnd+1,d.n)}/${d.n} · HP ${d.hp1} vs ${d.hp2} · pot 🪙${d.stake*2}${d.watching?' · 👁 '+d.watching:''}</div>
     <button class="wg-b wg-g" style="margin-top:5px" data-act="wview" data-kind="duel" data-id="${d.id}">👁 Watch</button></div>`).join('')||'<div style="color:#71717a;font-size:13px">No public duels running right now.</div>';
@@ -827,7 +834,7 @@ async function watchHome(){
     <div style="font-size:12px;color:#a1a1aa">Round ${Math.min(d.rnd+1,d.n)}/${d.n} · pot 🪙${d.pot}${d.watching?' · 👁 '+d.watching:''}</div>
     <div style="font-size:11px;color:#a1a1aa">${(d.names||[]).map(esc).join(', ')}</div>
     <button class="wg-b wg-g" style="margin-top:5px" data-act="wview" data-kind="trivia" data-id="${d.id}">👁 Watch</button></div>`).join('')||'<div style="color:#71717a;font-size:13px">No public group rooms running right now.</div>';
-  view(`<div style="border:1px dashed #a78bfa;border-radius:8px;padding:8px;margin-bottom:10px"><b style="color:#c4b5fd">🔑 Watch a private room</b>
+  view(`${qBlock}<div style="border:1px dashed #a78bfa;border-radius:8px;padding:8px;margin-bottom:10px"><b style="color:#c4b5fd">🔑 Watch a private room</b>
     <div style="display:flex;gap:6px;margin-top:6px"><input id="wg-wcode" class="wg-in" maxlength="8" placeholder="room code" autocomplete="off" style="text-transform:uppercase;letter-spacing:3px;margin:0"><button class="wg-b wg-g" data-act="wcode">Watch</button></div></div>
     <div style="display:flex;justify-content:space-between"><b style="color:#fcd34d">Live duels</b><button class="wg-b wg-z" data-act="refresh">↻ Refresh</button></div>${du}
     <b style="color:#fcd34d;display:block;margin-top:14px">Live group trivia</b>${pa}
@@ -931,6 +938,76 @@ function renderWatchGroup(st){
   $('#wst').textContent=left?left+' of '+pls.length+' still thinking…':'Everyone locked in…';
 }
 
+// ---------- WATCH A QUIZ YOU SENT (live) + REPLAY IT AFTERWARDS ----------
+function stopQW(){clearInterval(qwPoll);clearInterval(qwTick);QW=null}
+const qwBack=()=>`<button class="wg-b wg-z" data-act="qwback">⬅ Back</button>`;
+function startQW(id,from){
+  stopQW();QW={id,from:from||'inbox',since:0,at:0,secs:null,over:false};
+  view('Connecting to the quiz…');
+  qwPoll=setInterval(pollQW,1500);qwTick=setInterval(tickQW,250);pollQW();
+}
+async function pollQW(){
+  if(!QW||qwPolling)return;
+  const id=QW.id;qwPolling=true;
+  try{
+    const st=await rpc('challenge_watch',{p_id:id},true);
+    if(!QW||QW.id!==id)return;
+    if(!st){view(`<div style="padding:10px;color:#fca5a5">Could not load. Run the Part 5 SQL (spectating) in Supabase first.</div>${qwBack()}`);stopQW();return}
+    if(!st.ok){view(`<div style="padding:12px;text-align:center"><div style="font-size:30px">🔒</div><div style="margin:6px 0">${esc(errMsg(st.err))}</div></div>${qwBack()}`);stopQW();return}
+    if(!st.live){const f=QW.from;stopQW();QW={id,from:f,over:true};renderReplayOrResult(st);return}
+    QW.since=st.since;QW.at=performance.now();QW.secs=st.secs;
+    renderQW(st);
+  }catch(e){}finally{qwPolling=false}
+}
+function tickQW(){
+  const t=$('#qw-t');if(!t||!QW||QW.over)return;
+  const s=QW.since+(performance.now()-QW.at)/1000;
+  t.textContent=QW.secs?'⏱ '+Math.max(0,QW.secs-s).toFixed(0)+'s left on this question':'⏱ thinking for '+s.toFixed(0)+'s';
+}
+function renderQW(st){
+  const dots=[];
+  for(let k=0;k<st.n;k++)dots.push(k<st.done.length?(st.done[k].ok?'✅':'❌'):k===st.i?'🟡':'⚪');
+  const sc=st.done.filter(x=>x.ok).length;
+  const feed=st.done.slice().reverse().slice(0,6).map((x,k)=>`<div style="font-size:12px;margin:3px 0;color:${x.ok?'#86efac':'#fca5a5'}">${x.ok?'✔':'✘'} ${esc(x.q)} <span style="color:#a1a1aa">→ ${esc(x.ans)}</span></div>`).join('');
+  view(`<div style="display:flex;justify-content:space-between;font-size:12px;color:#c4b5fd;margin-bottom:6px"><b>👁 ${esc(st.who)} is taking: ${esc(st.title)}</b><span>pass at ${st.pass}%</span></div>
+    <div class="wg-bar"><i style="width:${Math.round(Math.min(st.i,st.n)*100/st.n)}%;background:#a78bfa"></i></div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:#a1a1aa;margin:4px 0"><span>Question ${Math.min(st.i+1,st.n)}/${st.n} · ${sc} correct so far</span><span id="qw-t" style="color:#fcd34d;font-weight:700"></span></div>
+    <div style="font-size:16px;letter-spacing:2px;margin:6px 0;word-break:break-all">${dots.join(' ')}</div>
+    ${st.q?wQuestion(st.q):'<div style="padding:10px;color:#fcd34d">Submitting answers…</div>'}
+    <div style="font-size:11px;color:#71717a;margin-top:2px">You only watch: you cannot help or change anything. Stake 🪙${st.stake} · payout 🪙${st.payout}.</div>
+    <div style="margin-top:8px">${feed}</div><div style="margin-top:8px">${qwBack()}</div>`);
+  tickQW();
+}
+function renderReplayOrResult(st){
+  if(st.status==='forfeit'||st.correct==null){view(`<div style="padding:12px;text-align:center"><div style="font:900 20px Cinzel,serif;color:#fca5a5">💤 Timed out</div><div style="margin:6px 0">${esc(st.who)} did not finish in time.</div></div>${qwBack()}`);return}
+  if(st.replay_off){view(`<div style="padding:12px;text-align:center"><div style="font:900 20px Cinzel,serif;color:${st.status==='passed'?'#86efac':'#fca5a5'}">${st.status==='passed'?'🏆 Passed':'💀 Failed'} · ${st.correct}/${st.total}</div><div style="margin:8px 0;color:#a1a1aa">🔒 ${esc(st.who)} has replays turned off, so there is no replay to watch.</div></div>${qwBack()}`);return}
+  if(!st.replay){view(`<div style="padding:12px;text-align:center"><div style="margin:6px 0;color:#a1a1aa">No replay was recorded for this quiz (it was played before replays existed).</div></div>${qwBack()}`);return}
+  RP={items:st.replay,i:0,who:st.who,title:st.title,correct:st.correct,total:st.total,status:st.status,pass:st.pass,from:QW?QW.from:'inbox'};
+  renderReplay();
+}
+async function openReplay(id,from){
+  stopQW();QW={id,from:from||'inbox',over:true};view('Loading replay…');
+  const st=await rpc('challenge_watch',{p_id:id},true);
+  if(!QW||QW.id!==id)return;
+  if(!st){view(`<div style="padding:10px;color:#fca5a5">Could not load. Run the Part 5 SQL (spectating) in Supabase first.</div>${qwBack()}`);return}
+  if(!st.ok){view(`<div style="padding:12px;text-align:center">${esc(errMsg(st.err))}</div>${qwBack()}`);return}
+  if(st.live){startQW(id,from);return}
+  renderReplayOrResult(st);
+}
+function renderReplay(){
+  const r=RP;if(!r)return;
+  const n=r.items.length,x=r.items[r.i];
+  const opts=x.t==='mc'&&x.o?x.o.map((o,k)=>{const good=o===x.ans,bad=!x.ok&&o===x.you;return`<div class="wg-opt" style="cursor:default;${good?'border-color:#4ade80;background:#052e16':bad?'border-color:#f87171;background:#3b0a0a':'opacity:.7'}">${'ABCDEF'[k]}. ${esc(o)}${good?' ✔':''}${bad?' ← their pick':''}</div>`}).join(''):'';
+  const dots=r.items.map((y,k)=>`<span style="cursor:pointer;opacity:${k===r.i?1:.55}" data-act="rpgo" data-i="${k}">${y.ok?'✅':'❌'}</span>`).join(' ');
+  view(`<div style="display:flex;justify-content:space-between;font-size:12px;color:#c4b5fd;margin-bottom:6px"><b>🎞️ Replay: ${esc(r.who)} · ${esc(r.title)}</b><span style="color:${r.status==='passed'?'#86efac':'#fca5a5'}">${r.status==='passed'?'passed':'failed'} ${r.correct}/${r.total}</span></div>
+    <div style="font-size:16px;letter-spacing:2px;margin:4px 0;word-break:break-all">${dots}</div>
+    <div style="font-size:12px;color:#a1a1aa">Question ${r.i+1}/${n}</div>
+    <div style="font:700 17px sans-serif;margin:8px 0;color:#fff">${esc(x.q)}</div>${opts}
+    <div class="wg-card" style="margin-top:8px"><div>Correct answer: <b style="color:#86efac">${esc(x.ans)}</b></div>
+    <div>${esc(r.who)} answered: <b style="color:${x.ok?'#86efac':'#fca5a5'}">${x.you==null?'(no answer)':esc(x.you)}</b> ${x.ok?'✔':'✘'}</div></div>
+    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="wg-b wg-z" data-act="rpgo" data-i="${Math.max(0,r.i-1)}" ${r.i===0?'disabled':''}>◀ Prev</button><button class="wg-b wg-p" data-act="rpgo" data-i="${Math.min(n-1,r.i+1)}" ${r.i===n-1?'disabled':''}>Next ▶</button><button class="wg-b wg-z" data-act="qwback" style="margin-left:auto">Close</button></div>`);
+}
+
 // ---------- clicks ----------
 async function onClick(e){
   const t=e.target.closest('[data-tab],[data-act]');if(!t)return;
@@ -964,6 +1041,10 @@ async function onClick(e){
   else if(a==='wview')startWatch(t.dataset.kind,id,null);
   else if(a==='wcode')watchByCode();
   else if(a==='wback'){stopWatch();go('watch')}
+  else if(a==='qwatch')startQW(id,t.dataset.from)
+  else if(a==='qreplay')openReplay(id,'inbox')
+  else if(a==='rpgo'){if(RP){RP.i=Math.max(0,Math.min(RP.items.length-1,+t.dataset.i||0));renderReplay()}}
+  else if(a==='qwback'){const f=(RP&&RP.from)||(QW&&QW.from)||'inbox';stopQW();RP=null;go(f==='watch'?'watch':'inbox')}
   else if(a==='copycode'){const c=t.dataset.code||'';try{navigator.clipboard.writeText(c).then(()=>say('Code copied: '+c),()=>say('Room code: '+c))}catch(e){say('Room code: '+c)}}
 }
 
