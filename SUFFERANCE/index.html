@@ -7270,7 +7270,7 @@ const ARMOR_CHANCE=.2,ARMOR_RES={
  sunfire:{d:[7,12,21,27],m:'🔥 Sunfire armor shrugged off the flames!'},ivory:{d:[4,17,24],m:'🕊️ Holy ivory armor protected you!'}};
 function armorResist(dk){const k=shopS().eq.skin,a=ARMOR_RES[k];if(!a||!a.d.includes(dk))return null;return Math.random()<ARMOR_CHANCE?a.m+' (you survived)':null}
 for(const k in ARMOR_RES)if(SKINS[k]&&typeof KN!='undefined')SKINS[k].d+=' '+Math.round(ARMOR_CHANCE*100)+'% chance to survive: '+ARMOR_RES[k].d.map(i=>KN[i]).join(', ')+'.';
-const WPNS={flame:{n:'🔥 Sword Of Amon',p:350,d:'Forged in demon fire. Each swing tears open two huge crossing flame cuts that roar up from the target and scorch everything near it.',c:'#ff6a1a',rgb:'255,106,26'},ice:{n:'❄️ Blue Rose Sword',p:350,d:'A frozen blade wrapped in a blue rose. Each swing locks the target in jagged ice spikes while blue roses bloom, then everything shatters.',c:'#6fd8ff',rgb:'111,216,255'},bolt:{n:'⚡ Sword of Baal',p:400,d:'A sword that holds a storm. Each swing calls a lightning bolt down onto the target with a blinding flash and a crack of thunder.',c:'#ffe94a',rgb:'255,233,74'},void:{n:' ⚫ Tensa Zangetsu',p:450,d:'A colossal curved blade, taller than the knight. Each swing drives a massive twisting beam of red and yellow fire through the target and out the other side.',c:'#ffd23a',rgb:'255,210,58'},slay:{n:'👹 Demon Slayer',p:500,d:'A blood-red monster of a sword, bigger than the knight himself. Each swing is a huge, crushing cleave that splits the target in two.',c:'#d0102e',rgb:'235,30,50'},
+const WPNS={flame:{n:'🔥 Sword Of Amon',p:350,d:'Forged in demon fire. Each swing tears open two huge crossing flame cuts that roar up from the target and scorch everything near it.',c:'#ff6a1a',rgb:'255,106,26'},ice:{n:'❄️ Blue Rose Sword',p:350,d:'A frozen blade wrapped in a blue rose. Each swing locks the target in jagged ice spikes while blue roses bloom, then everything shatters.',c:'#6fd8ff',rgb:'111,216,255'},bolt:{n:'⚡ Sword of Baal',p:400,d:'A sword that holds a storm. Each swing calls a lightning bolt down onto the target with a blinding flash and a crack of thunder.',c:'#ffe94a',rgb:'255,233,74'},void:{n:'⚫ Tensa Zangetsu',p:450,d:'A colossal curved blade, taller than the knight. Each swing drives a massive twisting beam of red and yellow fire through the target and out the other side.',c:'#ffd23a',rgb:'255,210,58'},slay:{n:'👹 Demon Slayer',p:500,d:'A blood-red monster of a sword, bigger than the knight himself. Each swing is a huge, crushing cleave that splits the target in two.',c:'#d0102e',rgb:'235,30,50'},
  venom:{n:'💚 Lostvayne',p:400,d:'A venom-green blade that never stops moving. Each swing unleashes a rapid flurry of toxic slashes across the target.',c:'#3ddc84',rgb:'61,220,132'},
  sakura:{n:'🌸 Sakura Blade',p:400,d:'A slender pink katana. Each swing bursts into a swirl of cherry blossoms and slices through the target in a graceful arc.',c:'#ff8fc2',rgb:'255,143,194'},
  tidal:{n:'🦈 Shark Sword',p:450,d:'A living shark with a blade for a snout. Each swing it lunges at the target, jaws wide, and bites down with a crunch.',c:'#4a7bff',rgb:'74,123,255'},
@@ -7679,7 +7679,7 @@ const AOC={};function atkOff(f){if(AOC[f])return AOC[f];const Z={dx:0,dy:0};try{
   if(top<0)return null;let sx=0,n=0;for(let y=top;y<top+5;y++)for(let x=0;x<120;x++)if(ok((y*120+x)*4)){sx+=x;n++}return{x:sx/n,y:top}};
  const a=head(im,f),b=head(id,0);if(!a||!b)return Z;return AOC[f]={dx:a.x-b.x,dy:a.y-b.y}}catch(e){return Z}}
 const _ds=drawSprite;drawSprite=function(){const h=shopS(),sk=SKINS[h.eq.skin],w=WPNS[h.eq.wpn];if(!sk&&!w)return _ds.apply(this,arguments);const A=arguments;if(A[0]===sprites.attack){const sh=wSheet();if(sh){const o=A[0].img;if(o&&o.naturalWidth)window.ATKIMG=o;A[0].img=sh;try{const r=DJ.hook(A,()=>_ds.apply(this,A));if(w&&G&&G.state!='dying'){const fa=Math.floor((performance.now()/100)%4),sc=A[7]||2.2;swHandAt(handPt('attack',fa,A[4],A[5],A[6]||1,sc));if(GIANT[h.eq.wpn]&&!swBusy())heldBlade(h.eq.wpn,'attack',fa,A[4],A[5],A[6]||1,sc,performance.now()/1000)}return r}finally{A[0].img=o}}}DJ.hook(A,()=>_ds.apply(this,A));
- if(w&&(A[0]===sprites.idle||A[0]===sprites.run)&&G.state!='dying'){const sc=A[7]||2.2,dir=A[6]||1,t=performance.now()/1000,rn=A[0]===sprites.run,kd=rn?'run':'idle',fr=Math.floor((performance.now()/100)%10),hide=G&&!G.gal&&GIANT[h.eq.wpn]&&swBusy();
+ if(w&&!RLEG&&(A[0]===sprites.idle||A[0]===sprites.run)&&G.state!='dying'){const sc=A[7]||2.2,dir=A[6]||1,t=performance.now()/1000,rn=A[0]===sprites.run,kd=rn?'run':'idle',fr=Math.floor((performance.now()/100)%10),hide=G&&!G.gal&&GIANT[h.eq.wpn]&&swBusy();
  if(!hide)heldBlade(h.eq.wpn,kd,fr,A[4],A[5],dir,sc,t);if(G&&!G.gal)swHandAt(handPt(kd,fr,A[4],A[5],dir,sc))}
  if(false&&h.eq.skin=='royal'&&(A[0]===sprites.idle||A[0]===sprites.run)&&G.state!='dying'){const sc=A[7]||2.2,dir=A[6]||1,t=performance.now()/1000;ctx.save();ctx.translate(A[4]-dir*10*sc/2.2,A[5]-(66*sc/2.2)+(A[0]===sprites.run?Math.sin(t*14)*1.5:0));ctx.scale(dir*sc/2.2,sc/2.2);
   ctx.fillStyle='#d4a017';ctx.fillRect(-6,2,12,3);ctx.fillRect(-1.5,-3,3,6);
@@ -7737,7 +7737,15 @@ const HORSE_K=2.3,HORSE_SIT=-28,HAND_X=6,HAND_Y=-31;
 const MOUNT={cerb:{K:2.15,top:-40,rx:35,ry:-38,sh:28},fox:{K:2.6,top:-27,rx:14,ry:-23,sh:14},tiger:{K:2.9,top:-33,rx:17,ry:-27,sh:20},turtle:{K:2.4,sit:29,top:-18,rx:16,ry:-8,sh:17},frog:{K:3.9,sit:28,top:-17,rx:20,ry:-10,sh:19},raccoon:{K:2.6,top:-30,rx:14,ry:-23,sh:18},dodo:{K:2.6,top:-31,rx:14,ry:-33,sh:18},trex:{K:2.8,top:-41,rx:23,ry:-45,sh:24},phoenix:{K:3.6,sit:33,top:-7,rx:11,ry:-2,sh:12,fly:42},bison:{K:2.1,sit:24,top:-14,rx:39,ry:5,sh:34,fly:36},dragon:{K:2.6,sit:22,top:-11,rx:46,ry:-12,sh:44,fly:48}};
 let MKN=null;
 /* the rider's feet and shins are clipped away on every mount (rows 66+ of the knight frame, only in his own column span) so no boots poke out under the belly; the slash arc to the right is left alone */
-function riderDraw(self,A,F){const sc=A[7]||2.2,fw=A[1]||120,fh=A[2]||80,xa=A[4]+F*(36-fw/2)*sc,xb=A[4]+F*(68-fw/2)*sc,y0=A[5]+15-(fh-66)*sc;ctx.save();ctx.beginPath();ctx.rect(-5000,-5000,10000,10000);ctx.rect(Math.min(xa,xb),y0,Math.abs(xb-xa),5000);ctx.clip('evenodd');try{return MKN?MKN(A):_ds2.apply(self,A)}finally{ctx.restore()}}
+function riderDraw(self,A,F){const sc=A[7]||2.2,fw=A[1]||120,fh=A[2]||80,xa=A[4]+F*(36-fw/2)*sc,xb=A[4]+F*(68-fw/2)*sc,y0=A[5]+15-(fh-66)*sc;ctx.save();ctx.beginPath();ctx.rect(-5000,-5000,10000,10000);ctx.rect(Math.min(xa,xb),y0,Math.abs(xb-xa),5000);ctx.clip('evenodd');{const hp=riderHip(A,F);ctx.translate(hp[0],hp[1]);ctx.rotate(.08*F);ctx.translate(-hp[0],-hp[1])}   // he leans a little forward in the saddle
+ try{return MKN?MKN(A):_ds2.apply(self,A)}finally{ctx.restore()}}
+/* SEATED LEGS: the thigh lies forward along the mount's back and the boot hangs down its flank. They are cut out of the knight's own idle sprite (so armour and skin colours match) and bent at the hip and knee */
+function riderHip(A,F){const sc=A[7]||2.2;return [A[4]+F*(55-60)*sc,A[5]+15+(64.5-80)*sc]}
+function riderLegs(self,A,F){if(!G||G.state=='dying'||RLEG)return;const sc=A[7]||2.2,H=riderHip(A,F),px=x=>A[4]+F*(x-60)*sc,py=y=>A[5]+15+(y-80)*sc,Lk=8.5*sc,th=-F*1.38,K=[H[0]-Lk*Math.sin(th),H[1]+Lk*Math.cos(th)],LA=[sprites.idle,120,80,10,A[4],A[5],F,sc],bx=Math.min(px(40),px(70)),bw=Math.abs(px(70)-px(40));
+ RLEG=1;try{
+  ctx.save();ctx.translate(H[0],H[1]);ctx.rotate(th);ctx.translate(-H[0],-H[1]);ctx.beginPath();ctx.rect(bx,py(63.5),bw,py(73)-py(63.5));ctx.clip();_ds2.apply(self,LA);ctx.restore();
+  ctx.save();ctx.translate(K[0],K[1]);ctx.rotate(.18*F);ctx.translate(-px(55.5),-py(72.5));ctx.beginPath();ctx.rect(bx,py(71.5),bw,py(82)-py(71.5));ctx.clip();_ds2.apply(self,LA);ctx.restore();
+ }finally{RLEG=0}}
    // when set, draws the knight instead of the normal sprite (used by the sword-art dash)
 function mountFx(k,x,y,F,sc,u){const a=Math.sin(Math.PI*u),z=sc*(k=='dragon'?1.4:1.1),col={horse:'255,60,60',cerb:'255,60,50',fox:'255,150,40',tiger:'150,215,255',turtle:'110,255,170',frog:'70,120,230',raccoon:'235,195,105',phoenix:'255,190,60',dragon:'255,140,40',dodo:'255,170,60',trex:'255,100,50',bison:'205,230,255'}[k]||'255,255,255';
  ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
@@ -7755,7 +7763,7 @@ function mountRide(self,A,pet,ex){const m=MOUNT[pet],K=m.K,sc=(A[7]||2.2)/2.2,F=
   bob=fly?Math.sin(t0*5)*3*sc:(pet=='frog'?(mvg?(()=>{const f=FH(t0);return (-f.h*13+f.c*1.5)*sc})():0):pet=='dodo'?(mvg?Math.abs(Math.sin(t0*8))*-3.5*sc:0):pet=='trex'?(mvg?Math.abs(Math.sin(t0*4.6))*-3.2*sc:0):mvg?Math.abs(Math.sin(t0*13))*-1.5*sc:0),oy=gy-fly+bob-lg*3*sc;
  ctx.save();ctx.fillStyle=fly?'rgba(0,0,0,.22)':'rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(hx0,gy+1,m.sh*K*sc*1.05,5*sc,0,0,6.3);ctx.fill();ctx.restore();
  const cr=(clip,dt)=>{window.FROGU=(ex&&ex.u!=null)?ex.u:0;ctx.save();ctx.translate(hx0,oy);ctx.rotate(-.13*F*lg);ctx.scale(F*sc*K,sc*K);if(clip){ctx.beginPath();ctx.rect(-300,m.top+3,600,400);ctx.rect(16/K,-600,600,600);ctx.clip()}petCreature(pet,t0,dt,mvg);window.FROGU=0;ctx.restore()};
- cr(0,1/60);A[4]=hx0;A[5]=oy+m.top*K*sc+(m.sit||22)*sc;const rr=riderDraw(self,A,F);cr(1,0);   // body under the knight, then body + HEAD over him so the face is never hidden
+ cr(0,1/60);A[4]=hx0;A[5]=oy+m.top*K*sc+(m.sit||22)*sc;const rr=riderDraw(self,A,F);cr(1,0);riderLegs(self,A,F);   // body under the knight, then body + HEAD over him so the face is never hidden
   // The frog has NO riding chain, collar ring, or hand clasp.
  const e=pet=='bison'?bisonAnchor(hx0,oy,F,sc,K,lg,t0,mvg):[hx0+F*sc*K*m.rx,oy+sc*K*m.ry];   // hoisted out of the block below: the strike effect needs it for every pet, frog included
  if(pet!=='frog'){
@@ -7772,7 +7780,7 @@ function horseRide(self,A,ex){
   const sc=(A[7]||2.2)/2.2,F=A[6]||1,lg=ex?ex.lg:0,hx0=A[4]+F*lg*16*sc+mLunge(F,sc),hy0=A[5],K=HORSE_K,oy=14*sc*(1-K)-lg*3*sc,t0=performance.now()/1000,mvg=A[0]===sprites.run||!!G.moving,atk=A[0]===sprites.attack;
   const hd=(over,part)=>{ctx.save();ctx.translate(hx0,hy0+oy);ctx.rotate(-.13*F*lg);ctx.scale(F*sc*K,sc*K);if(over){ctx.beginPath();ctx.rect(-70,-13,130,70);ctx.clip()}horseDraw(t0,mvg,over,part);ctx.restore()};
   const bob=mvg?Math.abs(Math.sin(t0*13))*-1.5*sc*K:0;
-  hd(0,'b');A[4]=hx0;A[5]=hy0-lg*3*sc+HORSE_SIT*sc+bob;const rr=riderDraw(self,A,F);hd(1,'b');hd(0,'h');   // body under the knight, body over his legs, then the HEAD on top so the face and eye are never hidden
+  hd(0,'b');A[4]=hx0;A[5]=hy0-lg*3*sc+HORSE_SIT*sc+bob;const rr=riderDraw(self,A,F);hd(1,'b');riderLegs(self,A,F);hd(0,'h');   // body under the knight, body over his legs, then the HEAD on top so the face and eye are never hidden
   {ctx.save();ctx.lineCap='round';
    const hp=(x,y)=>[hx0+F*sc*K*x,hy0+oy+bob+sc*K*y],kp=(x,y)=>[hx0+F*sc*x,A[5]+sc*y];
    const e=hp(43.6,-25.6),h=kp(HAND_X,HAND_Y),sag=(atk?10:7)*sc+Math.sin(t0*2.2)*1.2*sc,m=[(e[0]+h[0])/2,Math.max(e[1],h[1])+sag];
@@ -7819,7 +7827,7 @@ const ATKA=[-1.1,.9,1.5,1.9];   // blade angle for each swing frame while he das
 function handPt(kind,fr,x,y,f,sc){const L=HND[kind],p=L[fr%L.length];return [x+f*(p[0]-60)*sc,y+(p[1]-80)*sc+15]}
 function heldBlade(k,kind,fr,x,y,f,sc,t){const hp=handPt(kind,fr,x,y,f,sc),ts=GIANT[k]||BIG[k]||1,L=HND[kind],a=kind=='attack'?ATKA[fr%4]:kind=='run'?-0.95+(L[fr%L.length][1]-58)*.02:HELD0;
  ctx.save();ctx.translate(hp[0],hp[1]);ctx.scale(f*ts,ts);ctx.rotate(a);weaponDraw(k,t);ctx.restore();return hp}
-let SWHT=0;function swHandAt(p){let q;try{const m=new DOMPoint(p[0],p[1]).matrixTransform(ctx.getTransform());q={x:m.x,y:m.y+4}}catch(e){q={x:p[0],y:p[1]+4}}
+let RLEG=0;let SWHT=0;function swHandAt(p){let q;try{const m=new DOMPoint(p[0],p[1]).matrixTransform(ctx.getTransform());q={x:m.x,y:m.y+4}}catch(e){q={x:p[0],y:p[1]+4}}
  const n=performance.now();if(SWH&&n-SWHT<150){q={x:SWH.x+(q.x-SWH.x)*.45,y:SWH.y+(q.y-SWH.y)*.45}}SWH=q;SWHT=n}   // oversized blades: Shark Sword, and a Demon Slayer taller than the knight
 const NEWW=new Set(['flame','ice','venom','bolt','slay','tidal','sakura','holy','obsidian','void']);
 function weaponDrawNew(k,t,c,nofx){c=c||ctx;
@@ -7954,7 +7962,7 @@ const swBusy=()=>SWFX.some(e=>GIANT[e.k]&&e.t<e.dur);
 function swHand(x,y,f){try{const p=new DOMPoint(x+f*5,y-26).matrixTransform(ctx.getTransform());SWH={x:p.x,y:p.y}}catch(e){SWH={x:x+f*5,y:y-26}}}
 /* during a sword art the knight keeps holding his giant blade */
 function swArtImg(img){try{if(!G.gal&&GIANT[shopS().eq.wpn])return wSheet()||img}catch(e){}return img}
-function swArtHeld(x,y,F,fr,sc){if(!G||G.gal||G.state=='dying')return;const k=shopS().eq.wpn;if(!GIANT[k])return;sc=sc||2.2;fr=fr||0;swHandAt(handPt('attack',fr,x,y,F,sc));if(swBusy())return;heldBlade(k,'attack',fr,x,y,F,sc,performance.now()/1000)}
+function swArtHeld(x,y,F,fr,sc){if(RLEG||!G||G.gal||G.state=='dying')return;const k=shopS().eq.wpn;if(!GIANT[k])return;sc=sc||2.2;fr=fr||0;swHandAt(handPt('attack',fr,x,y,F,sc));if(swBusy())return;heldBlade(k,'attack',fr,x,y,F,sc,performance.now()/1000)}
 function swSpawn(k,x,y){const hx=SWH?SWH.x:G.hx+(G.face||1)*5,hy=SWH?SWH.y:G.hy-26;if(GIANT[k])for(let i=SWFX.length-1;i>=0;i--)if(GIANT[SWFX[i].k])SWFX.splice(i,1);   // spamming restarts the swing instead of stacking clones
  if(SWFX.length>3)SWFX.shift();
  SWFX.push({k,x,y,hx,hy,f:x>=hx-12?1:-1,t:0,dur:SW_DUR[k]||.85,seed:Math.random()*100,s1:0,s2:0,s3:0})}
