@@ -808,6 +808,7 @@ KN[30]='Lava Bath';ONES[30]=ONES['s:lava'];BEDS[30]=BEDS['s:lava'];BA[30]=2.8;LD
 
 // ---- puzzle-room deaths: each gets its OWN sound, timed to its animation (they used to borrow the axe / boulder / ghost sounds) ----
 const PZ=(k,d,one,bed)=>{const key='s:'+k;ONES[key]=one;BEDS[key]=bed||(()=>{DRIPS(.8)});BA[key]=d;LD[key]=d+.2};
+SFX.crunch=t=>{[0,.025,.055].forEach(d=>{noise('s',t+d,.05,.75,'bandpass',2600,600,2.2);noise('s',t+d+.008,.03,.4,'highpass',4200,0,.8)});sweep('s','square',300,70,t,.09,.22);sweep('s','sine',170,40,t,.24,.8);noise('s',t+.07,.16,.35,'lowpass',900,180,1)};
 SFX.lose=t=>{[392,330,262,196].forEach((f,i)=>note('s','triangle',f,t+i*.16,.5,.18,1,0,1));sweep('s','sine',120,40,t+.5,.5,.2)};
 PZ('quarter',2.7,t=>{   // TIC-TAC-TOE: four chains whip in, hooks bite, the knight is torn in four
   [0,.03,.06,.09].forEach(d=>swl(t+.1+d,.3,.35,'bandpass',900,3500,.5,1.5));[.38,.4,.42,.44].forEach(d=>{metal(t+d,.3,rnd(500,900),.3);crk(t+d,.5)});
@@ -3906,7 +3907,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
         }
         function pickEnding(k){if(!G||G.state!='endchoice')return;$('#bc').style.display='none';G.end=k;winStart()}
 
-        const SECRET_DOOR_CHANCE=.70;   // chance that a normal room has a secret door
+        const SECRET_DOOR_CHANCE=.90;   // chance that a normal room has a secret door
         function mkRoom(){
             const r=G.rooms[G.i];SND.fast(r.boss);
             G.tg=[];G.sel=null;G.dr=null;G.w0=null;G.ka=1;G.last=0;G.hx=150;G.hy=320;G.moving=0;if(G.i>0)G.fin=.5;G.bar=mkBarrels();G.chs=[];G.deb=[];G.cn=[];G.fl=[];G.sec=null;
@@ -3916,7 +3917,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
             if(r.boss&&!r.qs){G.state='choose';$('#q').textContent='The Demon Lord blocks the gate to the princess...';showChoice();return}
             mkQ();
             G.maxX=G.wide?745:470;G.chs=mkChests();{const cand=G.wide?gapXs():[180,350];let free=cand.filter(x=>!G.chs.some(c=>Math.abs(c.x-x)<60));
-                if(Math.random()<SECRET_DOOR_CHANCE){   // 70% of rooms have a secret door (was 40%); if chests took every wall spot, the door wins and the crowding chest is removed
+                if(Math.random()<SECRET_DOOR_CHANCE){   // SECRET_DOOR_CHANCE of rooms have a secret door; if chests took every wall spot, the door wins and the crowding chest is removed
                     if(!free.length&&cand.length){const x=rnd(cand);G.chs=G.chs.filter(c=>Math.abs(c.x-x)>=60);free=[x]}
                     G.sec=free.length?{x:rnd(free),used:0}:null}else G.sec=null}
             useBg(buildRoomBg());   // every room gets its own theme + decor (needs the doors from mkQ so nothing sits on a doorway)
@@ -4458,7 +4459,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
         }
         // mounted sword art: the mount rears up and lunges with its own strike while the knight swings
         function rideSkill(x,ks,p,F,pet){const im=sprites.attack,f=Math.min(3,Math.floor(Math.min(1,p*1.15)*4)),lp=Math.sin(Math.PI*Math.min(1,Math.max(0,(p-.2)/.55))),u=p>.3&&p<.75?(p-.3)/.45:null;
-            const kd=A=>{if(im.loaded){ctx.save();ctx.translate(A[4],A[5]);ctx.scale(F,1);ctx.drawImage(im.img,f*120,0,120,80,-(120*ks)/2,-(80*ks)+15,120*ks,80*ks);ctx.restore()}};
+            const kd=A=>{if(im.loaded){ctx.save();ctx.translate(A[4],A[5]);ctx.scale(F,1);ctx.drawImage(swArtImg(im.img),f*120,0,120,80,-(120*ks)/2,-(80*ks)+15,120*ks,80*ks);ctx.restore();if(ctx.globalAlpha>.9)swArtHeld(A[4],A[5],F,f,ks)}};
             MKN=kd;try{const A=[im,120,80,4,x,G.hy,F,ks],ex={lg:lp,u};if(pet=='horse')horseRide(null,A,ex);else mountRide(null,A,pet,ex)}finally{MKN=null}}
         // the knight himself: wind-up, dash forward with afterimages, strike, glide back
         function skKnight(kx,ks){
@@ -4469,8 +4470,8 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
                 if(G.bk&&G.bk.fin==null&&G.bk.t>=1&&BKC[G.bk.kind]&&BKC[G.bk.kind].filter){ctx.filter=BKC[G.bk.kind].filter;ctx.shadowColor=BKC[G.bk.kind].glow;ctx.shadowBlur=16}   // BANKAI: black armor + blood-red glow / ULTRA INSTINCT: silver
                 if(ride){rideSkill(kx+o,ks,p,F,pet);ctx.restore();return}   // mounted: the knight and his mount dash and strike together
                 ctx.translate(kx+o,G.hy);ctx.scale(F,1);
-                if(im.loaded){const f=Math.min(3,Math.floor(Math.min(1,p*1.15)*4));ctx.drawImage(im.img,f*120,0,120,80,-(120*ks)/2,-(80*ks)+15,120*ks,80*ks)}
-                else{R('#7d8590',-10,-35,20,26)}ctx.restore()};
+                if(im.loaded){const f=Math.min(3,Math.floor(Math.min(1,p*1.15)*4));ctx.drawImage(swArtImg(im.img),f*120,0,120,80,-(120*ks)/2,-(80*ks)+15,120*ks,80*ks)}
+                else{R('#7d8590',-10,-35,20,26)}ctx.restore();if(al==1)swArtHeld(kx+o,G.hy,F,Math.min(3,Math.floor(Math.min(1,p*1.15)*4)),ks)};
             if(p>.2&&p<.8)for(let g=3;g>=1;g--)draw(off(p-g*.05),.28/g);   // afterimages
             draw(off(p),1);
         }
@@ -7237,10 +7238,10 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
                     }
                 st=s;
                 const nw=performance.now(),dtt=Math.min(.1,(nw-pt0)/1000);pt0=nw;
-                if(Math.hypot(G.hx-phx,G.hy-phy)>110){ox=G.hx-(G.face||1)*36;oy=G.hy-62;fi=0}   // knight teleported (new room, secret door, respawn): orb appears beside him instead of flying across
+                if(Math.hypot(G.hx-phx,G.hy-phy)>110){ox=G.hx-(G.face||1)*62;oy=G.hy-86;fi=0}   // knight teleported (new room, secret door, respawn): orb appears beside him instead of flying across
                 phx=G.hx;phy=G.hy;fi=Math.min(1,fi+dtt/.6);
                 const thru=(s=='clear'&&!G.last&&G.ka!=null)?Math.max(0,Math.min(1,G.ka)):1;   // goes through the door with him and fades with him
-                const pu=!dead&&!G.gal&&shopS().eq.pet&&!mountedNow(),tx=pu?G.hx-(G.face||1)*6:(dead?dp.x:G.hx)-(G.face||1)*(tier()==2?22:36),ty=pu?G.hy-118:(dead?dp.y:G.hy)-62,t=performance.now()/1000;   // pet is out beside him: the orb floats above his head instead of behind him where the pet walks
+                const pu=!dead&&!G.gal&&shopS().eq.pet&&!mountedNow(),tx=pu?G.hx-(G.face||1)*26:(dead?dp.x:G.hx)-(G.face||1)*(tier()==2?44:62),ty=pu?G.hy-142:(dead?dp.y:G.hy)-86,t=performance.now()/1000;   // pet is out beside him: the orb floats above his head instead of behind him where the pet walks
                 ox+=(tx-ox)*.14;oy+=(ty-oy)*.14;
                 const sc=1-dmg*.05,fl=dead?(.35+Math.random()*.4):(tier()==2?.8+Math.random()*.2:1);
                 orb.style.left=(ox/800*100)+'%';orb.style.top=((oy+Math.sin(t*(tier()?3:1.6))*4)/450*100)+'%';
@@ -7269,12 +7270,12 @@ const ARMOR_CHANCE=.2,ARMOR_RES={
  sunfire:{d:[7,12,21,27],m:'🔥 Sunfire armor shrugged off the flames!'},ivory:{d:[4,17,24],m:'🕊️ Holy ivory armor protected you!'}};
 function armorResist(dk){const k=shopS().eq.skin,a=ARMOR_RES[k];if(!a||!a.d.includes(dk))return null;return Math.random()<ARMOR_CHANCE?a.m+' (you survived)':null}
 for(const k in ARMOR_RES)if(SKINS[k]&&typeof KN!='undefined')SKINS[k].d+=' '+Math.round(ARMOR_CHANCE*100)+'% chance to survive: '+ARMOR_RES[k].d.map(i=>KN[i]).join(', ')+'.';
-const WPNS={flame:{n:'🔥 Flame Blade',p:350,d:'A roaring fire aura with embers streaming off the blade.',c:'#ff6a1a',rgb:'255,106,26'},ice:{n:'🧊 Frost Edge',p:350,d:'Frozen glow and drifting ice shards.',c:'#6fd8ff',rgb:'111,216,255'},bolt:{n:'⚡ Lightning Rapier',p:400,d:'Crackling electric aura with flickering sparks.',c:'#ffe94a',rgb:'255,233,74'},void:{n:'🌀 Void Reaper',p:450,d:'A dark violet aura with orbiting void orbs.',c:'#a24dff',rgb:'162,77,255'},slay:{n:'👹 Demon Slayer',p:500,d:'A blood-red aura that drips dark sparks.',c:'#d0102e',rgb:'235,30,50'},
- venom:{n:'🐍 Venom Fang',p:400,d:'A toxic green blade that drips glowing poison.',c:'#3ddc84',rgb:'61,220,132'},
- sakura:{n:'🌸 Sakura Blade',p:400,d:'A pink katana trailing drifting petals.',c:'#ff8fc2',rgb:'255,143,194'},
- tidal:{n:'🌊 Tidal Edge',p:450,d:'A deep-blue wavy blade with rolling water arcs.',c:'#4a7bff',rgb:'74,123,255'},
- holy:{n:'✨ Holy Lightbringer',p:550,d:'A white-gold blade crowned with a pulsing halo.',c:'#fff6d0',rgb:'255,246,208'},
- obsidian:{n:'🖤 Obsidian Fang',p:500,d:'A jagged black blade wreathed in grey mist.',c:'#8b8b9e',rgb:'139,139,158'}};
+const WPNS={flame:{n:'🔥 Sword Of Amon',p:350,d:'Forged in demon fire. Each swing tears open two huge crossing flame cuts that roar up from the target and scorch everything near it.',c:'#ff6a1a',rgb:'255,106,26'},ice:{n:'❄️ Blue Rose Sword',p:350,d:'A frozen blade wrapped in a blue rose. Each swing locks the target in jagged ice spikes while blue roses bloom, then everything shatters.',c:'#6fd8ff',rgb:'111,216,255'},bolt:{n:'⚡ Sword of Baal',p:400,d:'A sword that holds a storm. Each swing calls a lightning bolt down onto the target with a blinding flash and a crack of thunder.',c:'#ffe94a',rgb:'255,233,74'},void:{n:' ⚫ Tensa Zangetsu',p:450,d:'A colossal curved blade, taller than the knight. Each swing drives a massive twisting beam of red and yellow fire through the target and out the other side.',c:'#ffd23a',rgb:'255,210,58'},slay:{n:'👹 Demon Slayer',p:500,d:'A blood-red monster of a sword, bigger than the knight himself. Each swing is a huge, crushing cleave that splits the target in two.',c:'#d0102e',rgb:'235,30,50'},
+ venom:{n:'💚 Lostvayne',p:400,d:'A venom-green blade that never stops moving. Each swing unleashes a rapid flurry of toxic slashes across the target.',c:'#3ddc84',rgb:'61,220,132'},
+ sakura:{n:'🌸 Sakura Blade',p:400,d:'A slender pink katana. Each swing bursts into a swirl of cherry blossoms and slices through the target in a graceful arc.',c:'#ff8fc2',rgb:'255,143,194'},
+ tidal:{n:'🦈 Shark Sword',p:450,d:'A living shark with a blade for a snout. Each swing it lunges at the target, jaws wide, and bites down with a crunch.',c:'#4a7bff',rgb:'74,123,255'},
+ holy:{n:'🗡️ Excalibur',p:550,d:'The legendary sword of kings. Each swing calls down a pillar of blinding golden light, a sunburst and a rain of glowing feathers.',c:'#fff6d0',rgb:'255,246,208'},
+ obsidian:{n:'🖤 Yoru',p:500,d:'A black and gold cross sword. Each swing carves one enormous green slash straight through the target, with echoes cutting either side.',c:'#22e55e',rgb:'34,229,94'}};
 const PETS={crow:{n:'🐦‍⬛ Crow',p:0,e:'🐦‍⬛',d:'+1 gold from every chest, barrel and crate.'},cat:{n:'🐈‍⬛ Cat',p:450,e:'🐈‍⬛',d:'+2 gold every room you clear.'},dragon:{n:'🐉 Azure Dragon (Mount)',p:1450,e:'🐉',d:'Mount. +11 gold every room you clear.'},
  cerb:{n:'🐕 Cerberus (Mount)',p:1300,e:'🐕',d:'Mount. +10 gold every room you clear.'},
  fox:{n:'🦊 Nine-Tailed Fox (Mount)',p:900,e:'🦊',d:'Mount. +6 gold every room you clear.'},
@@ -7677,8 +7678,9 @@ const AOC={};function atkOff(f){if(AOC[f])return AOC[f];const Z={dx:0,dy:0};try{
   let top=-1;for(let y=0;y<80&&top<0;y++)for(let x=0;x<120;x++)if(ok((y*120+x)*4)){top=y;break}
   if(top<0)return null;let sx=0,n=0;for(let y=top;y<top+5;y++)for(let x=0;x<120;x++)if(ok((y*120+x)*4)){sx+=x;n++}return{x:sx/n,y:top}};
  const a=head(im,f),b=head(id,0);if(!a||!b)return Z;return AOC[f]={dx:a.x-b.x,dy:a.y-b.y}}catch(e){return Z}}
-const _ds=drawSprite;drawSprite=function(){const h=shopS(),sk=SKINS[h.eq.skin],w=WPNS[h.eq.wpn];if(!sk&&!w)return _ds.apply(this,arguments);const A=arguments;if(A[0]===sprites.attack){const sh=wSheet();if(sh){const o=A[0].img;if(o&&o.naturalWidth)window.ATKIMG=o;A[0].img=sh;try{return DJ.hook(A,()=>_ds.apply(this,A))}finally{A[0].img=o}}}DJ.hook(A,()=>_ds.apply(this,A));
- if(w&&(A[0]===sprites.idle||A[0]===sprites.run)&&G.state!='dying'){const sc=A[7]||2.2,dir=A[6]||1,t=performance.now()/1000;ctx.save();ctx.translate(A[4]+dir*5,A[5]-26+(A[0]===sprites.run?Math.sin(t*14)*2:0));ctx.scale(dir,1);ctx.rotate(.55+Math.sin(t*2)*.03);weaponDraw(h.eq.wpn,t);ctx.restore()}
+const _ds=drawSprite;drawSprite=function(){const h=shopS(),sk=SKINS[h.eq.skin],w=WPNS[h.eq.wpn];if(!sk&&!w)return _ds.apply(this,arguments);const A=arguments;if(A[0]===sprites.attack){const sh=wSheet();if(sh){const o=A[0].img;if(o&&o.naturalWidth)window.ATKIMG=o;A[0].img=sh;try{const r=DJ.hook(A,()=>_ds.apply(this,A));if(w&&G&&G.state!='dying'){const fa=Math.floor((performance.now()/100)%4),sc=A[7]||2.2;swHandAt(handPt('attack',fa,A[4],A[5],A[6]||1,sc));if(GIANT[h.eq.wpn]&&!swBusy())heldBlade(h.eq.wpn,'attack',fa,A[4],A[5],A[6]||1,sc,performance.now()/1000)}return r}finally{A[0].img=o}}}DJ.hook(A,()=>_ds.apply(this,A));
+ if(w&&(A[0]===sprites.idle||A[0]===sprites.run)&&G.state!='dying'){const sc=A[7]||2.2,dir=A[6]||1,t=performance.now()/1000,rn=A[0]===sprites.run,kd=rn?'run':'idle',fr=Math.floor((performance.now()/100)%10),hide=G&&!G.gal&&GIANT[h.eq.wpn]&&swBusy();
+ if(!hide)heldBlade(h.eq.wpn,kd,fr,A[4],A[5],dir,sc,t);if(G&&!G.gal)swHandAt(handPt(kd,fr,A[4],A[5],dir,sc))}
  if(false&&h.eq.skin=='royal'&&(A[0]===sprites.idle||A[0]===sprites.run)&&G.state!='dying'){const sc=A[7]||2.2,dir=A[6]||1,t=performance.now()/1000;ctx.save();ctx.translate(A[4]-dir*10*sc/2.2,A[5]-(66*sc/2.2)+(A[0]===sprites.run?Math.sin(t*14)*1.5:0));ctx.scale(dir*sc/2.2,sc/2.2);
   ctx.fillStyle='#d4a017';ctx.fillRect(-6,2,12,3);ctx.fillRect(-1.5,-3,3,6);
   const w=Math.sin(t*3)*2;ctx.fillStyle='#b91c1c';ctx.beginPath();ctx.moveTo(-2,-2);ctx.quadraticCurveTo(-6+w,-16,-16+w*2,-14);ctx.quadraticCurveTo(-8,-10,-1,-1);ctx.fill();
@@ -7804,7 +7806,120 @@ addEventListener('keydown',e=>{if(e.code=='KeyV'&&!e.repeat&&!e.ctrlKey&&!e.meta
   b.addEventListener('mousedown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();dispatchEvent(new KeyboardEvent('keydown',{code:code,key:k.toLowerCase(),bubbles:true}));b.blur()});return b};
  const bF=mk('F','Feed','KeyF','Feed your pet (F)'),bP=mk('P','Pet','KeyP','Pet your pet (P)'),bQ=mk('Q','Special move','KeyQ',"Use your pet's special move (Q), one per run"),bS=mk('E','Special','KeyE','Use your equipped Special Move from the shop (E), once per run');box.append(bF,bP,bQ,bS);
  mtb.parentNode.appendChild(box);let _pk=null;const _dp=draw;draw=function(now){_dp(now);try{const p=shopS().eq.pet,run=!!(G&&!G.gal&&G.state!='dying'&&G.state!='secretDie'),pon=!!(run&&p&&PETS[p]),sk0=shopS().eq.sm,hasS=!!(run&&sk0&&SMOVES[sk0]&&shopS().own['sm'+sk0]),on=pon||hasS,vis=mtb.style.display!='none';[bF,bP,bQ].forEach(b=>b.style.display=pon?'':'none');bS.style.display=hasS?'':'none';if(hasS){const rd=smOwned().length>0,tx=' '+SMOVES[sk0].n+(rd?'':' (used)');bS.style.opacity=rd?1:.4;if(bS.lastChild.nodeValue!==tx)bS.lastChild.nodeValue=tx}box.style.display=on?'flex':'none';if(on){const l=vis?(mtb.offsetLeft+mtb.offsetWidth+6):8;if(l!==_pk){_pk=l;box.style.left=l+'px'}}}catch(e){}}}}
-function weaponDraw(k,t){const P=(c,pts)=>{ctx.fillStyle=c;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill()};ctx.lineJoin='round';
+/* ===== NEW BLADE DESIGNS (flame, ice, venom, bolt, void, tidal). Drawn in local space: hilt at the origin, tip pointing up (-y). =====
+   c = canvas context (defaults to the game canvas), nofx = skip glow/particles (used when baking them into the swing sheet) */
+const BIG={sakura:1.4,ice:1.27,bolt:1.27,holy:1.2,obsidian:1.5};   // blades drawn a bit larger than normal
+const GIANT={tidal:1.8,slay:2.8,void:2.3};
+/* THE HELD BLADE IS GLUED TO THE KNIGHT'S REAL HAND: hand positions (in 120x80 frame pixels) measured from the idle / run / attack sheets */
+const HELD0=-0.35;   // resting angle: the blade leans back over his shoulder
+const HND={idle:[[46.7,60.9],[46.6,61.1],[46.6,60.9],[46.7,59.9],[46.7,59.9],[46.7,59.9],[46.6,60.9],[46.6,61.1],[46.7,60.9],[46.7,60.9]],
+ run:[[47.2,55.4],[48.1,58.1],[51.8,60.6],[55.5,57.6],[59.1,56.9],[60.1,56.9],[59.0,58.5],[55.8,62.1],[49.3,59.5],[48.2,56.0]],
+ attack:[[62.2,52.6],[78.4,62.2],[79.1,62.7],[79.1,62.7]]};
+const ATKA=[-1.1,.9,1.5,1.9];   // blade angle for each swing frame while he dashes through a sword art
+function handPt(kind,fr,x,y,f,sc){const L=HND[kind],p=L[fr%L.length];return [x+f*(p[0]-60)*sc,y+(p[1]-80)*sc+15]}
+function heldBlade(k,kind,fr,x,y,f,sc,t){const hp=handPt(kind,fr,x,y,f,sc),ts=GIANT[k]||BIG[k]||1,L=HND[kind],a=kind=='attack'?ATKA[fr%4]:kind=='run'?-0.95+(L[fr%L.length][1]-58)*.02:HELD0;
+ ctx.save();ctx.translate(hp[0],hp[1]);ctx.scale(f*ts,ts);ctx.rotate(a);weaponDraw(k,t);ctx.restore();return hp}
+let SWHT=0;function swHandAt(p){let q;try{const m=new DOMPoint(p[0],p[1]).matrixTransform(ctx.getTransform());q={x:m.x,y:m.y+4}}catch(e){q={x:p[0],y:p[1]+4}}
+ const n=performance.now();if(SWH&&n-SWHT<150){q={x:SWH.x+(q.x-SWH.x)*.45,y:SWH.y+(q.y-SWH.y)*.45}}SWH=q;SWHT=n}   // oversized blades: Shark Sword, and a Demon Slayer taller than the knight
+const NEWW=new Set(['flame','ice','venom','bolt','slay','tidal','sakura','holy','obsidian','void']);
+function weaponDrawNew(k,t,c,nofx){c=c||ctx;
+ const P=(col,pts)=>{c.fillStyle=col;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fill()},
+  O=(col,x,y,r)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,6.3);c.fill()},
+  S=(col,w,pts)=>{c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke()},
+  GL=(col,b)=>{if(!nofx){c.shadowColor=col;c.shadowBlur=b}},NG=()=>{c.shadowBlur=0};
+ c.lineJoin='round';
+ if(k=='flame'){   // same broadsword shape, retextured as living fire: red-orange body, yellow edges, white-hot core
+  P('#5a1608',[[-1.7,-2],[1.7,-2],[1.7,7],[3.3,7.5],[3.3,10.5],[-3.3,10.5],[-3.3,7.5],[-1.7,7]]);P('#ff8a1a',[[-3.3,7.5],[3.3,7.5],[3.3,10.5],[-3.3,10.5]]);
+  const gr=c.createLinearGradient(0,-6,0,-48);gr.addColorStop(0,'#d4220a');gr.addColorStop(.45,'#ff6a14');gr.addColorStop(.8,'#ffb02e');gr.addColorStop(1,'#fff0a0');
+  GL('#ff6a1a',12);P('#ffd23a',[[-5.4,-6],[-5.6,-33],[0,-48],[5.6,-33],[5.4,-6]]);NG();
+  c.fillStyle=gr;c.beginPath();[[-3.7,-6],[-4,-32.5],[0,-45],[4,-32.5],[3.7,-6]].forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath();c.fill();
+  const w=nofx?0:Math.sin(t*8)*.7,w2=nofx?0:Math.sin(t*6+1.7)*.8;
+  P('#fff3b0',[[0,-8],[-1.3,-18],[0,-34+w],[1.3,-18]]);   // white-hot core
+  P('#ffe36a',[[0,-7.5],[-2.6,-12],[-1.2,-14],[-2.4,-19+w],[0,-16.5],[1.4,-21+w],[1.4,-14],[2.6,-12]]);P('#ff5a14',[[0,-8.5],[-1.4,-12],[0,-14.5],[1.2,-12]]);   // flame emblem
+  P('#ffb02e',[[-3.7,-26],[-5.8,-30+w2],[-4,-33]]);P('#ffb02e',[[3.7,-20],[5.9,-24-w2],[4,-27]]);P('#ffe36a',[[-3.9,-14],[-5.6,-18-w],[-4,-20]]);P('#ffe36a',[[3.9,-34],[5.5,-38+w2],[3.6,-39]]);   // licking tongues along the edges
+  P('#a81c06',[[-11,-2.4],[-8,-6.6],[8,-6.6],[11,-2.4],[7,-3.8],[0,-2.2],[-7,-3.8]]);
+  P('#ffc23a',[[-11,-2.4],[-8.4,-5.4],[-7.4,-3.4]]);P('#ffc23a',[[11,-2.4],[8.4,-5.4],[7.4,-3.4]]);O('#ffe36a',0,-4.4,1.3);
+  if(!nofx){c.fillStyle='#ffb02e';for(let i=0;i<4;i++){const u=(t*.9+i/4)%1;c.globalAlpha=1-u;c.fillRect(-6+i*4+Math.sin(t*5+i)*2,-10-u*34,1.5,1.5)}c.globalAlpha=1}
+ }else if(k=='ice'){   // blue ice sword: crystal-leaf guard with a rose, white wrapped grip
+  GL('#6fd8ff',8);P('#8bbbe2',[[-4.6,-8.5],[-3.3,-14],[-3.3,-42],[0,-48],[3.3,-42],[3.3,-14],[4.6,-8.5]]);NG();
+  P('#c2def4',[[0,-9],[0,-48],[3.3,-42],[3.3,-14],[4.6,-8.5]]);S('#e9f6ff',.9,[[0,-12],[0,-44]]);
+  P('#5b9bd0',[[-4.6,-8.5],[-1.6,-13],[-3.3,-14]]);
+  P('#4a90c8',[[-2,-7],[-9.5,-18],[-5.5,-6]]);P('#4a90c8',[[2,-7],[9.5,-18],[5.5,-6]]);
+  P('#3a7cb4',[[-3,-4.5],[-11,-5],[-6,-1.5]]);P('#3a7cb4',[[3,-4.5],[11,-5],[6,-1.5]]);
+  P('#7fb8e6',[[-2,-7],[-7,-14],[-4.8,-6.4]]);P('#7fb8e6',[[2,-7],[7,-14],[4.8,-6.4]]);
+  O('#3f86c2',0,-5.2,3.1);O('#9fcdf0',0,-5.2,1.9);O('#3f86c2',0,-5.2,.8);
+  c.fillStyle='#eef2f6';c.fillRect(-1.8,-2,3.6,9);S('#4a90c8',.9,[[-1.8,-1],[1.8,1.5]]);S('#4a90c8',.9,[[-1.8,2.5],[1.8,5]]);
+  P('#4a90c8',[[-2.4,7],[2.4,7],[1.6,10.5],[-1.6,10.5]]);
+  if(!nofx){c.fillStyle='#d8f6ff';for(let i=0;i<3;i++){const u=(t*.6+i/3)%1;c.globalAlpha=.8*(1-u);c.fillRect(Math.sin(t*2+i*2)*5-1,-8-u*34,1.6,1.6)}c.globalAlpha=1}
+ }else if(k=='venom'){   // green notched machete: holes along the blade, silver edge, gold pyramid guard
+  GL('#3ddc84',8);P('#1c5a38',[[-4,-7],[-6.6,-11],[-4.4,-12.6],[-7,-17.5],[-4.8,-19],[-7,-25],[-4.8,-26.6],[-6.4,-32],[-3.6,-34],[-2,-41],[3,-48],[6.2,-39],[7.8,-28],[7.8,-17],[6.4,-7]]);NG();
+  P('#c9d0d0',[[3,-48],[6.2,-39],[7.8,-28],[7.8,-17],[6.4,-7],[4.4,-7],[5.4,-17],[5.4,-28],[4.2,-39]]);
+  P('#2f8a55',[[-3,-8],[-3,-34],[1,-44],[2,-40],[0,-30],[0,-8]]);
+  [-12,-19,-26,-33,-39].forEach((y,i)=>{O('#0a1c10',1.4,y,2-i*.2);O('rgba(190,255,215,.5)',.9,y-.7,.6)});
+  c.fillStyle='#1f4d33';c.fillRect(-1.8,-4.6,3.6,11);S('#d4a82a',1,[[-1.8,-3],[1.8,-1]]);S('#d4a82a',1,[[-1.8,.5],[1.8,2.5]]);S('#d4a82a',1,[[-1.8,4],[1.8,6]]);
+  P('#caa021',[[-7.2,-4.6],[7.2,-4.6],[4,-9],[-4,-9]]);P('#f3d05c',[[-7.2,-4.6],[0,-4.6],[0,-9],[-4,-9]]);
+  P('#caa021',[[-2.8,6.5],[2.8,6.5],[3.6,10.5],[-3.6,10.5]]);
+  if(!nofx){c.fillStyle='#7dffa8';c.beginPath();c.arc(-6,-14+(t*30)%12,1.5,0,6.3);c.fill();c.beginPath();c.arc(5,-10+(t*22)%14,1.2,0,6.3);c.fill()}
+ }else if(k=='bolt'){   // curved scimitar, retextured yellow: crystal spikes, dragon-claw grip
+  c.strokeStyle='#7a5c0e';c.lineWidth=3.6;c.lineCap='round';c.beginPath();c.moveTo(0,-3);c.quadraticCurveTo(1,5,5,8.5);c.stroke();
+  S('#ffe44a',1.2,[[-1.6,-1],[1.6,.5]]);S('#ffe44a',1.2,[[-1,3],[2.4,3.8]]);P('#f1f1f6',[[4,7.5],[8,8.5],[5.4,11.5]]);
+  GL('#ffe94a',9);P('#cfd2d8',[[-3,-7],[-5,-20],[-4.4,-34],[1,-45],[9,-48],[5.4,-38],[4.4,-28],[4.4,-18],[4.4,-7]]);NG();
+  P('#a2a6af',[[-3,-7],[-5,-20],[-4.4,-34],[1,-45],[9,-48],[-1,-38],[-1,-20],[0,-7]]);S('#7d818a',.8,[[1,-12],[1.4,-26],[3.6,-39]]);
+  P('#ffb21a',[[-1,-8],[-2,-13],[0,-15.5],[1.8,-12],[1.2,-8]]);P('#fff3a0',[[0,-9],[-.6,-12.6],[.6,-12.6]]);
+  P('#ffd83a',[[-12,-5.4],[-6,-8.6],[-5,-3.8]]);P('#ffd83a',[[12,-5.4],[6,-8.6],[5,-3.8]]);
+  P('#fff08a',[[-12,-5.4],[-8,-7],[-8,-5.4]]);P('#fff08a',[[12,-5.4],[8,-7],[8,-5.4]]);
+  P('#c9a417',[[-5.4,-3.6],[-3,-8.6],[3,-8.6],[5.4,-3.6]]);S('#7a5c0e',1,[[-5,-4.4],[5,-7.8]]);
+  if(!nofx){c.strokeStyle='#fff7a0';c.lineWidth=1;c.globalAlpha=.55+.4*Math.sin(t*30);c.beginPath();let zx=-2;for(let y=-10;y>-44;y-=6){zx=Math.sin(t*25+y)*2.4;c.lineTo(zx,y)}c.stroke();c.globalAlpha=1}
+ }else if(k=='slay'){   // black obelisk blade (two-tone faces), blood-red glow and runes, ball-tipped cross-guard and pommel
+  GL('#d0102e',11);P('#15151b',[[-6,-9],[-6.2,-38],[0,-48.5],[0,-9]]);NG();
+  P('#2c2c37',[[0,-9],[0,-48.5],[6.2,-38],[6,-9]]);P('#454553',[[-6.2,-38],[0,-48.5],[0,-44]]);P('#5e5e70',[[0,-48.5],[6.2,-38],[0,-44]]);
+  S('#8e8ea2',.8,[[0,-9],[0,-47]]);
+  const gl=nofx?.8:.55+.4*Math.sin(t*3);c.globalAlpha=gl;S('#d0102e',.9,[[-3.4,-16],[-3.4,-22],[-2,-25],[-3.6,-29]]);S('#d0102e',.9,[[3.2,-14],[3.4,-20],[2,-24],[3.6,-28]]);c.globalAlpha=1;
+  c.fillStyle='#0e0e12';c.fillRect(-1.2,-6.5,2.4,14);
+  P('#0e0e12',[[-8,-8.6],[8,-8.6],[8,-6.4],[-8,-6.4]]);O('#6b6b78',-8,-7.5,1.8);O('#6b6b78',8,-7.5,1.8);O('#d0102e',0,9,2.3);
+  if(!nofx){c.fillStyle='#ff3a55';for(let i=0;i<3;i++){const u=(t*.7+i/3)%1;c.globalAlpha=1-u;c.fillRect(-4+i*4+Math.sin(t*4+i)*2,-12-u*28,1.3,1.3)}c.globalAlpha=1}
+ }else if(k=='sakura'){   // pink katana
+  c.fillStyle='#3b2a1a';c.fillRect(-1.5,-2,3,10);P('#7a2a4a',[[-7,-2],[7,-2],[5,-5],[-5,-5]]);GL('#ff5fa2',10);P('#ff8fc2',[[-3,-5],[-3,-30],[0,-44],[3,-30],[3,-5]]);NG();P('#ffd1e6',[[-1,-6],[-1,-30],[0,-40],[1,-30],[1,-6]]);
+  if(!nofx){c.fillStyle='#ffb3d6';for(let i=0;i<4;i++){const u=(t*.7+i/4)%1;c.globalAlpha=1-u;c.beginPath();c.ellipse(Math.sin(t*3+i*2)*9,-6-u*34,2.4,1.5,t*4+i,0,6.3);c.fill()}c.globalAlpha=1}
+ }else if(k=='holy'){   // Excalibur: leaf-shaped silver blade, golden wing guard, red grip, wheel pommel
+  c.fillStyle='#8e1b24';c.fillRect(-1.7,-3,3.4,12);for(let y=-2;y<8;y+=2.6)S('#e8b93c',.7,[[-1.7,y],[1.7,y+1.4]]);
+  O('#e8b93c',0,10.8,2.9);O('#fff0a8',-.7,10.1,1);O('#c2182f',0,10.8,1.1);
+  GL('#ffe9a0',14);P('#f4f8ff',[[-3.7,-7],[-2.9,-22],[-4.8,-35],[0,-51],[4.8,-35],[2.9,-22],[3.7,-7]]);NG();
+  P('#b9c6da',[[0,-7],[0,-51],[4.8,-35],[2.9,-22],[3.7,-7]]);S('#ffffff',.7,[[-3,-9],[-2.2,-22],[-3.8,-35],[0,-48]]);
+  S('#d9a520',1.3,[[0,-10],[0,-38]]);for(let y=-15;y>-35;y-=6)P('#ffd84a',[[0,y-2],[1.5,y],[0,y+2],[-1.5,y]]);
+  for(const d of [-1,1]){P('#c8921c',[[0,-2.5],[d*5,-3.5],[d*10,-6],[d*14,-13],[d*9.5,-10.5],[d*10.5,-14],[d*6.5,-10],[d*6.5,-12.5],[d*3,-8],[0,-8.5]]);P('#ffd451',[[0,-3.8],[d*5,-4.8],[d*9.4,-7.4],[d*12.4,-11.4],[d*8.4,-8.8],[d*5,-8.4],[d*2.4,-6.8],[0,-7]])}
+  O('#7a0d18',0,-5.4,2.4);O('#ef2b45',0,-5.4,1.7);O('#ffd0d6',-.6,-6,.6);
+  if(!nofx){const u=(t*.55)%1,y=-9-u*36;c.globalAlpha=Math.sin(u*3.14);S('#ffffff',.9,[[-4,y],[4,y]]);S('#ffffff',.9,[[0,y-4],[0,y+4]]);c.globalAlpha=1}
+ }else if(k=='obsidian'){   // Yoru: a straight black glass blade with a gold cross guard
+  c.fillStyle='#2b2230';c.fillRect(-1.7,-6,3.4,15);for(let y=-4;y<8;y+=2.6)S('#6d6480',.8,[[-1.7,y+1.2],[1.7,y]]);
+  P('#e8b422',[[0,7.8],[3,10.8],[0,14],[-3,10.8]]);O('#14121c',0,10.9,1.1);
+  GL('#22e55e',10);P('#2e2a3c',[[-4.2,-8],[-4.2,-42],[0,-52],[4.2,-42],[4.2,-8]]);NG();
+  P('#14121c',[[0,-8],[0,-52],[4.2,-42],[4.2,-8]]);S('#a9a4c4',.7,[[-3.6,-10],[-3.6,-41.6],[0,-50]]);
+  c.globalAlpha=nofx?.9:.65+.35*Math.sin(t*3.2);S('#5dff7a',.9,[[0,-12],[0,-43]]);c.globalAlpha=1;
+  P('#c8921c',[[-14,-9.2],[-11,-10.4],[11,-10.4],[14,-9.2],[14,-5.8],[11,-4.8],[-11,-4.8],[-14,-5.8]]);P('#ffe27a',[[-14,-9.2],[-11,-10.4],[11,-10.4],[14,-9.2],[11,-8.4],[-11,-8.4]]);
+  P('#14121c',[[0,-10.6],[3,-7.5],[0,-4.4],[-3,-7.5]]);O('#5dff7a',0,-7.5,1.1)
+ }else if(k=='void'){   // Tensa Zangetsu: broad curved white blade, black fuller, braided cord grip and a loose whip cord
+  c.save();c.translate(0,-3.5);const w=nofx?0:Math.sin(t*3)*1.6;
+  c.save();c.setLineDash([]);
+  c.strokeStyle='#14121c';c.lineWidth=1;c.lineCap='round';c.beginPath();c.moveTo(4.2,-28);c.bezierCurveTo(22+w,-24,21,7,1.6,13);c.stroke();   // loose cord looping out from the spine to the pommel
+  c.strokeStyle='#c8283c';c.lineWidth=.45;c.setLineDash([1,2.4]);c.stroke();c.setLineDash([]);c.restore();
+  S('#1a1218',3.4,[[0,12],[0,-5]]);for(let y=-4;y<11;y+=2.6)S('#c8283c',.9,[[-1.5,y],[1.5,y+1.5]]);   // braided grip
+  P('#2a2230',[[-3,12],[3,12],[2.2,15.5],[-2.2,15.5]]);O('#14121c',0,16,2.3);O('#c8283c',0,16,.9);
+  P('#14121c',[[-4.6,-4],[4.6,-4],[3.8,-7],[-3.8,-7]]);
+  GL('#9fdcff',9);
+  const bg=c.createLinearGradient(-9,0,6,0);bg.addColorStop(0,'#98a2b4');bg.addColorStop(.38,'#ffffff');bg.addColorStop(1,'#d9e1ee');
+  c.fillStyle=bg;c.beginPath();c.moveTo(-5,-6);c.bezierCurveTo(-11,-18,-8,-38,8,-52);c.bezierCurveTo(3,-42,3,-24,4.5,-6);c.closePath();c.fill();NG();
+  c.strokeStyle='#2b3140';c.lineWidth=.7;c.stroke();
+  P('#0b0b10',[[-2.2,-8],[-4.2,-20],[-2.4,-33],[1.5,-40],[.2,-32],[1,-20],[1.2,-8]]);   // black fuller
+  S('#ffffff',.6,[[-7.6,-18],[-6.8,-30],[-3,-43]]);
+  if(!nofx){for(let i=0;i<4;i++){const a=t*2.6+i*1.5708;O(i%2?'#ffd23a':'#ff2a2a',Math.cos(a)*7-1,-28+Math.sin(a)*10,1)}}   // red and yellow motes circling the blade
+  c.restore();
+ }else if(k=='tidal'){   // Shark Sword: held, its jaws slowly breathe
+  GL('#4a9bff',9);sharkSword(c,-30,nofx?.12:.13+.09*Math.sin(t*2.4),t);NG()
+ }
+}
+function weaponDraw(k,t,cx){if(NEWW.has(k))return weaponDrawNew(k,t,cx||ctx);   // ctx here is whatever context this copy is bound to (the shop preview rebuilds this function around its own canvas)
+ const P=(c,pts)=>{ctx.fillStyle=c;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill()};ctx.lineJoin='round';
  ctx.fillStyle='#3b2a1a';ctx.fillRect(-1.5,-2,3,10);   // grip
  if(k=='flame'){P('#7a1a0a',[[-8,-2],[8,-2],[8,-5],[-8,-5]]);ctx.shadowColor='#ff6a1a';ctx.shadowBlur=10;const w=Math.sin(t*9)*1.5;P('#ff5a14',[[-4,-5],[-3+w,-18],[-5,-26+w],[0,-40],[5,-26-w],[3-w,-18],[4,-5]]);P('#ffb02e',[[-2,-5],[-1,-17],[0,-33],[1,-17],[2,-5]]);P('#fff3b0',[[-.8,-6],[0,-22],[.8,-6]])}
  else if(k=='ice'){P('#9fb8c8',[[-7,-2],[7,-2],[6,-5],[-6,-5]]);ctx.shadowColor='#6fd8ff';ctx.shadowBlur=10;P('#8fdcff',[[-4,-5],[-5,-22],[0,-42],[5,-22],[4,-5]]);P('#d8f6ff',[[-1,-5],[-2,-22],[0,-38],[2,-22],[1,-5]]);P('#4cb8f0',[[2,-8],[4,-22],[2,-30]])}
@@ -7827,8 +7942,208 @@ const _draw=draw;draw=function(now){_draw(now);if(!G||G.gal||G.hx==null)return;c
   else if(q.t=='bolt'){ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(q.x+8*Math.cos(q.a),q.y+6);ctx.lineTo(q.x-4,q.y+12);ctx.stroke()}
   else if(q.t=='orb'){q.a+=dt*6;ctx.beginPath();ctx.arc(q.x+Math.cos(q.a)*8,q.y+Math.sin(q.a)*8,q.s*1.1,0,6.3);ctx.fill()}
   else{ctx.beginPath();ctx.arc(q.x,q.y,q.s*.7,0,6.3);ctx.fill()}}
- ctx.globalAlpha=1;if(p&&live&&!mountedNow()){PT.mA=null;petDraw(h.eq.pet,now,dt);petHitFx(dt)}else if(p&&live)mountAtkTick(h.eq.pet,dt);ctx.restore()};
+ ctx.globalAlpha=1;try{swordFxTick(dt)}catch(e){console.error(e)}if(p&&live&&!mountedNow()){PT.mA=null;petDraw(h.eq.pet,now,dt);petHitFx(dt)}else if(p&&live)mountAtkTick(h.eq.pet,dt);ctx.restore()};
 
+/* ===== SWORD SWING EFFECTS: every blade has its own swing and hit effect. The two giant blades (Demon Slayer, Shark Sword) are swung by this code too. ===== */
+const SWFX=[];let _swPrev=0,_swArt=null,_swG=null,_swRoom=null,SWH=null;
+const SW_IMP={tidal:.43,slay:.34,void:.34},SW_DUR={tidal:1.25,slay:1,holy:1.3,obsidian:1.3,void:1.35,flame:1.2,ice:1.35,bolt:1,venom:1.05,sakura:1.35};
+const swC=v=>Math.max(0,Math.min(1,v)),swE=v=>{v=swC(v);return v*v*(3-2*v)},swR=(s,i)=>{const v=Math.sin(s*91.7+i*47.31)*43758.5453;return v-Math.floor(v)};
+const swFace=a=>{const v=.3+.7*Math.min(1,Math.max(0,(Math.abs(a-.1)-.35)/.75)),w=Math.min(1,Math.max(0,(-a-.05)/.25));return v+(1-v)*w};   // a swinging giant blade turns see-through while it is over his head
+const swBusy=()=>SWFX.some(e=>GIANT[e.k]&&e.t<e.dur);
+/* remember where the sword hand is on screen (works mounted and mid sword art) */
+function swHand(x,y,f){try{const p=new DOMPoint(x+f*5,y-26).matrixTransform(ctx.getTransform());SWH={x:p.x,y:p.y}}catch(e){SWH={x:x+f*5,y:y-26}}}
+/* during a sword art the knight keeps holding his giant blade */
+function swArtImg(img){try{if(!G.gal&&GIANT[shopS().eq.wpn])return wSheet()||img}catch(e){}return img}
+function swArtHeld(x,y,F,fr,sc){if(!G||G.gal||G.state=='dying')return;const k=shopS().eq.wpn;if(!GIANT[k])return;sc=sc||2.2;fr=fr||0;swHandAt(handPt('attack',fr,x,y,F,sc));if(swBusy())return;heldBlade(k,'attack',fr,x,y,F,sc,performance.now()/1000)}
+function swSpawn(k,x,y){const hx=SWH?SWH.x:G.hx+(G.face||1)*5,hy=SWH?SWH.y:G.hy-26;if(GIANT[k])for(let i=SWFX.length-1;i>=0;i--)if(GIANT[SWFX[i].k])SWFX.splice(i,1);   // spamming restarts the swing instead of stacking clones
+ if(SWFX.length>3)SWFX.shift();
+ SWFX.push({k,x,y,hx,hy,f:x>=hx-12?1:-1,t:0,dur:SW_DUR[k]||.85,seed:Math.random()*100,s1:0,s2:0,s3:0})}
+function swordFxTick(dt){
+ if(G!==_swG||G.i!==_swRoom){SWFX.length=0;_swG=G;_swRoom=G.i;_swPrev=G.sw||0}
+ const st=G.state,swung=G.sw>0&&G.sw>_swPrev+.001;_swPrev=G.sw||0;
+ if(st=='dying'||st=='win'||st=='secret'||st=='secretOut'||st=='secretDie'||G.kr){SWFX.length=0;return}
+ const w=shopS().eq.wpn,k=WPNS[w]?w:'none',art=(st=='clear'||st=='bclear')&&G.sk&&typeof G.sk=='object'&&G.sk.k;
+ if(art){const lead=(SW_IMP[k]||.16)*(typeof KSLOW=='number'?KSLOW:.36);if(G.sk!==_swArt&&G.sk.t>=.5-lead){_swArt=G.sk;swSpawn(k,G.sk.tx,G.sk.ty)}}   // sword art: the blade effect lands on the same beat as the art's strike
+ else if(swung&&(st=='play'||st=='clear')){const F=G.face||1;let b=null,bd=180;(G.tg||[]).forEach(o=>{if(o.k=='f'||o.done)return;const d=Math.hypot(o.x-G.hx,o.y-G.hy);if(d<bd){bd=d;b=o}});
+  swSpawn(k,b?b.x:G.hx+F*95,b?b.y-14:G.hy-30)}
+ for(let i=0;i<SWFX.length;i++){const e=SWFX[i];e.t+=dt;if(e.t>=e.dur){SWFX.splice(i--,1);continue}
+  if(SWH){e.hx=SWH.x;e.hy=SWH.y}
+  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';try{(SWDRAW[e.k]||SWDRAW.none)(e)}catch(err){console.error('sword fx',err)}ctx.restore()}
+}
+/* ---- shared shapes ---- */
+function swPoly(col,pts){ctx.fillStyle=col;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill()}
+function swGlow(x,y,r,rgb,a){if(a<=0||r<=0)return;const q=ctx.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba('+rgb+','+a+')');q.addColorStop(1,'rgba('+rgb+',0)');ctx.fillStyle=q;ctx.beginPath();ctx.arc(x,y,r,0,6.3);ctx.fill()}
+/* the crescent the blade cuts through the air: sweeps open, then fades */
+function swArc(e,r,cols,delay,tilt){const t=e.t-(delay||0);if(t<0||t>.42)return;const p=swE(t/.13),a=t<.13?1:1-(t-.13)/.29,a0=-2.2+(tilt||0),a1=a0+3.3*p,n=22;
+ ctx.save();ctx.translate(e.hx,e.hy-6);ctx.scale(e.f,1);
+ cols.forEach((col,j)=>{const th=r*.42*(1-j*.34),ro=r-j*r*.05,pts=[];for(let i=0;i<=n;i++){const q=a0+(a1-a0)*i/n;pts.push([Math.cos(q)*ro,Math.sin(q)*ro])}
+  for(let i=n;i>=0;i--){const q=a0+(a1-a0)*i/n,ri=ro-th*Math.sin(Math.PI*Math.pow(i/n,1.35));pts.push([Math.cos(q)*ri,Math.sin(q)*ri])}
+  ctx.globalAlpha=a*(j?1:.75);ctx.shadowColor=cols[0];ctx.shadowBlur=j?0:18;swPoly(col,pts)});
+ ctx.restore()}
+function swSlash(x,y,ang,len,w,col,core,a){if(a<=0||len<=0)return;ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.globalAlpha=a;ctx.shadowColor=col;ctx.shadowBlur=16;
+ swPoly(col,[[-len/2,0],[0,-w],[len/2,0],[0,w]]);ctx.shadowBlur=0;swPoly(core,[[-len*.46,0],[0,-w*.38],[len*.46,0],[0,w*.38]]);ctx.restore()}
+function swRing(x,y,rx,col,w,a){if(a<=0)return;ctx.globalAlpha=a;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.ellipse(x,y,rx,rx*.3,0,0,6.3);ctx.stroke();ctx.globalAlpha=1}
+function swSparks(e,u,n,cols,spd,grav,sz){if(u<0||u>1)return;for(let i=0;i<n;i++){const a=swR(e.seed,i)*6.283,v=spd*(.35+swR(e.seed,i+50)),x=e.x+Math.cos(a)*v*u,y=e.y+Math.sin(a)*v*u*.75+grav*u*u,s=sz*(1-u)+.6;
+ ctx.globalAlpha=1-u;ctx.fillStyle=cols[i%cols.length];swPoly(ctx.fillStyle,[[x,y-s*1.6],[x+s*.7,y],[x,y+s*1.6],[x-s*.7,y]])}ctx.globalAlpha=1}
+function swFlame(x,y,h,w,sway,a){ctx.globalAlpha=a;for(const [c,q] of [['#d91e05',1],['#ff7a10',.7],['#ffd53a',.44],['#fff6c8',.2]]){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x-w*q,y);ctx.quadraticCurveTo(x-w*q*1.1,y-h*q*.5,x+sway*q,y-h*q);ctx.quadraticCurveTo(x+w*q*.3,y-h*q*.55,x+w*q,y);ctx.quadraticCurveTo(x,y+w*q*.7,x-w*q,y);ctx.fill()}ctx.globalAlpha=1}
+function swBolt(x0,y0,x1,y1,jit,w,seed){const pts=[[x0,y0]],n=10,dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy)||1;for(let i=1;i<n;i++){const o=(swR(seed,i)-.5)*2*jit;pts.push([x0+dx*i/n-dy/L*o,y0+dy*i/n+dx/L*o])}pts.push([x1,y1]);
+ for(const [c,m] of [['rgba(255,200,20,.45)',3],['#ffe94a',1.5],['#ffffff',.55]]){ctx.strokeStyle=c;ctx.lineWidth=w*m;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke()}return pts}
+function swBlossom(x,y,r,rot,a,c1,c2){if(r<=0||a<=0)return;ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.globalAlpha=a;
+ for(let i=0;i<5;i++){ctx.rotate(6.2832/5);ctx.fillStyle=c1;ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(-r*.75,-r*.35,-r*.55,-r*1.12,-r*.16,-r);ctx.lineTo(0,-r*.82);ctx.lineTo(r*.16,-r);ctx.bezierCurveTo(r*.55,-r*1.12,r*.75,-r*.35,0,0);ctx.fill();
+  ctx.fillStyle=c2;ctx.beginPath();ctx.ellipse(0,-r*.4,r*.14,r*.34,0,0,6.3);ctx.fill()}
+ ctx.fillStyle='#ffe58a';ctx.beginPath();ctx.arc(0,0,r*.15,0,6.3);ctx.fill();ctx.restore()}
+function swIceRose(x,y,r,a){if(r<=0||a<=0)return;ctx.save();ctx.translate(x,y);ctx.globalAlpha=a;ctx.shadowColor='#6fd8ff';ctx.shadowBlur=10;
+ [['#2f6fc4',1,6],['#4f9be4',.76,5],['#86c6f6',.52,4],['#d4efff',.3,3]].forEach(([c,q,n],j)=>{ctx.fillStyle=c;for(let i=0;i<n;i++){const an=i*6.2832/n+j*.7;ctx.beginPath();ctx.ellipse(Math.cos(an)*r*q*.45,Math.sin(an)*r*q*.45,r*q*.62,r*q*.42,an+1.57,0,6.3);ctx.fill()}ctx.shadowBlur=0});
+ ctx.strokeStyle='#2f6fc4';ctx.lineWidth=Math.max(.8,r*.1);ctx.beginPath();for(let i=0;i<24;i++){const an=i*.42,q=r*.025*i*.5;i?ctx.lineTo(Math.cos(an)*q,Math.sin(an)*q):ctx.moveTo(0,0)}ctx.stroke();ctx.restore()}
+const SWDRAW={
+none(e){swArc(e,70,['#bfc8d6','#ffffff']);swSparks(e,(e.t-.14)/.45,10,['#ffffff','#cfd6e0'],55,30,3)},
+/* SWORD OF AMON: two burning cuts through the target, fire erupting along them */
+flame(e){const t=e.t,fade=1-swC((t-.8)/.4);swArc(e,88,['#d91e05','#ff8a1a','#fff0a0']);
+ if(t<.42)for(let i=0;i<9;i++){const q=-2.2+3.3*swE(t/.13)*i/9;swFlame(e.hx+e.f*Math.cos(q)*82,e.hy-6+Math.sin(q)*82,18+swR(e.seed,i)*14,5,Math.sin(t*30+i)*5-e.f*6,1-t/.42)}
+ const u=t-.14;if(u<0)return;ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,170,'255,90,10',.6*fade);swGlow(e.x,e.y+26,120,'255,140,20',.45*fade);ctx.globalCompositeOperation='source-over';
+ [[e.f*.62,0,330],[-e.f*.62,.16,290]].forEach(([an,d,len],c)=>{const v=u-d;if(v<0)return;const g=swE(v/.08),w=(v<.12?24:24-15*swC((v-.12)/.5))*fade;
+  swSlash(e.x,e.y,an,len*g,w,'#ff4a08','#fff3b0',fade);
+  const n=14,rise=swE((v-.05)/.18)*fade;if(rise>0)for(let i=0;i<n;i++){const s=(i/(n-1)-.5)*len*.84,x=e.x+Math.cos(an)*s,y=e.y+Math.sin(an)*s,fl=.75+.25*Math.sin(t*26+i*2+c);
+   swFlame(x,y+2,(36+swR(e.seed,i+c*20)*50)*rise*fl*(1-Math.abs(s)/len*.7),12*rise,Math.sin(t*17+i*1.7)*7,.92*fade)}});
+ swSparks(e,u/.9,50,['#ffd53a','#ff7a10','#fff6c8'],190,-45,4.5)},
+/* BLUE ROSE SWORD: frost spreads, ice spikes erupt, vines climb and blue roses bloom, then it all shatters */
+ice(e){const t=e.t,fy=e.y+28;swArc(e,86,['#3f86d2','#9fdcff','#f2fcff']);
+ const u=t-.14;if(u<0)return;const brk=swC((t-.98)/.3),a=1-brk;
+ swGlow(e.x,e.y,115,'110,200,255',.45*a);swGlow(e.x,fy,100,'200,240,255',.6*a);swRing(e.x,fy,18+swE(u/.35)*80,'#d8f6ff',4,a);
+ for(let i=0;i<9;i++){const s=(i-4)*17+(swR(e.seed,i)-.5)*9,g=swE((u-Math.abs(i-4)*.025)/.16),h=(40+swR(e.seed,i+9)*44)*(1-Math.abs(i-4)*.1)*g,x=e.x+s,y=fy+(i%2?5:-2),ln=s*.28,wd=9+swR(e.seed,i+3)*4;if(h<=0||a<=0)continue;
+  ctx.globalAlpha=.88*a;swPoly('#6fc4f4',[[x-wd,y],[x+ln,y-h],[x+wd,y]]);swPoly('#d8f6ff',[[x-wd,y],[x+ln,y-h],[x-wd*.15,y]]);ctx.strokeStyle='#ffffff';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x+ln,y-h);ctx.lineTo(x,y);ctx.stroke();ctx.globalAlpha=1}
+ const grow=swE((u-.08)/.4);
+ for(let j=0;j<4;j++){const sd=j%2?1:-1,bx=e.x+sd*(40-j*5),ex=e.x+sd*[26,30,10,4][j],ey=e.y+[4,-4,-26,-42][j],cx=e.x+sd*[52,4,48,-30][j],cy=e.y+[24,18,-2,-14][j];
+  ctx.globalAlpha=a;ctx.strokeStyle='#4f9be4';ctx.lineWidth=3.2;ctx.beginPath();for(let i=0;i<=18;i++){const q=i/18*grow,m=1-q,x=m*m*bx+2*m*q*cx+q*q*ex,y=m*m*fy+2*m*q*cy+q*q*ey;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();ctx.globalAlpha=1;
+  swIceRose(ex,ey,swE((u-.36-j*.06)/.22)*(14-j),a)}
+ for(let i=0;i<16;i++){const v=(u*.7+swR(e.seed,i+30))%1,x=e.x+(swR(e.seed,i+60)-.5)*150+Math.sin(t*4+i)*5,y=e.y-70+v*95;ctx.globalAlpha=a*Math.sin(v*Math.PI);ctx.strokeStyle='#eafaff';ctx.lineWidth=1;ctx.beginPath();for(let k=0;k<3;k++){const an=k*1.047+t;ctx.moveTo(x-Math.cos(an)*3,y-Math.sin(an)*3);ctx.lineTo(x+Math.cos(an)*3,y+Math.sin(an)*3)}ctx.stroke()}
+ ctx.globalAlpha=1;if(brk>0)swSparks(e,brk,34,['#d8f6ff','#6fc4f4','#ffffff'],115,50,6)},
+/* SWORD OF BAAL: the blade crackles, then lightning slams down on the target */
+bolt(e){const t=e.t,fk=Math.floor(t*24),sd=e.seed+fk*3.7;swArc(e,88,['#e0a800','#ffe94a','#fffde0']);
+ if(t<.3)for(let i=0;i<4;i++){const q=-2.2+3.3*swE(t/.13)*(i+1)/4;swBolt(e.hx,e.hy-6,e.hx+e.f*Math.cos(q)*104,e.hy-6+Math.sin(q)*104,9,1.2,sd+i)}
+ const u=t-.14;if(u<0)return;const a=1-swC((u-.5)/.36),fy=e.y+28;
+ if(u<.1){ctx.fillStyle='rgba(255,245,170,'+.5*(1-u/.1)+')';ctx.fillRect(0,0,W,H)}
+ if(u<.2){ctx.globalAlpha=1-u/.2;swBolt(e.hx+e.f*20,e.hy-20,e.x,e.y,22,2,sd+9);ctx.globalAlpha=1}
+ swGlow(e.x,e.y,140,'255,220,60',.6*a);swGlow(e.x,fy,95,'255,250,200',.75*a);
+ [[0,0,8],[-70,.12,3.8],[66,.2,3.8],[8,.3,5.2],[-34,.36,3],[36,.4,3]].forEach(([ox,d,w],j)=>{const v=u-d;if(v<0||v>.24)return;ctx.globalAlpha=v<.14?1:1-(v-.14)/.1;
+  const p=swBolt(e.x+ox*1.8+(swR(sd,j)-.5)*40,-10,e.x+ox,fy,24,w*(1-v*1.8),sd+j*11);
+  for(let b=3;b<9;b+=2){const q=p[b],s=swR(sd,b+j)>.5?1:-1;swBolt(q[0],q[1],q[0]+s*(28+swR(sd,b)*40),q[1]+24+swR(sd,b+2)*34,10,w*.32,sd+b)}ctx.globalAlpha=1});
+ if(a>0){ctx.globalAlpha=a;for(let i=0;i<7;i++){const an=swR(sd,i+20)*6.283,r=36+swR(sd,i+40)*44;swBolt(e.x+Math.cos(an)*10,e.y+Math.sin(an)*14,e.x+Math.cos(an)*r,e.y+Math.sin(an)*r,8,1,sd+i*5)}
+  for(let i=0;i<6;i++){const an=i*1.047+swR(sd,i),r=62*swE(u/.25);swBolt(e.x,fy,e.x+Math.cos(an)*r,fy+Math.sin(an)*r*.28,6,.9,sd+i*2)}ctx.globalAlpha=1}
+ swRing(e.x,fy,10+swE(u/.35)*105,'#fff7a0',4,a);swSparks(e,u/.7,40,['#ffe94a','#ffffff'],135,35,3.4)},
+/* LOSTVAYNE: a flurry of green slashes, a burst of green light and rising wisps */
+venom(e){const t=e.t;[0,.07,.14].forEach((d,i)=>swArc(e,84+i*12,['#0f8a44','#3ddc84','#e0ffec'],d,(i-1)*.28));
+ const u=t-.14;if(u<0)return;const a=1-swC((u-.55)/.35),fy=e.y+28;
+ ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,140,'40,255,130',.5*a);ctx.globalCompositeOperation='source-over';
+ [[.75,0,215],[-.75,.07,215],[.12,.14,250],[-.3,.21,180],[1.35,.28,170],[-1.2,.34,160]].forEach(([an,d,len],i)=>{const v=u-d;if(v<0)return;
+  swSlash(e.x+(swR(e.seed,i)-.5)*26,e.y+(swR(e.seed,i+8)-.5)*30,an,len*swE(v/.07),12.5*(1-swC((v-.08)/.4)),'#22c55e','#eafff2',(1-swC((v-.2)/.32)))});
+ swRing(e.x,fy,14+swE(u/.4)*100,'#3ddc84',5,a);swRing(e.x,fy,6+swE((u-.12)/.4)*74,'#b6ffd0',3,a);
+ for(let i=0;i<10;i++){const v=swC(u/.85-swR(e.seed,i+14)*.25),x=e.x+(i-4.5)*11,y=fy-v*(80+swR(e.seed,i)*55);ctx.globalAlpha=a*Math.sin(v*Math.PI);ctx.strokeStyle=i%2?'#3ddc84':'#a7f3c4';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(x,y+22);ctx.bezierCurveTo(x-9,y+14,x+9,y+8,x+Math.sin(t*9+i)*5,y);ctx.stroke()}
+ ctx.globalAlpha=1;swSparks(e,u/.75,42,['#3ddc84','#d7ffe4','#16a34a'],180,-10,4.8)},
+/* CHERRY BLOSSOM: big pink flowers burst open and petals swirl away */
+sakura(e){const t=e.t;swArc(e,86,['#e0518f','#ff8fc2','#fff0f7']);
+ for(let i=0;i<12;i++){const v=t/.65-i*.025;if(v<0||v>1)continue;const q=-2.2+3.3*i/12;swBlossom(e.hx+e.f*Math.cos(q)*(76+v*24),e.hy-6+Math.sin(q)*(76+v*24)+v*v*22,6*(1-v*.4),v*5+i,1-v,'#ff9fcb','#ff6aab')}
+ const u=t-.14;if(u<0)return;const a=1-swC((u-.8)/.38);
+ swGlow(e.x,e.y,140,'255,130,190',.5*a);swRing(e.x,e.y+28,14+swE(u/.45)*100,'#ffc2dd',4,a);
+ [[0,-2,30,0],[-42,-22,19,.08],[40,-28,17,.14],[-36,18,15,.2],[44,14,19,.1],[4,-50,14,.24],[-66,-2,10,.3],[68,-8,11,.27]].forEach(([ox,oy,r,d],i)=>{const v=swC((u-d)/.24),pop=v<1?swE(v)*1.18:1.18-.18*swC((u-d-.24)/.12);swBlossom(e.x+ox*1.3,e.y+oy*1.3,r*1.35*pop,u*(i%2?.9:-.9)+i,a,i%2?'#ffb7d8':'#ff8fc2',i%2?'#ff7ab5':'#ffd9ea')});
+ for(let i=0;i<46;i++){const v=u/1.1-swR(e.seed,i)*.15;if(v<0||v>1)continue;const an=swR(e.seed,i+31)*6.283+v*3.2,r=18+swE(v)*(65+swR(e.seed,i+62)*85),x=e.x+Math.cos(an)*r,y=e.y+Math.sin(an)*r*.6+v*v*34;
+  ctx.globalAlpha=1-v;ctx.fillStyle=['#ff8fc2','#ffc2dd','#ff6aab'][i%3];ctx.beginPath();ctx.ellipse(x,y,5,2.6,an*2+t*6,0,6.3);ctx.fill()}ctx.globalAlpha=1},
+/* DEMON SLAYER: the colossal blade is heaved back and brought down in one huge cleave */
+slay(e){const t=e.t,S=GIANT.slay,held=HELD0,back=-1.95,low=2.05;
+ const ang=t<.2?held+(back-held)*swE(t/.2):t<.34?back+(low-back)*swE((t-.2)/.14):t<.66?low:low+(held-low)*swE((t-.66)/.3);
+ const u=t-.26;if(u>=0&&u<.45){const p=swE(u/.1),al=u<.12?1:1-(u-.12)/.33;ctx.save();ctx.translate(e.hx,e.hy-4);ctx.scale(e.f,1);
+  [['#4a0010',1,.8],['#e0102e',.97,.9],['#ffd0d6',.93,1]].forEach(([c,q,o],j)=>{const R0=158*q,a0=-2.3,a1=a0+3.8*p,th=[66,42,16][j],pts=[];for(let i=0;i<=24;i++){const an=a0+(a1-a0)*i/24;pts.push([Math.cos(an)*R0,Math.sin(an)*R0])}
+   for(let i=24;i>=0;i--){const an=a0+(a1-a0)*i/24,ri=R0-th*Math.sin(Math.PI*Math.pow(i/24,1.35));pts.push([Math.cos(an)*ri,Math.sin(an)*ri])}ctx.globalAlpha=al*o;ctx.shadowColor='#ff1535';ctx.shadowBlur=j==1?22:0;swPoly(c,pts)});ctx.restore()}
+ ctx.save();ctx.translate(e.hx,e.hy-4);ctx.scale(e.f*S,S);ctx.rotate(ang);ctx.globalAlpha=swFace(ang);weaponDraw('slay',performance.now()/1000);ctx.restore();
+ const v=t-SW_IMP.slay;if(v<0)return;const a=1-swC((v-.3)/.34),fy=e.y+28;
+ swGlow(e.x,e.y,170,'255,20,50',.55*a);swSlash(e.x,e.y,e.f*1.05,340*swE(v/.07),26*a,'#d0102e','#fff0f2',a);
+ ctx.globalAlpha=a;for(let i=0;i<8;i++){const an=i*.785+swR(e.seed,i)*.5,r=(70+swR(e.seed,i+9)*80)*swE(v/.12);for(const [c,w] of [['#12000a',5],['#ff2a45',1.6]]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(e.x,fy);ctx.lineTo(e.x+Math.cos(an+.2)*r*.55,fy+Math.sin(an+.2)*r*.16);ctx.lineTo(e.x+Math.cos(an)*r,fy+Math.sin(an)*r*.28);ctx.stroke()}}ctx.globalAlpha=1;
+ swRing(e.x,fy,20+swE(v/.3)*145,'#ff2a45',7,a);swSparks(e,v/.6,50,['#ff2a45','#1a0006','#ff8a9a'],150,55,5)},
+/* SHARK SWORD: the blade is alive. It swings round, stretches out with its jaws wide open, CRUNCHES the target, chews and pulls back */
+tidal(e){const t=e.t,S0=GIANT.tidal,S1=2.9,dx=e.x-e.hx,dy=e.y-(e.hy-4),D=Math.hypot(dx,dy),far=Math.max(30,D/S1-9);
+ const out=swE((t-.2)/.2)*(1-swE((t-.92)/.3)),turn=swE(t/.2)*(1-swE((t-1)/.25));
+ const aim=Math.atan2(dy,dx*e.f)+1.5708,ang=HELD0+(aim-HELD0)*turn,S=S0+(S1-S0)*turn,neck=30+(far-30)*out;
+ let open;if(t<.2)open=.12+.88*swE(t/.2);else if(t<.39)open=1;else if(t<.43)open=1-swC((t-.39)/.04);else if(t<.52)open=0;else if(t<.62)open=.5*swE((t-.52)/.1);else if(t<.66)open=.5*(1-(t-.62)/.04);else if(t<.72)open=0;else if(t<.82)open=.4*swE((t-.72)/.1);else if(t<.86)open=.4*(1-(t-.82)/.04);else open=.12*swC((t-.95)/.25);
+ const hit=SW_IMP.tidal,since=t<hit?-1:t<.66?t-hit:t<.86?t-.66:t-.86,sh=since>=0&&since<.09?(1-since/.09)*5:0;
+ if(!e.s1&&t>=hit){e.s1=1;try{SND.sfx('crunch')}catch(_){}}
+ if(!e.s2&&t>=.66){e.s2=1;try{SND.sfx('crunch')}catch(_){}}
+ if(!e.s3&&t>=.86){e.s3=1;try{SND.sfx('crunch')}catch(_){}}
+ swArc(e,92,['#1d4fb8','#4a9bff','#e8f6ff']);
+ if(t>=hit){const v=t-hit;swGlow(e.x,e.y,135,'60,130,255',.55*(1-swC(v/.6)))}
+ ctx.save();ctx.translate(e.hx+Math.sin(t*140)*sh,e.hy-4+Math.cos(t*170)*sh);ctx.scale(e.f,1);ctx.rotate(ang);ctx.scale(S,S);ctx.shadowColor='#4a9bff';ctx.shadowBlur=12;sharkSword(ctx,-neck,open,performance.now()/1000);ctx.restore();
+ const v=t-hit;if(v<0)return;
+ if(v<.2){ctx.save();ctx.translate(e.x,e.y);ctx.globalAlpha=1-v/.2;ctx.strokeStyle='#ffffff';ctx.lineWidth=3;for(let i=0;i<12;i++){const an=i*.5236,r0=50+v*270,r1=r0+30;ctx.beginPath();ctx.moveTo(Math.cos(an)*r0,Math.sin(an)*r0*.8);ctx.lineTo(Math.cos(an)*r1,Math.sin(an)*r1*.8);ctx.stroke()}ctx.restore()}
+ swSparks(e,v/.55,46,['#6fb4ff','#ffffff','#b3122a'],185,70,6);if(t>=.66)swSparks(e,(t-.66)/.4,14,['#b3122a','#ffffff'],70,60,3.5);
+ const pop=swE(v/.09),al=1-swC((v-.5)/.3);if(al>0){ctx.save();ctx.translate(Math.max(80,Math.min(W-80,e.x)),Math.max(34,e.y-62-v*14));ctx.rotate(-.12*e.f);ctx.scale(.5+.5*pop+.18*Math.sin(Math.PI*pop),.5+.5*pop);ctx.globalAlpha=al;
+  ctx.font='900 30px Cinzel, serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=6;ctx.strokeStyle='#081a44';ctx.strokeText('CRUNCH!',0,0);ctx.fillStyle='#ffffff';ctx.fillText('CRUNCH!',0,0);ctx.restore()}},
+/* the other blades */
+/* Tensa Zangetsu: a giant blade (same swing as the Demon Slayer) that looses a twisting red and yellow beam through the target */
+void(e){const t=e.t,S=GIANT.void,held=HELD0,back=-1.95,low=2.05,CL=['#ff2a2a','#ffd23a'];
+ const ang=t<.2?held+(back-held)*swE(t/.2):t<.34?back+(low-back)*swE((t-.2)/.14):t<.66?low:low+(held-low)*swE((t-.66)/.3);
+ const u=t-.26;if(u>=0&&u<.45){const p=swE(u/.1),al=u<.12?1:1-(u-.12)/.33;ctx.save();ctx.translate(e.hx,e.hy-4);ctx.scale(e.f,1);
+  [['#7a0a0a',1,.8],['#ff3b1f',.97,.9],['#ffe36a',.93,1]].forEach(([c,q,o],j)=>{const R0=132*q,a0=-2.3,a1=a0+3.8*p,th=[20,13,5][j],pts=[];for(let i=0;i<=24;i++){const an=a0+(a1-a0)*i/24;pts.push([Math.cos(an)*R0,Math.sin(an)*R0])}
+   for(let i=24;i>=0;i--){const an=a0+(a1-a0)*i/24,ri=R0-th*Math.sin(Math.PI*Math.pow(i/24,1.35));pts.push([Math.cos(an)*ri,Math.sin(an)*ri])}ctx.globalAlpha=al*o;ctx.shadowColor='#ff5a1f';ctx.shadowBlur=j==1?22:0;swPoly(c,pts)});ctx.restore()}
+ ctx.save();ctx.translate(e.hx,e.hy-4);ctx.scale(e.f*S,S);ctx.rotate(ang);ctx.globalAlpha=swFace(ang);weaponDraw('void',performance.now()/1000);ctx.restore();
+ const v=t-SW_IMP.void;if(v<0)return;
+ const sx=e.hx,sy=e.hy-4,dx=e.x-sx,dy=e.y-sy,D=Math.max(40,Math.hypot(dx,dy)),an2=Math.atan2(dy,dx),L=D+520,grow=swE(v/.1),len=L*grow,fade=1-swE((v-.4)/.3),th=grow*fade*(1+.1*Math.sin(v*70));
+ if(fade>0&&len>2){ctx.save();ctx.translate(sx,sy);ctx.rotate(an2);ctx.lineCap='round';ctx.lineJoin='round';
+  CL.forEach((c,k)=>{ctx.globalAlpha=fade;ctx.strokeStyle=c;ctx.lineWidth=40*th;ctx.shadowColor=c;ctx.shadowBlur=22;ctx.beginPath();
+   for(let x=0;x<=len;x+=5){const y=Math.sin(x*.045-v*30+k*3.1416)*38*th*Math.min(1,x/40);x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()});ctx.restore()}
+ const a=1-swC((v-.3)/.34);
+ swGlow(e.x,e.y,260,'255,150,40',.6*a);
+ swRing(e.x,e.y+28,20+swE(v/.3)*220,'#ff2a2a',9,a);swRing(e.x,e.y+28,14+swE((v-.04)/.3)*180,'#ffd23a',7,a);
+ swSparks(e,v/.6,48,['#ff2a2a','#ffd23a'],200,70,6);ctx.globalAlpha=1},
+/* EXCALIBUR: a pillar of golden light falls, a sunburst blazes out and feathers of light rise */
+holy(e){const t=e.t,fy=e.y+28;swArc(e,96,['#d9a520','#ffe27a','#ffffff']);const u=t-.14;if(u<0)return;const a=1-swC((u-.8)/.34);
+ if(u<.45){ctx.fillStyle='rgba(255,246,200,'+.85*(1-u/.45)+')';ctx.fillRect(0,0,W,H)}
+ ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,320,'255,215,90',.85*a);swGlow(e.x,e.y,180,'255,250,220',.9*a);swGlow(e.x,fy-40,260,'255,230,120',.5*a);
+ const w=95*swE(u/.1)*(1-swC((u-.4)/.5));if(w>1)for(const [k,al] of [[1,.45],[.55,.6],[.2,.95]]){const q=ctx.createLinearGradient(e.x-w*k,0,e.x+w*k,0);q.addColorStop(0,'rgba(255,210,80,0)');q.addColorStop(.5,'rgba(255,248,200,'+al*a+')');q.addColorStop(1,'rgba(255,210,80,0)');ctx.fillStyle=q;ctx.fillRect(e.x-w*k,0,w*k*2,fy)}
+ ctx.save();ctx.translate(e.x,e.y);ctx.rotate(u*.9);const rl=swE(u/.18);for(let i=0;i<14;i++){const an=i*6.2832/14,l=(i%2?72:112)*rl;ctx.globalAlpha=.7*a;swPoly(i%2?'#ffd84a':'#fff6c8',[[Math.cos(an-.07)*14,Math.sin(an-.07)*14],[Math.cos(an)*l,Math.sin(an)*l],[Math.cos(an+.07)*14,Math.sin(an+.07)*14]])}ctx.restore();ctx.globalCompositeOperation='source-over';
+ swSlash(e.x,e.y,1.5708,320*swE(u/.1),18*a,'#ffc928','#ffffff',a);swSlash(e.x,e.y-12,0,260*swE(u/.1),18*a,'#ffc928','#ffffff',a);
+ swRing(e.x,fy,14+swE(u/.35)*190,'#fff0a8',7,a);swRing(e.x,fy,8+swE((u-.18)/.35)*140,'#ffd84a',4,a);
+ for(let i=0;i<30;i++){const v=swC((u-swR(e.seed,i)*.3)/.8),x=e.x+(swR(e.seed,i+20)-.5)*130+Math.sin(v*7+i)*8,y=fy-v*(60+swR(e.seed,i+50)*60);if(v<=0)continue;ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(v*6+i)*.7);ctx.globalAlpha=a*Math.sin(v*Math.PI);ctx.fillStyle=i%2?'#fffbe6':'#ffe27a';ctx.beginPath();ctx.ellipse(0,0,2.4,7,0,0,6.3);ctx.fill();ctx.strokeStyle='#d9a520';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(0,9);ctx.stroke();ctx.restore()}
+ ctx.globalAlpha=1;swSparks(e,u/.7,60,['#ffffff','#ffd84a'],240,-35,4.5)},
+/* Yoru: the blade gathers green light, then fires a beam straight through the target */
+obsidian(e){const t=e.t;swArc(e,100,['#0b6b2a','#22e55e','#e4ffe9']);
+ const sx=e.hx+e.f*30,sy=e.hy-14,dx=e.x-sx,dy=e.y-sy,D=Math.hypot(dx,dy)||1,base=Math.atan2(dy,dx),SP=2300;
+ if(t<.2){const c=swC(t/.12),al=1-swC((t-.12)/.08);swGlow(sx,sy,16+c*34,'80,255,120',.9*al)}
+ /* three crescent slash waves are flung off the blade one after another and fly through the target */
+ const cres=(H,B,col,al)=>{const pts=[];for(let i=0;i<=16;i++){const q=i/8-1;pts.push([B*(1-q*q),q*H])}for(let i=16;i>=0;i--){const q=i/8-1;pts.push([B*.28*(1-q*q)-3,q*H])}ctx.globalAlpha=al;swPoly(col,pts)};
+ [[0,0,1.3],[.07,-.14,1.05],[.14,.14,1.05]].forEach(([dl,off,sz])=>{const u=t-.12-dl;if(u<0)return;const dist=SP*u,a=base+off*Math.max(0,1-dist/D);if(dist>D+620)return;
+  const al=1-swC((dist-(D+300))/320),px=sx+Math.cos(a)*dist,py=sy+Math.sin(a)*dist,g=swE(dist/90),H=92*sz*g,B=60*sz*g;
+  ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.shadowColor='#22e55e';ctx.shadowBlur=26;
+  const tr=ctx.createLinearGradient(-260,0,0,0);tr.addColorStop(0,'rgba(34,229,94,0)');tr.addColorStop(1,'rgba(150,255,180,'+.75*al+')');
+  ctx.globalAlpha=1;ctx.fillStyle=tr;ctx.beginPath();ctx.moveTo(0,-H*.9);ctx.lineTo(-260,-H*.12);ctx.lineTo(-260,H*.12);ctx.lineTo(0,H*.9);ctx.closePath();ctx.fill();
+  cres(H*1.12,B*1.25,'#0b6b2a',al*.9);cres(H,B,'#22e55e',al);cres(H*.8,B*.72,'#b8ffc8',al);ctx.shadowBlur=0;cres(H*.55,B*.4,'#ffffff',al);
+  ctx.restore()});
+ const v=t-.12-D/SP;if(v<0)return;const a2=1-swC((v-.12)/.45);
+ swGlow(e.x,e.y,150,'40,255,100',.6*a2);swSlash(e.x,e.y,base+1.5708,220*swE(v/.07),22*a2,'#22e55e','#ffffff',a2);
+ swRing(e.x,e.y+28,14+swE(v/.3)*100,'#22e55e',4,a2);swRing(e.x,e.y+28,8+swE((v-.1)/.3)*70,'#c8ffd4',2,a2);
+ swSparks(e,v/.6,40,['#22e55e','#ffffff','#a8ffba'],190,30,4.5)}
+};
+/* the Shark Sword. Local space: hilt at the origin, snout toward -y. hinge = where the jaws join (-30 when held, much further when it lunges), open 0..1 */
+function sharkSword(c,hinge,open,t){
+ const P=(col,pts)=>{c.fillStyle=col;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fill()},O=(col,x,y,r)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,6.3);c.fill()},
+  L=(col,w,a,b,d,e)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke()},glow=c.shadowBlur;
+ P('#1d3f7a',[[0,6],[-7,13],[-2.6,10.4],[0,11.6],[5,12.4],[1.6,7]]);   // tail-fin pommel
+ c.fillStyle='#20242e';c.fillRect(-1.8,-8,3.6,15);for(let y=-7;y<5;y+=3)L('#d8b04a',.8,-1.8,y,1.8,y+1.8);
+ const len=-8-hinge,mid=-8-len*.5;
+ P('#2c5c9e',[[-4,mid+5],[-12.5,mid+6],[-5,mid-6]]);   // dorsal fin
+ P('#3f74b8',[[-2.6,-8],[-5.8,mid],[-7.4,hinge],[0,hinge],[0,-8]]);   // blue back
+ P('#dfe9f4',[[2.6,-8],[5,mid],[6.6,hinge],[0,hinge],[0,-8]]);        // pale belly
+ c.shadowBlur=0;
+ for(let y=-12;y>hinge+8;y-=7)L('#2c5c9e',.8,-4.6,y,-1.4,y-2.4);
+ for(let i=0;i<3;i++)L('#1d3f7a',.9,-5.6,hinge+3+i*2.6,-2.2,hinge+1.6+i*2.6);   // gills
+ const a=open*.78;
+ if(open>.02){P('#5c0716',[[0,hinge+1],[-Math.sin(a)*21,hinge-Math.cos(a)*21],[0,hinge-9],[Math.sin(a)*19,hinge-Math.cos(a)*19]])}   // throat
+ for(const sd of [-1,1]){c.save();c.translate(0,hinge);c.rotate(sd*a);const top=sd<0?-24:-21;
+  c.shadowBlur=glow;P(sd<0?'#3f74b8':'#dfe9f4',sd<0?[[0,2],[-7.6,0],[-9.2,-8],[-7,-17],[-2.4,top],[0,top+.6]]:[[0,2],[6.8,0],[7.8,-8],[5.6,-15],[1.6,top],[0,top+.4]]);c.shadowBlur=0;
+  L(sd<0?'#2c5c9e':'#a9bcd4',.8,sd*5.6,-3,sd*3,top+5);
+  L('#c2182f',1.5,0,-1,0,top+1.5);   // gums
+  for(let i=0;i<6;i++){const y=-2.2-i*3.2-(sd>0?1.4:0);if(y-2.6<top+.5)break;P('#ffffff',[[sd*.4,y],[-sd*(open>.05?3.4:2),y-1.5],[sd*.4,y-3]])}
+  if(sd<0){O('#0b1020',-5,-7,2.3);O('#ffd23a',-5,-7,1.5);c.fillStyle='#0b1020';c.fillRect(-5.4,-8.4,.8,2.8);L('#14294f',1.2,-7.8,-9.8,-2.6,-8.6);O('#14294f',-3,top+3.4,.7)}   // angry eye + nostril
+  c.restore()}
+ c.shadowBlur=glow}
 /* ===== animated pets: they follow the knight, walk/fly, flap, wag and blink ===== */
 const PT={x:0,y:0,d:1,mv:0,fire:0,ok:0};
 /* pets attack the demons: when the knight swings at a demon (or fires a named move) the pet lunges at it and lands a hit */
@@ -8330,17 +8645,29 @@ function petCreature(k,t,dt,mvq){ctx.lineCap='round';
 /* named moves (sword arts) keep their own colours; only the normal swing follows the equipped weapon */
 
 /* the knight's attack sheet: the pale blade + slash arc are re-textured with the equipped sword's colours (armour colour baked in) */
-const WPAL={flame:[[200,50,10],[255,106,26],[255,224,120]],ice:[[60,160,230],[111,216,255],[225,248,255]],bolt:[[220,180,20],[255,233,74],[255,252,205]],void:[[80,30,150],[150,70,235],[215,170,255]],slay:[[120,8,24],[208,16,46],[255,120,130]],venom:[[20,110,60],[61,220,132],[215,255,228]],sakura:[[190,60,120],[255,143,194],[255,225,240]],tidal:[[25,60,170],[70,120,255],[200,220,255]],holy:[[200,170,70],[244,244,255],[255,255,255]],obsidian:[[70,70,92],[120,120,146],[205,205,226]]},WSH={};
+const WPAL={flame:[[200,50,10],[255,106,26],[255,224,120]],ice:[[60,160,230],[111,216,255],[225,248,255]],bolt:[[220,180,20],[255,233,74],[255,252,205]],void:[[225,50,60],[255,200,40],[255,240,170]],slay:[[120,8,24],[208,16,46],[255,120,130]],venom:[[20,110,60],[61,220,132],[215,255,228]],sakura:[[190,60,120],[255,143,194],[255,225,240]],tidal:[[25,60,170],[70,120,255],[200,220,255]],holy:[[200,170,70],[244,244,255],[255,255,255]],obsidian:[[11,107,42],[34,229,94],[216,255,226]]},WSH={};
 function wSheet(){SKOFF=1;try{return wSheet0()}finally{SKOFF=0}}
 function wSheet0(){const h=shopS(),w=WPNS[h.eq.wpn],im=sprites.attack,hasW=!!(w&&WPAL[h.eq.wpn]);if(!im.loaded||(!hasW&&!SKINS[h.eq.skin]))return null;const key=(h.eq.skin||'')+'|'+(hasW?h.eq.wpn:'');   // no blade equipped but armour tinted: the blade + swing arc must NOT take the armour colour
 if(WSH[key])return WSH[key];
  const W=im.img.width,H=im.img.height,mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c},o=mk(),oc=o.getContext('2d');oc.drawImage(im.img,0,0);const src=oc.getImageData(0,0,W,H).data;
  const c=mk(),g=c.getContext('2d'),sk=SKINS[h.eq.skin];if(sk&&sk.pal){g.drawImage(palBake(im.img,1),0,0)}else{if(sk)g.filter=sk.f;g.drawImage(im.img,0,0);g.filter='none'}const out=g.getImageData(0,0,W,H),d=out.data;
- const kind=i=>{if(src[i+3]<200)return 0;const r=src[i],gg=src[i+1],b=src[i+2];return r==199&&gg==199&&b==176?1:r==230&&gg==230&&b==212?2:0},seen=new Uint8Array(W*H),P=hasW?WPAL[h.eq.wpn]:null;
+ const kind=i=>{if(src[i+3]<200)return 0;const r=src[i],gg=src[i+1],b=src[i+2];return r==199&&gg==199&&b==176?1:r==230&&gg==230&&b==212?2:0},seen=new Uint8Array(W*H),P=hasW?WPAL[h.eq.wpn]:null,newB=hasW&&NEWW.has(h.eq.wpn),BL=[];
  for(let p0=0;p0<W*H;p0++){if(seen[p0]||!kind(p0*4))continue;const q=[p0],cp=[];seen[p0]=1;while(q.length){const p=q.pop();cp.push(p);const x=p%W,y=(p/W)|0;for(const n of [x>0?p-1:-1,x<W-1?p+1:-1,y>0?p-W:-1,y<H-1?p+W:-1])if(n>=0&&!seen[n]&&kind(n*4)){seen[n]=1;q.push(n)}}
-  if(cp.length<30)continue;for(const p of cp){if(!P){d[p*4]=src[p*4];d[p*4+1]=src[p*4+1];d[p*4+2]=src[p*4+2];continue}   // plain blade: keep the original cream colours
+  if(cp.length<30)continue;
+  if(newB){let sx=0;for(const p of cp)sx+=p%W;const fi=Math.floor(sx/cp.length/120);if(fi==0||fi==3||GIANT[h.eq.wpn]){BL.push({cp,fi});for(const p of cp)d[p*4+3]=0;continue}}   // the blade frames are erased and redrawn below; the slash arcs just take the blade colour
+  for(const p of cp){if(!P){d[p*4]=src[p*4];d[p*4+1]=src[p*4+1];d[p*4+2]=src[p*4+2];continue}   // plain blade: keep the original cream colours
    const x=p%W,y=(p/W)|0,k=kind(p*4),col=k==2?P[2]:(((x*3+y*5+((x>>2)*7))%7)<2?P[0]:P[1]);d[p*4]=col[0];d[p*4+1]=col[1];d[p*4+2]=col[2]}}
- g.putImageData(out,0,0);c.__baked=1;return WSH[key]=c}
+ g.putImageData(out,0,0);
+ for(const b of BL){   // draw the equipped sword over the erased blade, along the same line, hilt toward the knight
+  const cp=b.cp,n=cp.length;let mx=0,my=0;for(const p of cp){mx+=p%W;my+=(p/W)|0}mx/=n;my/=n;
+  let sxx=0,sxy=0,syy=0;for(const p of cp){const x=p%W-mx,y=((p/W)|0)-my;sxx+=x*x;sxy+=x*y;syy+=y*y}
+  const an=.5*Math.atan2(2*sxy,sxx-syy),ax=Math.cos(an),ay=Math.sin(an);let lo=1e9,hi=-1e9;
+  for(const p of cp){const v=(p%W-mx)*ax+(((p/W)|0)-my)*ay;if(v<lo)lo=v;if(v>hi)hi=v}
+  let bx=0,bn=0;for(let y=0;y<H;y++)for(let x=b.fi*120;x<b.fi*120+120;x++){const i=(y*W+x)*4;if(src[i+3]>200&&!kind(i)){bx+=x;bn++}}bx=bn?bx/bn:b.fi*120+60;
+  const e1=[mx+ax*lo,my+ay*lo],e2=[mx+ax*hi,my+ay*hi],h1=Math.abs(e1[0]-bx)<=Math.abs(e2[0]-bx),hilt=h1?e1:e2,tip=h1?e2:e1,L=hi-lo+1,dx=tip[0]-hilt[0],dy=tip[1]-hilt[1],sc=Math.max(.45,Math.min(1.3,L/43));
+  if(GIANT[h.eq.wpn])continue;
+  const bg=b.fi==3?Math.min(BIG[h.eq.wpn]||1,1.22):BIG[h.eq.wpn]||1;g.save();g.beginPath();g.rect(b.fi*120,0,120,H);g.clip();g.translate(hilt[0],hilt[1]);g.rotate(Math.atan2(dx,-dy)-(bg>1&&b.fi==3?.22:0));g.scale(sc*bg*(h.eq.wpn=='void'&&b.fi==3?-1:1),sc*bg);g.translate(0,5);weaponDrawNew(h.eq.wpn,0,g,true);g.restore()}
+ c.__baked=1;return WSH[key]=c}
 
 /* ARMOUR COLOUR EVERYWHERE: any time the knight's sprite sheets are drawn (walk, swing, every death scene, gallery) the equipped skin's colour is applied */
 let SKOFF=0;
@@ -9007,7 +9334,7 @@ function pvSkin(cv,g,k,t){const cx=52;bg(g,cx);const sk=SKINS[k];
 /* ---- blades: drawn with the game's own blade art (weaponDraw), on the knight in the armour you have equipped ---- */
 function pvWpn(cv,g,k,t){const cx=44,skin=shopS().eq.skin;bg(g,cx);
  DJ.pv(g,skin,cx+2,FY-81,t,0);const fcx=knight(g,cx,skin,t);DJ.tex(g,skin,sprites.idle.img,Math.floor(t*10)%10,fcx-60*SC,FY-80*SC,120*SC,80*SC,'i');DJ.pv(g,skin,cx+2,FY-81,t,1);if(!k||!WPNS[k])return;
- g.save();g.translate(fcx+5,FY-41);g.rotate(.55+Math.sin(t*2)*.03);wdFor(cv,g)(k,t);g.restore()}
+ g.save();g.translate(fcx+5,FY-41);g.rotate(.55+Math.sin(t*2)*.03);if(k=='tidal')g.scale(1.2,1.2);if(k=='slay')g.scale(1.45,1.45);if(k=='void')g.scale(1.2,1.2);if(BIG[k]){const q=BIG[k]*.92;g.scale(q,q)}wdFor(cv,g)(k,t);g.restore()}
 /* ---- pets: the game's own creature art (petCreature / horseDraw) re-bound to the preview canvas, auto-fitted so a T-Rex and a crow both fit ---- */
 let _pmk=null;const PFIT={},PFLY={crow:1,dragon:1,phoenix:1,bison:1};
 function petMk(){if(!_pmk)_pmk=new Function('ctx',[petCreature,horseDraw0,horseDraw,hfTexture,hfTint].map(f=>f.toString()).join('\n')+'\nreturn{pc:petCreature,hd:horseDraw}');return _pmk}
@@ -9164,7 +9491,7 @@ if(!seen)setTimeout(()=>{if(!(window.G&&window.G.state))open(0)},2600);
 })();
 </script>
 
-<script src="account-v14.js?v=18"></script>
-<script src="wager-v4.js?v=1"></script>
+<script src="account-v14.js?v=19"></script>
+<script src="wager-v4.js?v=2"></script>
 </body>
 </html>
