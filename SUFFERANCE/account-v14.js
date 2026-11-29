@@ -67,7 +67,8 @@ function buildUI(){
         <div id="acct-ranks" style="font-size:12px;color:#a1a1aa;margin-bottom:12px"></div>
 
         <div style="margin-bottom:12px">
-          <button id="acct-lb" class="acct-b" style="background:#a16207;margin-bottom:10px">🏆 Leaderboard</button>
+          <button id="acct-lb" class="acct-b" style="background:#a16207;margin:0 6px 10px 0">🏆 All-time Leaderboard</button>
+          <button id="acct-lbw" class="acct-b" style="background:#6d28d9;margin-bottom:10px">📅 Weekly Leaderboard</button>
           <div style="font-weight:bold;color:#34d399;margin-bottom:4px">🎟️ Gift code</div>
           <div style="display:flex;gap:6px"><input id="acct-code" class="acct-in" placeholder="Enter code" maxlength="24" autocomplete="off"><button id="acct-redeem" class="acct-b" style="background:#059669">Redeem</button></div>
         </div>
@@ -346,11 +347,7 @@ function buildExtra(){
   const WRAP='display:none;position:fixed;inset:0;z-index:85;align-items:center;justify-content:center;background:rgba(0,0,0,.7)';
   document.body.insertAdjacentHTML('beforeend',`
   <div id="lb-modal" style="${WRAP}"><div style="${BOX}">
-    <div style="font:900 20px Cinzel,serif;color:#facc15;margin-bottom:8px">🏆 Leaderboard</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
-      <button class="acct-b lb-scope" data-scope="all" style="background:#3f3f46">🌍 All-time</button>
-      <button class="acct-b lb-scope" data-scope="week" style="background:#3f3f46">📅 This week</button>
-    </div>
+    <div id="lb-title" style="font:900 20px Cinzel,serif;color:#facc15;margin-bottom:8px">🏆 All-time Leaderboard</div>
     <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
       <button class="acct-b lb-tab" data-sort="solved" style="background:#3f3f46">🧩 Solved</button>
       <button class="acct-b lb-tab" data-sort="streak" style="background:#3f3f46">🔥 Streak</button>
@@ -385,9 +382,9 @@ function buildExtra(){
   $('#lb-body').addEventListener('click',e=>{const r=e.target.closest('[data-view]');if(r)viewPlayer(r.dataset.view)});
   $('#adm-close').onclick=()=>$('#adm-modal').style.display='none';
   document.querySelectorAll('.lb-tab').forEach(b=>b.onclick=()=>showLB(b.dataset.sort));
-  document.querySelectorAll('.lb-scope').forEach(b=>b.onclick=()=>{lbScope=b.dataset.scope;showLB(lbSort==='players'?'solved':lbSort)});
   document.querySelectorAll('.adm-tab').forEach(b=>b.onclick=()=>{admTab=b.dataset.tab;admLoad()});
-  $('#acct-lb').onclick=()=>showLB('solved');   // opens on whichever scope you used last
+  $('#acct-lb').onclick=()=>{lbScope='all';showLB('solved')};
+  $('#acct-lbw').onclick=()=>{lbScope='week';showLB('solved')};
   $('#acct-code').addEventListener('keydown',e=>{if(e.key==='Enter')redeemCode()});
   $('#acct-redeem').onclick=redeemCode;
   $('#adm-panel').onclick=openAdmin;
@@ -420,7 +417,8 @@ async function showLB(sort){
   sort=sort||'solved';lbSort=sort;
   $('#lb-modal').style.display='flex';
   $('#lb-body').textContent='Loading…';
-  document.querySelectorAll('.lb-scope').forEach(b=>b.style.background=b.dataset.scope===lbScope?'#a16207':'#3f3f46');
+  $('#lb-title').textContent=lbScope==='week'?'📅 Weekly Leaderboard':'🏆 All-time Leaderboard';
+  document.querySelector('.lb-tab[data-sort="players"]').style.display=lbScope==='week'?'none':'';
   document.querySelectorAll('.lb-tab').forEach(b=>b.style.opacity=(b.dataset.sort===sort)?'1':'.7');
   await syncStats();
   await loadBadges();
