@@ -298,6 +298,7 @@ async function afterLogin(){
     await claimGold();
     await claimOps();
     await loadProfile();
+    await loadConfig();
     if(profile.banned){say('This account has been banned.');await sb.auth.signOut();profile={username:null,code:''};isAdmin=false;roleName='unknown';busy=false;render();return}
     adminUnlock();
     syncSpam();
@@ -369,6 +370,8 @@ function buildExtra(){
       <button class="acct-b adm-tab" data-tab="players" style="background:#3f3f46">👥 Players</button>
       <button class="acct-b adm-tab" data-tab="codes" style="background:#3f3f46">🎟️ Gift codes</button>
       <button class="acct-b adm-tab" data-tab="items" style="background:#3f3f46">🎒 Items</button>
+      <button class="acct-b adm-tab" data-tab="daily" style="background:#3f3f46">📅 Daily</button>
+      <button class="acct-b adm-tab" data-tab="shopcfg" style="background:#3f3f46">🛒 Shop</button>
     </div>
     <div id="adm-body"></div>
     <div style="margin-top:10px;text-align:right"><button id="adm-close" style="color:#a1a1aa;font-size:12px">Close</button></div>
@@ -389,6 +392,7 @@ function buildExtra(){
   $('#acct-redeem').onclick=redeemCode;
   $('#adm-panel').onclick=openAdmin;
   $('#adm-body').addEventListener('click',admClick);
+  $('#adm-body').addEventListener('click',cfgClick);
   $('#adm-body').addEventListener('change',e=>{if(e.target.id==='it-cat')fillItemKeys()});
 
   $('#adm-pets').onclick=()=>admin(()=>applyTool('bonds',1),'All pet bonds maxed');
@@ -440,6 +444,158 @@ async function showLB(sort){
   ).join(''):`<div style="color:#a1a1aa">${weekly?'Nobody has scored this week yet. Be the first!':'No players on the board yet.'}</div>`);
 }
 
+// ================= v15: game config (daily streak rewards + shop prices), admin only =================
+// Everything pickable is read LIVE from the game's own tables, so new items/swords/skins show up by themselves.
+window.GCFG=window.GCFG||{daily:{},prices:{},hidden:{}};
+const PRICE_DEF={};
+function priceTargets(){
+  const out=[];
+  const add=(pre,O,grp)=>{if(O)for(const k in O)out.push({key:pre+k,o:O[k],grp,n:O[k].n||k})};
+  add('item:',typeof SHOP_ITEMS!=='undefined'?SHOP_ITEMS:null,'🎒 Run items');
+  add('skin:',typeof SKINS!=='undefined'?SKINS:null,'🛡️ Armor skins');
+  add('wpn:',typeof WPNS!=='undefined'?WPNS:null,'🗡️ Swords / blades');
+  add('pet:',typeof PETS!=='undefined'?PETS:null,'🐾 Pets');
+  add('sm:',typeof SMOVES!=='undefined'?SMOVES:null,'✨ Special moves');
+  if(typeof PSKINS!=='undefined')for(const pet in PSKINS)for(const s of PSKINS[pet])
+    out.push({key:'ps:'+pet+':'+s.id,o:s,grp:'🎨 Pet skins',n:((typeof PETS!=='undefined'&&PETS[pet])?PETS[pet].n:pet)+' → '+s.n});
+  return out;
+}
+function applyPrices(){
+  for(const t of priceTargets()){
+    if(!(t.key in PRICE_DEF))PRICE_DEF[t.key]=t.o.p||0;
+    const v=window.GCFG.prices[t.key];
+    t.o.p=(v===undefined||v===null)?PRICE_DEF[t.key]:Math.max(0,Math.floor(+v)||0);
+  }
+}
+async function loadConfig(){
+  try{
+    const {data,error}=await sb.rpc('get_config');
+    if(error||!data||typeof data!=='object')return;
+    window.GCFG={daily:(data.daily&&typeof data.daily==='object')?data.daily:{},prices:(data.prices&&typeof data.prices==='object')?data.prices:{},hidden:(data.hidden&&typeof data.hidden==='object')?data.hidden:{}};
+    applyPrices();
+    try{shopRender()}catch(e){}
+    try{window.dlyRender&&window.dlyRender()}catch(e){}
+  }catch(e){console.error(e)}
+}
+async function cfgSave(key,val){
+  const {data,error}=await sb.rpc('admin_set_config',{p_key:key,p_value:val});
+  if(error){say('Save failed: '+error.message);return false}
+  if(data!=='ok'){say('Save failed: '+data+(data==='bad_key'||data==='not_admin'?'':' (did you run PART 6 of the SQL?)'));return false}
+  return true;
+}
+const cEsc=s=>esc(String(s));
+const iName=k=>(typeof SHOP_ITEMS!=='undefined'&&SHOP_ITEMS[k])?SHOP_ITEMS[k].n:k;
+const wName=k=>(typeof WPNS!=='undefined'&&WPNS[k])?WPNS[k].n:k;
+function psFind(x){const p=String(x).split(':');const l=typeof PSKINS!=='undefined'&&PSKINS[p[0]];const s=l&&l.find(y=>y.id==p[1]);return s?{pet:p[0],id:p[1],s}:null}
+const psName=x=>{const o=psFind(x);return o?((typeof PETS!=='undefined'&&PETS[o.pet])?PETS[o.pet].n:o.pet)+' → '+o.s.n:x};
+function psOptions(){const o=[];if(typeof PSKINS!=='undefined')for(const pet in PSKINS)for(const s of PSKINS[pet])o.push([pet+':'+s.id,psName(pet+':'+s.id)]);return o}
+
+// ---- Daily rewards editor ----
+let dd=null;
+function effDay(n){
+  const c=window.GCFG.daily[n];
+  if(c)return{day:n,g:Math.floor(+c.g)||0,items:{...(c.items||{})},wpn:[...(c.wpn||[])],ps:[...(c.ps||[])],custom:true};
+  const r=window.DLY?window.DLY.reward0(n):{g:0,items:{}};
+  return{day:n,g:r.g,items:{...r.items},wpn:[],ps:[],custom:false};
+}
+function daySummary(e){
+  const p=['🪙'+e.g];
+  for(const k in e.items)p.push((e.items[k]>1?e.items[k]+'× ':'')+iName(k));
+  for(const k of e.wpn)p.push(wName(k));
+  for(const x of e.ps)p.push(psName(x));
+  return p.join(' + ');
+}
+function renderDaily(n,keep){
+  if(!keep||!dd||dd.day!==n)dd=effDay(n||(dd&&dd.day)||1);
+  const chip=(t,k,label)=>`<span style="display:inline-flex;gap:4px;align-items:center;background:#27272a;border-radius:999px;padding:2px 8px;margin:0 4px 4px 0;font-size:12px">${cEsc(label)} <button data-cf="dl-rm" data-t="${t}" data-k="${cEsc(k)}" style="color:#f87171">✕</button></span>`;
+  const sel=(id,opts)=>`<select id="${id}" class="acct-in" style="flex:1;min-width:0">${opts.map(o=>`<option value="${cEsc(o[0])}">${cEsc(o[1])}</option>`).join('')}</select>`;
+  const itemOpts=typeof SHOP_ITEMS!=='undefined'?Object.entries(SHOP_ITEMS).map(([k,v])=>[k,v.n]):[];
+  const wpnOpts=typeof WPNS!=='undefined'?Object.entries(WPNS).map(([k,v])=>[k,v.n]):[];
+  const grid=Array.from({length:30},(_,i)=>{const d=i+1,c=!!window.GCFG.daily[d];
+    return `<button data-cf="dl-day" data-d="${d}" title="${cEsc(daySummary(effDay(d)))}" style="padding:4px 0;border-radius:5px;font-size:12px;background:${d===dd.day?'#a16207':c?'#78350f':'#27272a'};color:#fff;outline:${c?'1px solid #f59e0b':'none'}">${d}</button>`}).join('');
+  $('#adm-body').innerHTML=`<div style="font-weight:bold;color:#facc15;margin-bottom:4px">📅 Daily streak rewards (days 1-30)</div>
+    <div style="font-size:12px;color:#a1a1aa;margin-bottom:6px">Orange days are customised; the rest use the game's default. Players get the new rewards the next time they open the game logged in. Days past 30 keep the default.</div>
+    <div style="display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-bottom:10px">${grid}</div>
+    <div style="border:1px solid #a16207;border-radius:8px;padding:8px;background:#1c1408">
+      <div style="color:#fcd34d;font-weight:bold;margin-bottom:6px">Day ${dd.day} ${dd.custom?'<span style="color:#f59e0b;font-size:12px">(custom)</span>':'<span style="color:#71717a;font-size:12px">(default)</span>'}</div>
+      <div style="font-size:12px;color:#a1a1aa">Gold</div>
+      <input id="dl-g" class="acct-in" type="number" min="0" max="1000000" value="${dd.g}" style="margin-bottom:8px">
+      <div style="font-size:12px;color:#a1a1aa">Run items</div>
+      <div style="display:flex;gap:6px;margin-bottom:4px">${sel('dl-item',itemOpts)}<input id="dl-iq" class="acct-in" type="number" min="1" max="99" value="1" style="width:64px"><button class="acct-b" data-cf="dl-additem" style="background:#059669">Add</button></div>
+      <div style="font-size:12px;color:#a1a1aa;margin-top:6px">Swords</div>
+      <div style="display:flex;gap:6px;margin-bottom:4px">${sel('dl-wpn',wpnOpts)}<button class="acct-b" data-cf="dl-addwpn" style="background:#059669">Add</button></div>
+      <div style="font-size:12px;color:#a1a1aa;margin-top:6px">Pet skins</div>
+      <div style="display:flex;gap:6px;margin-bottom:8px">${sel('dl-ps',psOptions())}<button class="acct-b" data-cf="dl-addps" style="background:#059669">Add</button></div>
+      <div style="font-size:12px;color:#a1a1aa;margin-bottom:4px">This day gives:</div>
+      <div id="dl-list" style="margin-bottom:8px">${Object.keys(dd.items).map(k=>chip('item',k,(dd.items[k]>1?dd.items[k]+'× ':'')+iName(k))).join('')}${dd.wpn.map(k=>chip('wpn',k,wName(k))).join('')}${dd.ps.map(k=>chip('ps',k,psName(k))).join('')}${(!Object.keys(dd.items).length&&!dd.wpn.length&&!dd.ps.length)?'<span style="font-size:12px;color:#71717a">Gold only</span>':''}</div>
+      <button class="acct-b" data-cf="dl-save" style="background:#059669;margin-right:6px">💾 Save day ${dd.day}</button>
+      <button class="acct-b" data-cf="dl-reset" style="background:#7f1d1d">Reset to default</button>
+    </div>`;
+}
+async function dailySave(del){
+  if(!dd)return;
+  const d={...window.GCFG.daily};
+  if(del)delete d[dd.day];
+  else{
+    const g=Math.floor(Number($('#dl-g').value));
+    if(!Number.isFinite(g)||g<0||g>1000000)return say('Gold must be 0 to 1,000,000');
+    dd.g=g;d[dd.day]={g,items:dd.items,wpn:dd.wpn,ps:dd.ps};
+  }
+  if(!await cfgSave('daily',d))return;
+  window.GCFG.daily=d;
+  try{window.dlyRender&&window.dlyRender()}catch(e){}
+  say(del?'Day '+dd.day+' reset to default':'Day '+dd.day+' saved');
+  renderDaily(dd.day);
+}
+
+// ---- Shop price editor ----
+function renderShopCfg(){
+  applyPrices();
+  const groups={};
+  for(const t of priceTargets())(groups[t.grp]=groups[t.grp]||[]).push(t);
+  const order=['🎨 Pet skins',...Object.keys(groups).filter(g=>g!=='🎨 Pet skins')];
+  $('#adm-body').innerHTML=`<div style="font-weight:bold;color:#facc15;margin-bottom:4px">🛒 Shop prices</div>
+    <div style="font-size:12px;color:#a1a1aa;margin-bottom:8px">Everything below is read live from the game. <b>Pet skins:</b> tick <b>in shop</b> to list a skin (it shows on that pet's card, only for players who own that pet), untick to remove it. Players who already own a removed skin keep it. Price above 0 = for sale, 0 = free. Changing a price to its default removes the override.</div>
+    <button class="acct-b" data-cf="shop-save" style="background:#059669;margin:0 6px 8px 0">💾 Save prices</button>
+    <button class="acct-b" data-cf="shop-reset" style="background:#7f1d1d;margin-bottom:8px">Reset ALL to defaults</button>`
+    +order.filter(g=>groups[g]).map(g=>`<div style="color:#fcd34d;font-weight:bold;margin:8px 0 4px">${g}</div>`+groups[g].map(t=>
+      `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #27272a;padding:4px 0"><span style="font-size:13px;min-width:0">${g==='🎨 Pet skins'?`<label style="cursor:pointer;margin-right:6px" title="Show in shop"><input type="checkbox" data-hk="${cEsc(t.key)}" ${window.GCFG.hidden[t.key]?'':'checked'}> in shop</label>`:''}${cEsc(t.n)}<span style="color:#71717a;font-size:11px"> · default 🪙${(PRICE_DEF[t.key]||0).toLocaleString()}</span></span><input class="acct-in" data-pk="${cEsc(t.key)}" type="number" min="0" max="1000000" value="${t.o.p||0}" style="width:96px"></div>`).join('')).join('');
+}
+async function shopSave(reset){
+  const prices={};
+  if(!reset){
+    for(const inp of document.querySelectorAll('#adm-body [data-pk]')){
+      const v=Math.floor(Number(inp.value)),k=inp.dataset.pk;
+      if(!Number.isFinite(v)||v<0||v>1000000)return say('Prices must be 0 to 1,000,000');
+      if(v!==PRICE_DEF[k])prices[k]=v;
+    }
+  }
+  if(!await cfgSave('prices',prices))return;
+  window.GCFG.prices=prices;applyPrices();
+  if(!reset){
+    const hidden={};
+    document.querySelectorAll('#adm-body [data-hk]').forEach(c=>{if(!c.checked)hidden[c.dataset.hk]=true});
+    if(!await cfgSave('hidden',hidden))return;
+    window.GCFG.hidden=hidden;
+  }
+  try{shopRender()}catch(e){}
+  say(reset?'All prices reset':'Shop saved');
+  renderShopCfg();
+}
+async function cfgClick(e){
+  const b=e.target.closest('button[data-cf]');if(!b||!isAdmin)return;
+  const a=b.dataset.cf;
+  if(a==='dl-day')return renderDaily(+b.dataset.d);
+  if(a==='dl-additem'){const k=$('#dl-item').value,q=Math.max(1,Math.min(99,Math.floor(Number($('#dl-iq').value)||1)));if(k){dd.g=Math.floor(Number($('#dl-g').value))||0;dd.items[k]=q;renderDaily(dd.day,true)}return}
+  if(a==='dl-addwpn'){const k=$('#dl-wpn').value;if(k&&!dd.wpn.includes(k)){dd.g=Math.floor(Number($('#dl-g').value))||0;dd.wpn.push(k);renderDaily(dd.day,true)}return}
+  if(a==='dl-addps'){const k=$('#dl-ps').value;if(k&&!dd.ps.includes(k)){dd.g=Math.floor(Number($('#dl-g').value))||0;dd.ps.push(k);renderDaily(dd.day,true)}return}
+  if(a==='dl-rm'){const t=b.dataset.t,k=b.dataset.k;dd.g=Math.floor(Number($('#dl-g').value))||0;if(t==='item')delete dd.items[k];else dd[t]=dd[t].filter(x=>x!==k);renderDaily(dd.day,true);return}
+  if(a==='dl-save')return dailySave(false);
+  if(a==='dl-reset'){if(confirm('Reset day '+dd.day+' to the default reward?'))dailySave(true);return}
+  if(a==='shop-save')return shopSave(false);
+  if(a==='shop-reset'){if(confirm('Reset ALL shop prices to the game defaults?'))shopSave(true);return}
+}
+
 // ---------- admin panel ----------
 function openAdmin(){if(!isAdmin)return;$('#adm-modal').style.display='flex';admLoad()}
 
@@ -448,6 +604,8 @@ async function admLoad(){
   const body=$('#adm-body');body.textContent='Loading…';
   document.querySelectorAll('.adm-tab').forEach(b=>b.style.background=b.dataset.tab===admTab?'#a16207':'#3f3f46');
   if(admTab==='items'){renderItems();return}
+  if(admTab==='daily'){await loadConfig();renderDaily(dd&&dd.day||1);return}
+  if(admTab==='shopcfg'){await loadConfig();renderShopCfg();return}
   if(admTab==='players'){
     const {data,error}=await sb.rpc('admin_list_players');
     if(error){body.textContent='Error: '+error.message;return}
