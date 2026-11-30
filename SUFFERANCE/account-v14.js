@@ -696,7 +696,7 @@ async function admClick(e){
 
 // ================= v9: give / take items, pets, treats, badges, deaths =================
 const BADGES=[['dall','🏅 Collector (all deaths seen)'],['mall','🏅 Swordmaster (all moves seen)'],['drun','🏅 Doomed'],['nd','🏅 Untouchable'],['sp','🏅 Blitz'],['bs','🏅 Inferno'],['pm','🏅 Flawless'],['ng','🏅 Relentless'],['two','🏅 Duality (both endings)'],['lair','🏅 Wanderer'],['bond','🏅 Soulbound'],['item','🏅 Alchemist'],['prun','🏅 Conqueror']];
-const CATS=[['item','🛡️ Run items (shield, orb, key…)'],['treat','🍖 Pet treats (food)'],['pet','🐾 Pets & mounts (1 each)'],['skin','🧥 Armor skins'],['blade','🗡️ Blades'],['death','💀 Deaths & moves (gallery)'],['badge','🏅 Badges'],['tool','🧰 Tools (unlock shop, max bonds, unlimited abilities, reset save)']];
+const CATS=[['item','🛡️ Run items (shield, orb, key…)'],['treat','🍖 Pet treats (food)'],['pet','🐾 Pets & mounts (1 each)'],['skin','🧥 Armor skins'],['pskin','🎨 Pet skins (recolours)'],['blade','🗡️ Blades'],['death','💀 Deaths & moves (gallery)'],['badge','🏅 Badges'],['tool','🧰 Tools (unlock shop, max bonds, unlimited abilities, reset save)']];
 const MAINDEATHS=()=>typeof GN!=='undefined'?GN:[...Array(30).keys()].map(String);
 const SECRETS=()=>typeof GSK!=='undefined'?GSK:['spike','axe','boulder','lava','ghost','fire','dart','gas','ice','fall'];
 const deathKeys=()=>MAINDEATHS().concat(SECRETS().map(k=>'s:'+k));
@@ -716,6 +716,7 @@ function optList(c){
   if(c==='treat'||c==='pet')return Object.entries(PETS).map(([k,v])=>[k,v.n]);
   if(c==='skin')return Object.entries(SKINS).map(([k,v])=>[k,v.n]);
   if(c==='blade')return Object.entries(WPNS).map(([k,v])=>[k,v.n]);
+  if(c==='pskin'){const o=[];if(typeof PSKINS!=='undefined')for(const pet in PSKINS)for(const s of PSKINS[pet])o.push([pet+':'+s.id,((typeof PETS!=='undefined'&&PETS[pet])?PETS[pet].n:pet)+' → '+s.n]);return o}
   if(c==='death')return galKeys().map(k=>[k,deathName(k)]);
   if(c==='badge')return BADGES;
   return [];
@@ -744,6 +745,7 @@ function applyOne(c,k,n,d){
   else if(c==='treat'){S.pb=S.pb||{};const b=S.pb[k]||(S.pb[k]={nm:'',xp:0,fed:0,mood:50,lp:0,food:0});b.food=Math.min(20,Math.max(0,(b.food||0)+d*n))}
   else if(c==='pet'){if(d>0)h.own['pet'+k]=1;else{delete h.own['pet'+k];if(h.eq.pet===k)h.eq.pet='crow'}}
   else if(c==='skin'){if(d>0)h.own['skin'+k]=1;else{delete h.own['skin'+k];if(h.eq.skin===k)delete h.eq.skin}}
+  else if(c==='pskin'){const p=String(k).split(':');if(p.length===2){if(d>0)h.own['ps'+p[0]+p[1]]=1;else{delete h.own['ps'+p[0]+p[1]];if(h.eq.pskin&&h.eq.pskin[p[0]]===p[1])h.eq.pskin[p[0]]=null}}}
   else if(c==='blade'){if(d>0)h.own['wpn'+k]=1;else{delete h.own['wpn'+k];if(h.eq.wpn===k)delete h.eq.wpn}}
   else if(c==='death'){S.seen=S.seen||{};if(d>0)S.seen[k]=S.seen[k]||1;else delete S.seen[k]}
   else if(c==='badge'){applyBadge(k,d)}
