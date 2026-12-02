@@ -8,7 +8,7 @@ const MOVES=[['Jab',6],['Quick Slash',8],['Dagger Stab',8],['Shield Bash',9],['R
 const ERR={not_logged_in:'Sign in first (👤 Account).',no_such_player:'No player with that name.',self:"You can't pick yourself.",bad_amount:'Check the gold amounts.',bad_pass:'Pass mark must be 1-100%.',
  bad_time:'Time limit must be 5-300 seconds (or empty).',too_many:'Too many open quizzes (max 10, or 3 for the same player).',bad_questions:'Those questions could not be used.',banned:'This account is banned.',
  not_found:'Not found.',full:'That room is full.',not_enough:'Need at least 2 players to start.',not_host:'Only the host can start.',bad_players:'Room size must be 2-10.',not_yours:'You are not in that one.',already:'Already answered.',closed:'That one is already over.',late:'Too late.',already_in_duel:'You are already in a duel.',own_duel:"That's your own duel.",not_invited:'That duel is for someone else.',wrong_round:'Round already moved on.',bad_code:'No open room with that code.',no_gold:"You don't have enough 🪙 for that room.",already_in_room:'You are already in a party room.'};
-Object.assign(ERR,{special_used:'You already used your special move this duel.',too_late:'Answer already locked in.',playing:"You can't watch a game you are playing in.",private:'That room is private. Use its room code in the box above.',not_started:'That one has not started yet. Come back when it begins.',spectate_off:'That player has spectating turned off.',replay_off:'That player has replays turned off.'});
+Object.assign(ERR,{no_special:'Buy and equip a Special Move in the Armory first.',special_used:'You already used your special move this duel.',too_late:'Answer already locked in.',playing:"You can't watch a game you are playing in.",private:'That room is private. Use its room code in the box above.',not_started:'That one has not started yet. Come back when it begins.',spectate_off:'That player has spectating turned off.',replay_off:'That player has replays turned off.'});
 const $=s=>document.querySelector(s);
 const say=m=>{try{toast(m)}catch(e){alert(m)}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -347,7 +347,8 @@ function tickDuel(){
 // ---------- own gear (pet / armour / blade) ----------
 const gn=(T,k)=>{try{return (k&&window.eval(T)[k]||{}).n||''}catch(e){return ''}};
 const gearNow=()=>{const e=(typeof S!=='undefined'&&S.shop&&S.shop.eq)||{};return e};
-async function syncGear(){const e=gearNow();await rpc('duel_set_gear',{p_pet:e.pet||null,p_skin:e.skin||null,p_blade:e.wpn||null},true)}
+const mySm=()=>{try{const h=S.shop,k=h&&h.eq&&h.eq.sm;return k&&h.own&&h.own['sm'+k]?k:null}catch(e){return null}};
+async function syncGear(){const e=gearNow();await rpc('duel_set_gear',{p_pet:e.pet||null,p_skin:e.skin||null,p_blade:e.wpn||null,p_sm:mySm()},true)}
 function gearLine(g,b){
   if(!g||!b)return '';const p=[];
   if(b[0])p.push((gn('WPNS',g.blade)||'Blade')+' +'+b[0]+' dmg');
@@ -363,7 +364,7 @@ function gearLine(g,b){
 // files ever change, the knights just stop drawing and nothing else breaks.
 const GL=n=>{try{return window.eval(n)}catch(e){}};
 const skOff=v=>{try{window.eval('SKOFF='+v)}catch(e){}};
-const myGear=()=>{const e=gearNow();return{pet:e.pet||null,skin:e.skin||null,blade:e.wpn||null}};
+const myGear=()=>{const e=gearNow();return{pet:e.pet||null,skin:e.skin||null,blade:e.wpn||null,sm:mySm()}};
 const AR={set:new Set(),raf:0};
 function arReg(cv,fn){cv._fn=fn;AR.set.add(cv);if(!AR.raf)AR.raf=requestAnimationFrame(arLoop)}
 function arLoop(now){
@@ -449,7 +450,7 @@ const SPFX=['beam','255,205,80'];   // the once-per-duel special move
 const _ez=v=>v*v*(3-2*v),_cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 // g = canvas ctx, f = {mv, sp, t0}, x0/x1 = attacker / victim x, u = 0..1 progress
 function drawMoveFx(g,f,x0,x1,u,t){
-  const SK=window.SUFF_SKILLS,K=SK&&SK[f.sp?SK.length-1:((f.mv||1)-1)%SK.length],T=K?[K.ty==='anime'?'beam':K.ty,K.dk||K.c]:(f.sp?SPFX:(MFX[(f.mv||1)-1]||MFX[0])),ty=T[0],c=T[1],dir=x1>x0?1:-1,y=108,sx=x0+dir*34,fa=1-_cl((u-.62)/.38);
+  const SK=window.SUFF_SKILLS,SM=f.sp&&f.sm&&GL('SMOVES')&&GL('SMOVES')[f.sm],K=SK&&SK[f.sp?(SM?SM.i:SK.length-1):((f.mv||1)-1)%SK.length],T=K?[K.ty==='anime'?'beam':K.ty,K.dk||K.c]:(f.sp?SPFX:(MFX[(f.mv||1)-1]||MFX[0])),ty=T[0],c=T[1],dir=x1>x0?1:-1,y=108,sx=x0+dir*34,fa=1-_cl((u-.62)/.38);
   g.save();g.lineCap='round';g.globalCompositeOperation='lighter';
   const ln=(a,b,c2,d,al,w)=>{g.strokeStyle='rgba('+c+','+.3*al+')';g.lineWidth=w*2.2;g.beginPath();g.moveTo(a,b);g.lineTo(c2,d);g.stroke();
     g.strokeStyle='rgba('+c+','+.8*al+')';g.lineWidth=w;g.beginPath();g.moveTo(a,b);g.lineTo(c2,d);g.stroke();
@@ -493,10 +494,10 @@ function arenaRound(cv,e,li){
   const go=(s,x,delay)=>{
     if(!x||!x.ok)return;
     const sp=!!x.sp,dur=sp?1.5:1.0;
-    A.q.push({at:A.t+delay,fn:()=>{A.pose[s]={t0:A.t,d:.75};A.fx.push({s,mv:x.mv,sp,t0:A.t,dur})}});
+    A.q.push({at:A.t+delay,fn:()=>{A.pose[s]={t0:A.t,d:.75};A.fx.push({s,mv:x.mv,sp,sm:sp?(A.g[s]||{}).sm:null,t0:A.t,dur})}});
     A.q.push({at:A.t+delay+dur*.5,fn:()=>{
       A.fl[1-s]=A.t;
-      A.tx.push({x:s?115:345,t0:A.t,s:(sp?'✨ ':'')+(x.dmg>0?'-'+x.dmg+'  '+nm(x.mv):'blocked'),c:x.dmg>0?(sp?'#fcd34d':'#fca5a5'):'#93c5fd'});
+      A.tx.push({x:s?115:345,t0:A.t,s:(sp?'✨ '+((((GL('SMOVES')||{})[(A.g[s]||{}).sm])||{}).n||'SPECIAL')+' ':'')+(x.dmg>0?'-'+x.dmg+(sp?'':'  '+nm(x.mv)):'blocked'),c:x.dmg>0?(sp?'#fcd34d':'#fca5a5'):'#93c5fd'});
     }});
   };
   go(0,L,0);go(1,R,.9);
@@ -561,7 +562,7 @@ function garRound(cv,e,pls){
     if(!r.ok)return;
     const i=A.pl.findIndex(p=>p.name===r.n);if(i<0)return;
     const d=k++*.45,dur=r.sp?1.5:1.0;
-    A.q.push({at:A.t+d,fn:()=>{A.pl[i].t0=A.t;A.fx.push({i,mv:r.mv,sp:!!r.sp,t0:A.t,dur})}});
+    A.q.push({at:A.t+d,fn:()=>{A.pl[i].t0=A.t;A.fx.push({i,mv:r.mv,sp:!!r.sp,sm:r.sp?(A.pl[i].gear||{}).sm:null,t0:A.t,dur})}});
     A.q.push({at:A.t+d+dur*.5,fn:()=>{A.fl=A.t;A.tx.push({i,t0:A.t,s:(r.sp?'✨ ':'')+'+'+r.pts,c:r.sp?'#fcd34d':'#86efac'})}});
   });
 }
@@ -638,7 +639,7 @@ function renderDuel(st){
       <div style="display:flex;justify-content:space-between;font-size:12px;color:#a1a1aa;margin-top:8px"><span id="dinfo"></span><span id="dtm" style="color:#fcd34d;font-weight:700"></span></div>
       <div id="dq"></div><div id="dst" style="font-size:12px;color:#a1a1aa;min-height:16px;margin-top:6px"></div>
       <div id="df" class="wg-feed" style="margin-top:8px"></div>
-      <div style="margin-top:8px" id="dfw"><button id="dsp" class="wg-b wg-p" data-act="dspecial">✨ Special Move (1 use)</button> <button class="wg-b wg-r" data-act="dforfeit">🏳️ Forfeit</button></div>`);
+      <div style="margin-top:8px" id="dfw"><button id="dsp" class="wg-b wg-p" data-act="dspecial"${mySm()?'':' style="display:none"'}>✨ ${mySm()?((GL('SMOVES')||{})[mySm()]||{n:'Special Move'}).n:'Special Move'} (1 use)</button> <button class="wg-b wg-r" data-act="dforfeit">🏳️ Forfeit</button></div>`);
     D.built=true;D.rnd=-1;D.hp=[100,100];
     arenaInit($('#dar'),st['g'+me],st['g'+opp]);
     // the feed is kept; it is repainted below
@@ -674,7 +675,7 @@ function renderDuel(st){
   $('#dst').textContent=meAns&&!opAns?'Locked in. Waiting for your opponent…':(opAns&&!meAns?'⚡ Your opponent already answered!':'');
 }
 function meAnsEarly(st,me){return me===1?st.a1:st.a2}
-async function duelSpecial(){if(!D||D.over||D.answered)return;const r=await rpc('duel_special',{p_id:D.id,p_rnd:D.rnd});if(r==='ok'){const b=$('#dsp');if(b){b.disabled=true;b.textContent='✨ Special armed! Answer right!'}}else if(r)say(errMsg(r))}
+async function duelSpecial(){if(!mySm())return say('Buy and equip a Special Move in the Armory first.');if(!D||D.over||D.answered)return;const r=await rpc('duel_special',{p_id:D.id,p_rnd:D.rnd});if(r==='ok'){const b=$('#dsp');if(b){b.disabled=true;b.textContent='✨ Special armed! Answer right!'}}else if(r)say(errMsg(r))}
 function lockDq(){modal.querySelectorAll('#dq button,#dq input').forEach(b=>b.disabled=true)}
 async function duelAnswer(v){
   if(!D||D.answered||D.over)return;
@@ -777,7 +778,7 @@ function renderGroup(st){
   }
   if(GR.phase!=='play'){
     view(`<div style="display:flex;justify-content:space-between;font-size:12px;color:#a1a1aa"><span id="ginfo"></span><span id="gtm" style="color:#fcd34d;font-weight:700"></span></div>
-      <div id="gsb"></div><canvas id="gar" class="wg-arena"></canvas><div id="gq"></div><div id="gst" style="font-size:12px;color:#a1a1aa;min-height:16px;margin-top:6px"></div><div id="gspw" style="margin-top:6px"><button id="gsp" class="wg-b wg-p" data-act="gspecial">✨ Special Move (1 use)</button></div>
+      <div id="gsb"></div><canvas id="gar" class="wg-arena"></canvas><div id="gq"></div><div id="gst" style="font-size:12px;color:#a1a1aa;min-height:16px;margin-top:6px"></div><div id="gspw" style="margin-top:6px"><button id="gsp" class="wg-b wg-p" data-act="gspecial"${mySm()?'':' style="display:none"'}>✨ Special Move (1 use)</button></div>
       <div id="gf" class="wg-feed" style="margin-top:8px"></div>`);
     GR.phase='play';GR.rnd=-1;GR.lastR=(st.log&&st.log.length)?Math.max.apply(null,st.log.map(e=>e.r)):-1;garInit($('#gar'),pls);
   }
@@ -811,7 +812,7 @@ function renderGroup(st){
   $('#gst').textContent=meAns?(left?'Locked in. Waiting for '+left+' more…':''):'';
 }
 function lockGq(){modal.querySelectorAll('#gq button,#gq input').forEach(b=>b.disabled=true)}
-async function groupSpecial(){if(!GR||GR.over||GR.answered)return;const r=await rpc('trivia_special',{p_id:GR.id,p_rnd:GR.rnd});if(r==='ok'){const b=$('#gsp');if(b){b.disabled=true;b.textContent='✨ Special armed! Answer right!'}}else if(r)say(errMsg(r))}
+async function groupSpecial(){if(!mySm())return say('Buy and equip a Special Move in the Armory first.');if(!GR||GR.over||GR.answered)return;const r=await rpc('trivia_special',{p_id:GR.id,p_rnd:GR.rnd});if(r==='ok'){const b=$('#gsp');if(b){b.disabled=true;b.textContent='✨ Special armed! Answer right!'}}else if(r)say(errMsg(r))}
 async function groupAnswer(v){
   if(!GR||GR.answered||GR.over)return;
   GR.answered=true;lockGq();markDoor(v);
