@@ -1593,6 +1593,7 @@ sync();
             sp.img.onload = () => { sp.loaded = true; };
             sp.img.src = SPRITE_DATA[k];
         });
+        window.SUFF_sprites = sprites;   // lets the duel/party arenas draw the real knight
         // every new question pops in with a little bounce
         (()=>{const q=document.querySelector('#q');if(!q)return;new MutationObserver(()=>{q.classList.remove('q-pop');void q.offsetWidth;q.classList.add('q-pop')}).observe(q,{childList:true,characterData:true,subtree:true})})();
         // Monster = the demon (frames 160x128: idle 0-5, death 6-27, walk 28-39, cleave 40-54)
@@ -4048,7 +4049,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
             {n:"DIVINE DEPARTURE",ty:'anime',x:'divine',c:'255,45,75'},        // One Piece: Roger/Shanks' Conqueror's Haki slash
             {n:"BLACK DIVIDER",ty:'anime',x:'divider',c:'170,100,255'},            // anti-magic black sword
             {n:"KAMEHAMEHA",ty:'anime',x:'kame',c:'80,190,255'},       // Dragon Ball: Goku's Kamehameha
-            {n:"EXCALIBUR",ty:'anime',x:'excalibur',c:'255,205,80'}];   // Fate: the holy sword beam
+            {n:"EXCALIBUR",ty:'anime',x:'excalibur',c:'255,205,80'}];   window.SUFF_SKILLS=SKILLS;   // duel moves use the Move Gallery's own move types + colours   // Fate: the holy sword beam
         const ezs=v=>v*v*(3-2*v),clp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
         // ================= ANIME SWORD ARTS (moves 21-30): each one draws its own whole strike =================
         const ANI=(()=>{
@@ -9517,7 +9518,7 @@ if(!seen)setTimeout(()=>{if(!(window.G&&window.G.state))open(0)},2600);
 </script>
 
 <script src="account-v14.js?v=21"></script>
-<script src="wager-v4.js?v=2"></script>
+<script src="wager-v4.js?v=3"></script>
 
 <script>
 /* ===== PET SKINS: real recolours. Same model, but every colour the pet is drawn with is remapped (hue / saturation / lightness),

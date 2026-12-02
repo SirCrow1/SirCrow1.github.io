@@ -405,7 +405,7 @@ function drawPet(cv,g,key,t){
 // one knight. gear = {pet,skin,blade}. o = {sc,face,pose:'idle'|'attack'|'dead',u:0..1,dx,flash,a,pet}
 function drawKnight(cv,g,cx,fy,gear,t,o){
   o=o||{};gear=gear||{};
-  const sp=GL('sprites');
+  const sp=window.SUFF_sprites||GL('sprites');
   if(!sp||!sp.idle||!sp.idle.loaded){g.font='26px serif';g.textAlign='center';g.fillText('🤺',cx,fy-6);return}
   const SKT=GL('SKINS')||{},WP=GL('WPNS')||{},sk=SKT[gear.skin],bl=gear.blade&&WP[gear.blade]?gear.blade:null;
   const k=(o.sc||2.2)/2.2,face=o.face||1,pose=o.pose||'idle';
@@ -449,7 +449,7 @@ const SPFX=['beam','255,205,80'];   // the once-per-duel special move
 const _ez=v=>v*v*(3-2*v),_cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 // g = canvas ctx, f = {mv, sp, t0}, x0/x1 = attacker / victim x, u = 0..1 progress
 function drawMoveFx(g,f,x0,x1,u,t){
-  const T=f.sp?SPFX:(MFX[(f.mv||1)-1]||MFX[0]),ty=T[0],c=T[1],dir=x1>x0?1:-1,y=108,sx=x0+dir*34,fa=1-_cl((u-.62)/.38);
+  const SK=window.SUFF_SKILLS,K=SK&&SK[f.sp?SK.length-1:((f.mv||1)-1)%SK.length],T=K?[K.ty==='anime'?'beam':K.ty,K.dk||K.c]:(f.sp?SPFX:(MFX[(f.mv||1)-1]||MFX[0])),ty=T[0],c=T[1],dir=x1>x0?1:-1,y=108,sx=x0+dir*34,fa=1-_cl((u-.62)/.38);
   g.save();g.lineCap='round';g.globalCompositeOperation='lighter';
   const ln=(a,b,c2,d,al,w)=>{g.strokeStyle='rgba('+c+','+.3*al+')';g.lineWidth=w*2.2;g.beginPath();g.moveTo(a,b);g.lineTo(c2,d);g.stroke();
     g.strokeStyle='rgba('+c+','+.8*al+')';g.lineWidth=w;g.beginPath();g.moveTo(a,b);g.lineTo(c2,d);g.stroke();
