@@ -673,9 +673,15 @@ function dungeonQ(q,act,knights,fbId,fbAct,fbLabel){
 // mark the door I clicked (only on my own screen; nobody else can see which door I chose)
 function markDoor(v){try{modal.querySelectorAll('.wg-door').forEach(b=>{if(b.dataset.v===String(v))b.classList.add('pick')})}catch(e){}}
 const mv=x=>[mvName(x.mv),0];
-function logLine(e,me,opN){
-  const a=e['p'+me],b=e['p'+(3-me)];
-  return`<div>R${e.r+1} · answer: <b>${esc(e.ans)}</b> — ${a.ok?`${a.sp?'✨ SPECIAL · ':''}🗡️ you cast <b>${mv(a)[0]}</b> <span style="color:#86efac">(-${a.dmg})</span>`:'❌ you missed'} · ${b.ok?`💥 ${esc(opN)} cast <b>${mv(b)[0]}</b> <span style="color:#fca5a5">(-${b.dmg} to you)</span>`:'🛡️ they missed'}</div>`;
+// move label for the battle log: a special shows the SPECIAL's own name (from the caster's equipped gear), a normal hit shows the gallery move
+const spLabel=g=>{const m=(GL('SMOVES')||{})[(g||{}).sm];return m?m.n:'Special Move'};
+const mvLabel=(x,g)=>x.sp?spLabel(g):mvName(x.mv);
+const dmgTxt=(x,to,col)=>x.dmg>0?`<span style="color:${col}">(-${x.dmg} dmg${to?' to '+to:''})</span>`:`<span style="color:#93c5fd">(blocked, 0 dmg)</span>`;
+function logLine(e,me,opN,st){
+  const a=e['p'+me],b=e['p'+(3-me)],ga=st&&st['g'+me],gb=st&&st['g'+(3-me)];
+  const A=a.ok?`${a.sp?'✨ <b style="color:#fcd34d">SPECIAL</b> · ':''}🗡️ you cast <b>${esc(mvLabel(a,ga))}</b> ${dmgTxt(a,esc(opN),'#86efac')}`:'❌ you missed';
+  const B=b.ok?`${b.sp?'✨ <b style="color:#fcd34d">SPECIAL</b> · ':''}💥 ${esc(opN)} cast <b>${esc(mvLabel(b,gb))}</b> ${dmgTxt(b,'you','#fca5a5')}`:`🛡️ ${esc(opN)} missed`;
+  return`<div style="margin:3px 0">R${e.r+1} · answer: <b>${esc(e.ans)}</b><br>&nbsp;&nbsp;${A}<br>&nbsp;&nbsp;${B}</div>`;
 }
 function setHp(i,v,old){
   const b=$('#dhb'+i),t=$('#dht'+i);if(!b)return;
@@ -709,7 +715,7 @@ function renderDuel(st){
   setHp(1,mh,D.hp[0]);setHp(2,oh,D.hp[1]);D.hp=[mh,oh];
   arenaSync($('#dar'),mh,oh);
   const first=st.logn-st.log.length;
-  st.log.forEach((e,k)=>{if(first+k>=D.seen){D.feed.push(logLine(e,me,opN));if(first+k===st.logn-1)duelSpecialShow(e,me,st)}});
+  st.log.forEach((e,k)=>{if(first+k>=D.seen){D.feed.push(logLine(e,me,opN,st));if(first+k===st.logn-1)duelSpecialShow(e,me,st)}});
   D.seen=Math.max(D.seen,st.logn);
   $('#df').innerHTML=D.feed.slice(-8).reverse().join('');
   $('#dinfo').textContent='Round '+Math.min(st.rnd+1,st.n)+'/'+st.n+' · pot 🪙'+st.stake*2;
@@ -817,8 +823,9 @@ function gScore(pls,showDone){
   return pls.slice().sort((a,b)=>b.score-a.score).map((p,i)=>`<div class="wg-card" style="margin:4px 0;padding:6px 9px${p.me?';border-color:#a78bfa':''}">
     <div style="display:flex;justify-content:space-between"><span>${i+1}. <b>${esc(p.name)}</b>${p.me?' (you)':''}${p.streak>=2?' 🔥'+p.streak:''}</span><span>${showDone?(p.done?'✅ ':'… '):''}<b style="color:#fcd34d">${p.score}</b></span></div>${gearLine(p.g,p.b)}</div>`).join('');
 }
-function gFeed(log){
-  return (log||[]).map(e=>`<div style="margin:3px 0"><span style="color:#a1a1aa">R${e.r+1} · answer: <b style="color:#fff">${esc(e.ans)}</b></span> ${(e.res||[]).map(x=>x.ok?`<span style="color:#86efac">${esc(x.n)}: ${esc(mvName(x.mv))} +${x.pts}</span>`:(x.ans?`<span style="color:#fca5a5">${esc(x.n)}: ${x.pts}</span>`:`<span style="color:#71717a">${esc(x.n)}: 💤</span>`)).join(' · ')}</div>`).join('');
+function gFeed(log,pls){
+  const gear=n=>{const p=(pls||[]).find(q=>q.name===n);return p&&p.g};
+  return (log||[]).map(e=>`<div style="margin:3px 0"><span style="color:#a1a1aa">R${e.r+1} · answer: <b style="color:#fff">${esc(e.ans)}</b></span> ${(e.res||[]).map(x=>x.ok?`<span style="color:#86efac">${x.sp?'✨ SPECIAL · ':''}${esc(x.n)}: <b>${esc(mvLabel(x,gear(x.n)))}</b> +${x.pts} pts</span>`:(x.ans?`<span style="color:#fca5a5">${esc(x.n)}: ${x.pts} pts</span>`:`<span style="color:#71717a">${esc(x.n)}: 💤</span>`)).join(' · ')}</div>`).join('');
 }
 function renderGroup(st){
   const pls=st.players||[];
@@ -845,7 +852,7 @@ function renderGroup(st){
   }
   $('#gsb').innerHTML=gScore(pls,st.status==='active');
   try{modal.querySelectorAll('#gq .wg-kn').forEach((el,i)=>{if(pls[i])el.classList.toggle('done',!!pls[i].done)})}catch(e){}
-  $('#gf').innerHTML=gFeed(st.log);
+  $('#gf').innerHTML=gFeed(st.log,st.players);
   {const nw=(st.log||[]).filter(e=>e.r>GR.lastR).sort((a,b)=>a.r-b.r);if(nw.length){{const e=nw[nw.length-1],sp=(e.res||[]).find(r=>r.ok&&r.sp),pl=sp&&pls.find(p=>p.name===sp.n),key=pl&&spRealKey(pl.g);if(key)playGameSpecial(key,()=>garRound($('#gar'),e,pls));else garRound($('#gar'),e,pls)}GR.lastR=nw[nw.length-1].r}}
   {const b=$('#gsp'),m=pls.find(p=>p.me);if(b&&m){b.disabled=!!m.sp||!!m.done;if(m.sp&&!GR.spArmed)b.textContent='✨ Special used'}}
   $('#ginfo').textContent='Round '+Math.min(st.rnd+1,st.n)+'/'+st.n+' · pot 🪙'+st.pot;
@@ -929,9 +936,9 @@ function tickWatch(){
   t.textContent='⏱ '+Math.max(0,(W.deadline-performance.now())/1000).toFixed(1)+'s';
 }
 const wQuestion=q=>`<div style="font:700 17px sans-serif;margin:8px 0;color:#fff">${esc(q.q)}</div>`+(q.t==='mc'?q.o.map((o,i)=>`<div class="wg-opt" style="opacity:.75;cursor:default">${'ABCDEF'[i]}. ${esc(o)}</div>`).join(''):q.t==='tf'?'<div class="wg-opt" style="opacity:.75;cursor:default">✅ True or ❌ False?</div>':'<div class="wg-opt" style="opacity:.75;cursor:default">✍️ Fill in the blank</div>');
-function wDuelLine(e,n1,n2){
-  const side=(x,n,o)=>x.ok?`🗡️ <b>${esc(n)}</b> cast <b>${esc(mvName(x.mv))}</b> <span style="color:#fca5a5">(-${x.dmg} to ${esc(o)})</span>`:`❌ ${esc(n)} missed`;
-  return`<div>R${e.r+1} · answer: <b>${esc(e.ans)}</b> — ${side(e.p1,n1,n2)} · ${side(e.p2,n2,n1)}</div>`;
+function wDuelLine(e,n1,n2,st){
+  const side=(x,n,o,g)=>x.ok?`${x.sp?'✨ <b style="color:#fcd34d">SPECIAL</b> · ':''}🗡️ <b>${esc(n)}</b> cast <b>${esc(mvLabel(x,g))}</b> ${dmgTxt(x,esc(o),'#fca5a5')}`:`❌ ${esc(n)} missed`;
+  return`<div style="margin:3px 0">R${e.r+1} · answer: <b>${esc(e.ans)}</b><br>&nbsp;&nbsp;${side(e.p1,n1,n2,st&&st.g1)}<br>&nbsp;&nbsp;${side(e.p2,n2,n1,st&&st.g2)}</div>`;
 }
 function wHp(i,v,old){
   const b=$('#whb'+i),t=$('#wht'+i);if(!b)return;
@@ -956,7 +963,7 @@ function renderWatchDuel(st){
   wHp(1,st.hp1,W.hp[0]);wHp(2,st.hp2,W.hp[1]);W.hp=[st.hp1,st.hp2];
   arenaSync($('#war'),st.hp1,st.hp2);
   const first=st.logn-st.log.length;
-  st.log.forEach((e,k)=>{if(first+k>=W.seen){W.feed.push(wDuelLine(e,n1,n2));if(first+k===st.logn-1)arenaRound($('#war'),e,1)}});
+  st.log.forEach((e,k)=>{if(first+k>=W.seen){W.feed.push(wDuelLine(e,n1,n2,st));if(first+k===st.logn-1)arenaRound($('#war'),e,1)}});
   W.seen=Math.max(W.seen,st.logn);
   $('#wf').innerHTML=W.feed.slice(-8).reverse().join('');
   $('#winfo').textContent='Round '+Math.min(st.rnd+1,st.n)+'/'+st.n+' · pot 🪙'+st.stake*2;
@@ -983,7 +990,7 @@ function renderWatchGroup(st){
     W.built=true;W.rnd=-1;
   }
   $('#wsb').innerHTML=gScore(pls,st.status==='active');
-  $('#wf').innerHTML=gFeed(st.log);
+  $('#wf').innerHTML=gFeed(st.log,st.players);
   $('#winfo').textContent='Round '+Math.min(st.rnd+1,st.n)+'/'+st.n+' · pot 🪙'+st.pot;
   $('#wwatch').textContent=st.watching?'👁 '+st.watching+' watching':'';
   if(st.status!=='active'){
