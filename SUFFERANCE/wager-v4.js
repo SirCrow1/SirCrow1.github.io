@@ -526,7 +526,7 @@ function arenaRound(cv,e,li){
   const go=(s,x,delay)=>{
     if(!x||!x.ok)return;
     const sp=!!x.sp,dur=sp?1.5:1.0;
-    A.q.push({at:A.t+delay,fn:()=>{A.pose[s]={t0:A.t,d:.75};if(!(sp&&spRealKey(A.g[s])))A.fx.push({s,mv:x.mv,sp,sm:sp?(A.g[s]||{}).sm:null,t0:A.t,dur})}});
+    A.q.push({at:A.t+delay,fn:()=>{A.pose[s]={t0:A.t,d:.75};if(!sp)A.fx.push({s,mv:x.mv,sp,sm:sp?(A.g[s]||{}).sm:null,t0:A.t,dur})}});
     A.q.push({at:A.t+delay+dur*.5,fn:()=>{
       A.fl[1-s]=A.t;
       A.tx.push({x:s?115:345,t0:A.t,s:(sp?'✨ '+((((GL('SMOVES')||{})[(A.g[s]||{}).sm])||{}).n||'SPECIAL')+' ':'')+(x.dmg>0?'-'+x.dmg+(sp?'':'  '+nm(x.mv)):'blocked'),c:x.dmg>0?(sp?'#fcd34d':'#fca5a5'):'#93c5fd'});
@@ -594,7 +594,7 @@ function garRound(cv,e,pls){
     if(!r.ok)return;
     const i=A.pl.findIndex(p=>p.name===r.n);if(i<0)return;
     const d=k++*.45,dur=r.sp?1.5:1.0;
-    A.q.push({at:A.t+d,fn:()=>{A.pl[i].t0=A.t;if(!(r.sp&&spRealKey(A.pl[i].gear)))A.fx.push({i,mv:r.mv,sp:!!r.sp,sm:r.sp?(A.pl[i].gear||{}).sm:null,t0:A.t,dur})}});
+    A.q.push({at:A.t+d,fn:()=>{A.pl[i].t0=A.t;if(!r.sp)A.fx.push({i,mv:r.mv,sp:!!r.sp,sm:r.sp?(A.pl[i].gear||{}).sm:null,t0:A.t,dur})}});
     A.q.push({at:A.t+d+dur*.5,fn:()=>{A.fl=A.t;A.tx.push({i,t0:A.t,s:(r.sp?'✨ ':'')+'+'+r.pts,c:r.sp?'#fcd34d':'#86efac'})}});
   });
 }
