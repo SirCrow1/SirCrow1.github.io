@@ -532,7 +532,7 @@ function arenaRound(cv,e,li){
   const A=cv&&cv._a;if(!A||!e)return;
   const L=e['p'+li],R=e['p'+(3-li)],nm=m=>mvName(m);
   const go=(s,x,delay)=>{
-    if(!x||!x.ok)return;
+    if(!x||(!x.ok&&!x.sp))return;
     const sp=!!x.sp,dur=sp?1.5:1.0;
     A.q.push({at:A.t+delay,fn:()=>{A.pose[s]={t0:A.t,d:.75};if(!sp)A.fx.push({s,mv:x.mv,sp,sm:sp?(A.g[s]||{}).sm:null,t0:A.t,dur:sp?2.8:dur})}});
     A.q.push({at:A.t+delay+dur*.5,fn:()=>{
