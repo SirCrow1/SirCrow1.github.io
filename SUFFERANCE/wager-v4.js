@@ -2,9 +2,12 @@
    and account-v14.js (exposes window.SUFF_SB and window.SUFF_claimGold). */
 (function(){
 // 30 moves. The order MUST match the damage table in wager-setup.sql (_duel_tick). [name, damage]
-const MOVES=[['Jab',6],['Quick Slash',8],['Dagger Stab',8],['Shield Bash',9],['Roundhouse',7],['Fireball',14],['Frost Shard',12],['Lightning Bolt',15],['Poison Dart',10],['Mace Smash',11],
- ['Arrow Volley',12],['Knife Throw',9],['Holy Smite',16],['Meteor Strike',22],['Backstab',18],['Whirlwind',13],['Hammer Slam',17],['Vampire Bite',12],['Chain Whip',10],['Boulder Toss',15],
- ['Soul Drain',14],['Thunderclap',13],['Spear Thrust',11],['Cursed Hex',12],['Dragon Breath',20],['Shadow Strike',16],['Radiant Beam',18],['Earthquake',19],['Executioner',24],['Sufference',25]];
+// Damage only (the SQL table). Move NAMES and animations always come from the Move Gallery (mvName below).
+const MOVES=[6,8,8,9,7,14,12,15,10,11,12,9,16,22,18,13,17,12,10,15,14,13,11,12,20,16,18,19,24,25].map(d=>['Sword Art',d]);
+// Move names + animations come from the game's Move Gallery (its 20 normal sword arts). The 30 move slots below only
+// decide damage (they MUST match the SQL table); slot m shows gallery move (m-1) mod 20. Specials come from the Special Move shop.
+const GALM=()=>(window.SUFF_SKILLS||[]).filter(k=>k.ty!=='anime');
+const mvName=m=>{const a=GALM();if(!a.length)return(MOVES[m-1]||['Strike'])[0];return a[(m-1)%a.length].n.toLowerCase().replace(/(^|[ '-])([a-z])/g,(x,y,z)=>y+z.toUpperCase())};
 const ERR={not_logged_in:'Sign in first (👤 Account).',no_such_player:'No player with that name.',self:"You can't pick yourself.",bad_amount:'Check the gold amounts.',bad_pass:'Pass mark must be 1-100%.',
  bad_time:'Time limit must be 5-300 seconds (or empty).',too_many:'Too many open quizzes (max 10, or 3 for the same player).',bad_questions:'Those questions could not be used.',banned:'This account is banned.',
  not_found:'Not found.',full:'That room is full.',not_enough:'Need at least 2 players to start.',not_host:'Only the host can start.',bad_players:'Room size must be 2-10.',not_yours:'You are not in that one.',already:'Already answered.',closed:'That one is already over.',late:'Too late.',already_in_duel:'You are already in a duel.',own_duel:"That's your own duel.",not_invited:'That duel is for someone else.',wrong_round:'Round already moved on.',bad_code:'No open room with that code.',no_gold:"You don't have enough 🪙 for that room.",already_in_room:'You are already in a party room.'};
@@ -290,7 +293,7 @@ async function duelHome(){
     <button class="wg-b wg-g" style="margin-top:5px" data-act="djoin" data-id="${d.id}" data-stake="${d.stake}">⚔️ Fight! (🪙${d.stake})</button></div>`).join('')||'<div style="color:#71717a;font-size:13px">No open duels right now. Host one!</div>';
   view(`${codeBox()}<div style="display:flex;justify-content:space-between"><b style="color:#fcd34d">Open duels</b><button class="wg-b wg-z" data-act="refresh">↻ Refresh</button></div>${open}
    <b style="color:#fcd34d;display:block;margin-top:14px">Host a duel</b>
-   <div style="font-size:12px;color:#a1a1aa">Both players answer the same questions. Every right answer casts one of 30 moves at the other player (the faster right answer gets +5). 100 HP each, winner takes the whole pot. <b style="color:#c4b5fd">🚫 Items (orbs, favours, shields, keys) are banned. Your own gear counts:</b> blade = extra damage, armour = less damage taken, pet = heals you every round. You are wearing: ${esc([gn('WPNS',gearNow().wpn),gn('SKINS',gearNow().skin),gn('PETS',gearNow().pet)].filter(Boolean).join(', ')||'nothing')}.</div>
+   <div style="font-size:12px;color:#a1a1aa">Both players answer the same questions. Every right answer casts one of the Move Gallery sword arts at the other player (the faster right answer gets +5). 100 HP each, winner takes the whole pot. <b style="color:#c4b5fd">🚫 Items (orbs, favours, shields, keys) are banned. Your own gear counts:</b> blade = extra damage, armour = less damage taken, pet = heals you every round. You are wearing: ${esc([gn('WPNS',gearNow().wpn),gn('SKINS',gearNow().skin),gn('PETS',gearNow().pet)].filter(Boolean).join(', ')||'nothing')}.</div>
    <label class="wg-lb">DECK</label><select id="dd-deck" class="wg-in">${deckOpts()}</select>
    <label class="wg-lb">QUESTION TYPES</label><div>${typeBoxes('dd-t')}</div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -451,7 +454,7 @@ const SPFX=['beam','255,205,80'];   // the once-per-duel special move
 const _ez=v=>v*v*(3-2*v),_cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 // g = canvas ctx, f = {mv, sp, t0}, x0/x1 = attacker / victim x, u = 0..1 progress
 function drawMoveFx(g,f,x0,x1,u,t){
-  const SK=window.SUFF_SKILLS,SM=f.sp&&f.sm&&GL('SMOVES')&&GL('SMOVES')[f.sm],K=SK&&SK[f.sp?(SM?SM.i:SK.length-1):((f.mv||1)-1)%SK.length],T=K?[K.ty==='anime'?'beam':K.ty,K.dk||K.c]:(f.sp?SPFX:(MFX[(f.mv||1)-1]||MFX[0])),ty=T[0],c=T[1],dir=x1>x0?1:-1,y=108,sx=x0+dir*34,fa=1-_cl((u-.62)/.38);
+  const SK=window.SUFF_SKILLS,SM=f.sp&&f.sm&&GL('SMOVES')&&GL('SMOVES')[f.sm],K=SK&&(f.sp?SK[SM?SM.i:SK.length-1]:GALM()[((f.mv||1)-1)%(GALM().length||1)]),T=K?[K.ty==='anime'?'beam':K.ty,K.dk||K.c]:(f.sp?SPFX:(MFX[(f.mv||1)-1]||MFX[0])),ty=T[0],c=T[1],dir=x1>x0?1:-1,y=108,sx=x0+dir*34,fa=1-_cl((u-.62)/.38);
   g.save();g.lineCap='round';g.globalCompositeOperation='lighter';
   const ln=(a,b,c2,d,al,w)=>{g.strokeStyle='rgba('+c+','+.3*al+')';g.lineWidth=w*2.2;g.beginPath();g.moveTo(a,b);g.lineTo(c2,d);g.stroke();
     g.strokeStyle='rgba('+c+','+.8*al+')';g.lineWidth=w;g.beginPath();g.moveTo(a,b);g.lineTo(c2,d);g.stroke();
@@ -489,13 +492,41 @@ function arenaSync(cv,hl,hr){
   [hl,hr].forEach((v,s)=>{A.hp[s]=v;if(v<=0&&!A.dk[s]){A.dk[s]=1;A.q.push({at:A.t+.8,fn:()=>{A.dead[s]=A.t}})}});
 }
 // e = one log entry, li = which player (1 or 2) stands on the LEFT
+
+// ---- real special-move scenes ----
+// Plays the game's own special move scene (same one as the Armory preview) full screen, then calls done().
+let SPQ=Promise.resolve();
+function playGameSpecial(key,done){
+  SPQ=SPQ.then(()=>new Promise(res=>{
+    let over=false,iv=0,to=0;
+    const fin=()=>{if(over)return;over=true;clearInterval(iv);clearTimeout(to);window.galPlay=orig;window._spPrev=0;
+      if(modal)modal.style.display='flex';try{done&&done()}catch(e){}res()};
+    const sm=(GL('SMOVES')||{})[key],gp=window.galPlay,orig=gp;
+    if(!sm||typeof gp!=='function'||!modal){fin();return}
+    let started=false;
+    // the game replays a finished preview by calling galPlay again: use that as the "animation finished" signal
+    window.galPlay=function(k,i){
+      if(started&&!over){const r=orig.apply(this,arguments);setTimeout(()=>{const x=document.getElementById('galx');if(x)x.click()},60);return r}
+      return orig.apply(this,arguments)};
+    modal.style.display='none';window._spPrev=1;
+    try{window.galPlay('m',String(sm.i));started=true}catch(e){fin();return}
+    const run=document.getElementById('run');
+    iv=setInterval(()=>{if(started&&run&&!run.classList.contains('on'))setTimeout(fin,150)},150);
+    to=setTimeout(()=>{const x=document.getElementById('galx');if(x)x.click();setTimeout(fin,500)},25000);
+  }))
+}
+function spRealKey(g){try{const k=g&&g.sm;return k&&(GL('SMOVES')||{})[k]?k:null}catch(e){return null}}
+function duelSpecialShow(e,li,st){
+  const who=[1,2].find(n=>e['p'+n]&&e['p'+n].sp&&e['p'+n].ok),key=who&&spRealKey(st['g'+who]);
+  if(key)playGameSpecial(key,()=>arenaRound($('#dar'),e,li));else arenaRound($('#dar'),e,li);
+}
 function arenaRound(cv,e,li){
   const A=cv&&cv._a;if(!A||!e)return;
-  const L=e['p'+li],R=e['p'+(3-li)],nm=m=>(MOVES[m-1]||['Strike'])[0];
+  const L=e['p'+li],R=e['p'+(3-li)],nm=m=>mvName(m);
   const go=(s,x,delay)=>{
     if(!x||!x.ok)return;
     const sp=!!x.sp,dur=sp?1.5:1.0;
-    A.q.push({at:A.t+delay,fn:()=>{A.pose[s]={t0:A.t,d:.75};A.fx.push({s,mv:x.mv,sp,sm:sp?(A.g[s]||{}).sm:null,t0:A.t,dur})}});
+    A.q.push({at:A.t+delay,fn:()=>{A.pose[s]={t0:A.t,d:.75};if(!(sp&&spRealKey(A.g[s])))A.fx.push({s,mv:x.mv,sp,sm:sp?(A.g[s]||{}).sm:null,t0:A.t,dur})}});
     A.q.push({at:A.t+delay+dur*.5,fn:()=>{
       A.fl[1-s]=A.t;
       A.tx.push({x:s?115:345,t0:A.t,s:(sp?'✨ '+((((GL('SMOVES')||{})[(A.g[s]||{}).sm])||{}).n||'SPECIAL')+' ':'')+(x.dmg>0?'-'+x.dmg+(sp?'':'  '+nm(x.mv)):'blocked'),c:x.dmg>0?(sp?'#fcd34d':'#fca5a5'):'#93c5fd'});
@@ -563,7 +594,7 @@ function garRound(cv,e,pls){
     if(!r.ok)return;
     const i=A.pl.findIndex(p=>p.name===r.n);if(i<0)return;
     const d=k++*.45,dur=r.sp?1.5:1.0;
-    A.q.push({at:A.t+d,fn:()=>{A.pl[i].t0=A.t;A.fx.push({i,mv:r.mv,sp:!!r.sp,sm:r.sp?(A.pl[i].gear||{}).sm:null,t0:A.t,dur})}});
+    A.q.push({at:A.t+d,fn:()=>{A.pl[i].t0=A.t;if(!(r.sp&&spRealKey(A.pl[i].gear)))A.fx.push({i,mv:r.mv,sp:!!r.sp,sm:r.sp?(A.pl[i].gear||{}).sm:null,t0:A.t,dur})}});
     A.q.push({at:A.t+d+dur*.5,fn:()=>{A.fl=A.t;A.tx.push({i,t0:A.t,s:(r.sp?'✨ ':'')+'+'+r.pts,c:r.sp?'#fcd34d':'#86efac'})}});
   });
 }
@@ -612,7 +643,7 @@ function dungeonQ(q,act,knights,fbId,fbAct,fbLabel){
 }
 // mark the door I clicked (only on my own screen; nobody else can see which door I chose)
 function markDoor(v){try{modal.querySelectorAll('.wg-door').forEach(b=>{if(b.dataset.v===String(v))b.classList.add('pick')})}catch(e){}}
-const mv=x=>MOVES[x.mv-1]||['???',0];
+const mv=x=>[mvName(x.mv),0];
 function logLine(e,me,opN){
   const a=e['p'+me],b=e['p'+(3-me)];
   return`<div>R${e.r+1} · answer: <b>${esc(e.ans)}</b> — ${a.ok?`${a.sp?'✨ SPECIAL · ':''}🗡️ you cast <b>${mv(a)[0]}</b> <span style="color:#86efac">(-${a.dmg})</span>`:'❌ you missed'} · ${b.ok?`💥 ${esc(opN)} cast <b>${mv(b)[0]}</b> <span style="color:#fca5a5">(-${b.dmg} to you)</span>`:'🛡️ they missed'}</div>`;
@@ -649,7 +680,7 @@ function renderDuel(st){
   setHp(1,mh,D.hp[0]);setHp(2,oh,D.hp[1]);D.hp=[mh,oh];
   arenaSync($('#dar'),mh,oh);
   const first=st.logn-st.log.length;
-  st.log.forEach((e,k)=>{if(first+k>=D.seen){D.feed.push(logLine(e,me,opN));if(first+k===st.logn-1)arenaRound($('#dar'),e,me)}});
+  st.log.forEach((e,k)=>{if(first+k>=D.seen){D.feed.push(logLine(e,me,opN));if(first+k===st.logn-1)duelSpecialShow(e,me,st)}});
   D.seen=Math.max(D.seen,st.logn);
   $('#df').innerHTML=D.feed.slice(-8).reverse().join('');
   $('#dinfo').textContent='Round '+Math.min(st.rnd+1,st.n)+'/'+st.n+' · pot 🪙'+st.stake*2;
@@ -758,7 +789,7 @@ function gScore(pls,showDone){
     <div style="display:flex;justify-content:space-between"><span>${i+1}. <b>${esc(p.name)}</b>${p.me?' (you)':''}${p.streak>=2?' 🔥'+p.streak:''}</span><span>${showDone?(p.done?'✅ ':'… '):''}<b style="color:#fcd34d">${p.score}</b></span></div>${gearLine(p.g,p.b)}</div>`).join('');
 }
 function gFeed(log){
-  return (log||[]).map(e=>`<div style="margin:3px 0"><span style="color:#a1a1aa">R${e.r+1} · answer: <b style="color:#fff">${esc(e.ans)}</b></span> ${(e.res||[]).map(x=>x.ok?`<span style="color:#86efac">${esc(x.n)}: ${esc((MOVES[x.mv-1]||['?'])[0])} +${x.pts}</span>`:(x.ans?`<span style="color:#fca5a5">${esc(x.n)}: ${x.pts}</span>`:`<span style="color:#71717a">${esc(x.n)}: 💤</span>`)).join(' · ')}</div>`).join('');
+  return (log||[]).map(e=>`<div style="margin:3px 0"><span style="color:#a1a1aa">R${e.r+1} · answer: <b style="color:#fff">${esc(e.ans)}</b></span> ${(e.res||[]).map(x=>x.ok?`<span style="color:#86efac">${esc(x.n)}: ${esc(mvName(x.mv))} +${x.pts}</span>`:(x.ans?`<span style="color:#fca5a5">${esc(x.n)}: ${x.pts}</span>`:`<span style="color:#71717a">${esc(x.n)}: 💤</span>`)).join(' · ')}</div>`).join('');
 }
 function renderGroup(st){
   const pls=st.players||[];
@@ -786,7 +817,7 @@ function renderGroup(st){
   $('#gsb').innerHTML=gScore(pls,st.status==='active');
   try{modal.querySelectorAll('#gq .wg-kn').forEach((el,i)=>{if(pls[i])el.classList.toggle('done',!!pls[i].done)})}catch(e){}
   $('#gf').innerHTML=gFeed(st.log);
-  {const nw=(st.log||[]).filter(e=>e.r>GR.lastR).sort((a,b)=>a.r-b.r);if(nw.length){garRound($('#gar'),nw[nw.length-1],pls);GR.lastR=nw[nw.length-1].r}}
+  {const nw=(st.log||[]).filter(e=>e.r>GR.lastR).sort((a,b)=>a.r-b.r);if(nw.length){{const e=nw[nw.length-1],sp=(e.res||[]).find(r=>r.ok&&r.sp),pl=sp&&pls.find(p=>p.name===sp.n),key=pl&&spRealKey(pl.g);if(key)playGameSpecial(key,()=>garRound($('#gar'),e,pls));else garRound($('#gar'),e,pls)}GR.lastR=nw[nw.length-1].r}}
   {const b=$('#gsp'),m=pls.find(p=>p.me);if(b&&m){b.disabled=!!m.sp||!!m.done;if(m.sp&&!GR.spArmed)b.textContent='✨ Special used'}}
   $('#ginfo').textContent='Round '+Math.min(st.rnd+1,st.n)+'/'+st.n+' · pot 🪙'+st.pot;
   if(st.status!=='active'){
@@ -870,7 +901,7 @@ function tickWatch(){
 }
 const wQuestion=q=>`<div style="font:700 17px sans-serif;margin:8px 0;color:#fff">${esc(q.q)}</div>`+(q.t==='mc'?q.o.map((o,i)=>`<div class="wg-opt" style="opacity:.75;cursor:default">${'ABCDEF'[i]}. ${esc(o)}</div>`).join(''):q.t==='tf'?'<div class="wg-opt" style="opacity:.75;cursor:default">✅ True or ❌ False?</div>':'<div class="wg-opt" style="opacity:.75;cursor:default">✍️ Fill in the blank</div>');
 function wDuelLine(e,n1,n2){
-  const side=(x,n,o)=>x.ok?`🗡️ <b>${esc(n)}</b> cast <b>${esc((MOVES[x.mv-1]||['???'])[0])}</b> <span style="color:#fca5a5">(-${x.dmg} to ${esc(o)})</span>`:`❌ ${esc(n)} missed`;
+  const side=(x,n,o)=>x.ok?`🗡️ <b>${esc(n)}</b> cast <b>${esc(mvName(x.mv))}</b> <span style="color:#fca5a5">(-${x.dmg} to ${esc(o)})</span>`:`❌ ${esc(n)} missed`;
   return`<div>R${e.r+1} · answer: <b>${esc(e.ans)}</b> — ${side(e.p1,n1,n2)} · ${side(e.p2,n2,n1)}</div>`;
 }
 function wHp(i,v,old){
