@@ -2266,7 +2266,7 @@ ${G}
             st(`${qs.length} questions loaded` + (nt ? ` (${nt} True/False)` : '') + (qs.some(q => q.why) ? `, ${qs.filter(q => q.why).length} with a Why` : '') + (whyFail ? ' (the AI could not write the Why notes, you can add them in the editor)' : '') + (tps.size ? `, ${tps.size} topic${tps.size > 1 ? 's' : ''}` : '') + (skipped ? `, ${skipped} skipped (no answer written and the AI could not confirm one). Add "Answer: B" lines.` : '.'));}
         };
 
-        const cv=$('#c'),ctx=cv.getContext('2d'),W=800,H=450;
+        const cv=$('#c'),W=800,H=450;let ctx=cv.getContext('2d');
         // Canvas shapes throw on a negative radius, and one throw inside a frame used to kill the whole game loop (replays froze, runs froze).
         // Animations that shrink past zero now just draw nothing instead.
         (()=>{const P=CanvasRenderingContext2D.prototype,arc=P.arc,el=P.ellipse,rg=P.createRadialGradient;
@@ -4049,7 +4049,19 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
             {n:"DIVINE DEPARTURE",ty:'anime',x:'divine',c:'255,45,75'},        // One Piece: Roger/Shanks' Conqueror's Haki slash
             {n:"BLACK DIVIDER",ty:'anime',x:'divider',c:'170,100,255'},            // anti-magic black sword
             {n:"KAMEHAMEHA",ty:'anime',x:'kame',c:'80,190,255'},       // Dragon Ball: Goku's Kamehameha
-            {n:"EXCALIBUR",ty:'anime',x:'excalibur',c:'255,205,80'}];   window.SUFF_SKILLS=SKILLS;   // duel moves use the Move Gallery's own move types + colours   // Fate: the holy sword beam
+            {n:"EXCALIBUR",ty:'anime',x:'excalibur',c:'255,205,80'}];   window.SUFF_SKILLS=SKILLS;
+        // Plays a REAL anime special (the same ANI drawing code the main game and Move Gallery use) onto ANOTHER canvas context (the duel arena).
+        window.SUFF_spFx=function(g,idx,p,now,F,ox,oy,tx,ty){
+            const K=SKILLS[idx];if(!K||!ANI[K.x])return false;
+            const sc=ctx,sG=G;
+            try{
+                ctx=g;
+                G=new Proxy({hx:ox,hy:oy+45,face:F,gal:1,wt:0,sk:{k:K,t:p,tx,ty,psd:1}},{get:(o,k)=>k in o?o[k]:0,set:(o,k,v)=>{o[k]=v;return true}});
+                skDraw(now);   // the game's own full special draw (charge-up glow + the strike), just on the duel canvas
+                return true;
+            }catch(e){try{g.restore()}catch(_){}return false}
+            finally{ctx=sc;G=sG}
+        };   // duel moves use the Move Gallery's own move types + colours   // Fate: the holy sword beam
         const ezs=v=>v*v*(3-2*v),clp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
         // ================= ANIME SWORD ARTS (moves 21-30): each one draws its own whole strike =================
         const ANI=(()=>{
@@ -9518,7 +9530,7 @@ if(!seen)setTimeout(()=>{if(!(window.G&&window.G.state))open(0)},2600);
 </script>
 
 <script src="account-v14.js?v=22"></script>
-<script src="wager-v4.js?v=8"></script>
+<script src="wager-v4.js?v=10"></script>
 
 <script>
 /* ===== PET SKINS: real recolours. Same model, but every colour the pet is drawn with is remapped (hue / saturation / lightness),

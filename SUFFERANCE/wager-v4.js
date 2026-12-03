@@ -454,6 +454,14 @@ const SPFX=['beam','255,205,80'];   // the once-per-duel special move
 const _ez=v=>v*v*(3-2*v),_cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 // g = canvas ctx, f = {mv, sp, t0}, x0/x1 = attacker / victim x, u = 0..1 progress
 function drawMoveFx(g,f,x0,x1,u,t){
+  if(f.sp&&f.sm){ // REAL special move: the game's own animation, drawn straight onto the arena
+    const SMV=GL('SMOVES'),mv=SMV&&SMV[f.sm],dir=x1>x0?1:-1,k=.6;
+    if(mv&&window.SUFF_spFx){
+      g.save();g.translate(x0,108);g.scale(k,k);g.translate(-x0,-108);
+      const ok=window.SUFF_spFx(g,mv.i,Math.min(1,Math.max(0,u)),performance.now(),dir,x0,108,x0+(x1-x0)/k,108);
+      g.restore();if(ok)return;
+    }
+  }
   const SK=window.SUFF_SKILLS,SM=f.sp&&f.sm&&GL('SMOVES')&&GL('SMOVES')[f.sm],K=SK&&(f.sp?SK[SM?SM.i:SK.length-1]:GALM()[((f.mv||1)-1)%(GALM().length||1)]),T=K?[K.ty==='anime'?'beam':K.ty,K.dk||K.c]:(f.sp?SPFX:(MFX[(f.mv||1)-1]||MFX[0])),ty=T[0],c=T[1],dir=x1>x0?1:-1,y=108,sx=x0+dir*34,fa=1-_cl((u-.62)/.38);
   g.save();g.lineCap='round';g.globalCompositeOperation='lighter';
   const ln=(a,b,c2,d,al,w)=>{g.strokeStyle='rgba('+c+','+.3*al+')';g.lineWidth=w*2.2;g.beginPath();g.moveTo(a,b);g.lineTo(c2,d);g.stroke();
@@ -496,7 +504,7 @@ function arenaSync(cv,hl,hr){
 // ---- real special-move scenes ----
 // Plays the game's own special move scene (same one as the Armory preview) full screen, then calls done().
 let SPQ=Promise.resolve();
-function playGameSpecial(key,done){
+function playGameSpecial(key,done){try{done&&done()}catch(e){}return;
   SPQ=SPQ.then(()=>new Promise(res=>{
     let over=false,iv=0,to=0;
     const fin=()=>{if(over)return;over=true;clearInterval(iv);clearTimeout(to);window.galPlay=orig;window._spPrev=0;
@@ -518,7 +526,7 @@ function playGameSpecial(key,done){
 function spRealKey(g){try{const k=g&&g.sm;return k&&(GL('SMOVES')||{})[k]?k:null}catch(e){return null}}
 function duelSpecialShow(e,li,st){
   const who=[1,2].find(n=>e['p'+n]&&e['p'+n].sp&&e['p'+n].ok),key=who&&spRealKey(st['g'+who]);
-  if(key)playGameSpecial(key,()=>arenaRound($('#dar'),e,li));else arenaRound($('#dar'),e,li);
+  arenaRound($('#dar'),e,li);   // the special plays INSIDE the duel arena, never on the main game screen
 }
 function arenaRound(cv,e,li){
   const A=cv&&cv._a;if(!A||!e)return;
@@ -526,7 +534,7 @@ function arenaRound(cv,e,li){
   const go=(s,x,delay)=>{
     if(!x||!x.ok)return;
     const sp=!!x.sp,dur=sp?1.5:1.0;
-    A.q.push({at:A.t+delay,fn:()=>{A.pose[s]={t0:A.t,d:.75};if(!sp)A.fx.push({s,mv:x.mv,sp,sm:sp?(A.g[s]||{}).sm:null,t0:A.t,dur})}});
+    A.q.push({at:A.t+delay,fn:()=>{A.pose[s]={t0:A.t,d:.75};if(!sp)A.fx.push({s,mv:x.mv,sp,sm:sp?(A.g[s]||{}).sm:null,t0:A.t,dur:sp?2.8:dur})}});
     A.q.push({at:A.t+delay+dur*.5,fn:()=>{
       A.fl[1-s]=A.t;
       A.tx.push({x:s?115:345,t0:A.t,s:(sp?'✨ '+((((GL('SMOVES')||{})[(A.g[s]||{}).sm])||{}).n||'SPECIAL')+' ':'')+(x.dmg>0?'-'+x.dmg+(sp?'':'  '+nm(x.mv)):'blocked'),c:x.dmg>0?(sp?'#fcd34d':'#fca5a5'):'#93c5fd'});
