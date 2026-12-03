@@ -453,6 +453,25 @@ const MFX=[['thrust','220,232,255'],['crescent','220,232,255'],['thrust','200,20
 const SPFX=['beam','255,205,80'];   // the once-per-duel special move
 const _ez=v=>v*v*(3-2*v),_cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 // g = canvas ctx, f = {mv, sp, t0}, x0/x1 = attacker / victim x, u = 0..1 progress
+// ---- special moves, mini version: name banner + the move's own effect, drawn INSIDE the arena ----
+const spName=g=>{const m=(GL('SMOVES')||{})[(g||{}).sm];return String((m&&m.n)||'Special Move').replace(/^[^A-Za-z0-9]+/,'').toUpperCase()};
+function spFall(SM){ // used only when the game's own special-move art is not reachable: a distinct colour + shape per special
+  if(!SM)return SPFX;
+  const ty=['crescent','rising','cross','thrust','whirl','beam'][(SM.i||0)%6],h=((SM.i||0)*47)%360/360,q=.35,p=1-q;
+  const f=(n)=>{const k=(n+h*6)%6;return Math.round(255*(k<1?q+p*k:k<3?1:k<4?q+p*(4-k):q))};
+  return [ty,f(0)+','+f(4)+','+f(2)];
+}
+function drawBan(g,W,H,b,t){
+  if(!b)return;const u=(t-b.t0)/1.5;if(u<0||u>1)return;
+  const a=u<.12?u/.12:u>.75?(1-u)/.25:1;
+  g.save();g.globalAlpha=.4*a;g.fillStyle='#000';g.fillRect(0,0,W,H);
+  g.globalAlpha=a;g.textAlign='center';
+  g.font='bold 11px sans-serif';g.fillStyle='#fca5a5';g.fillText('SWORD ART',W/2,46);
+  let fs=30;g.font='900 '+fs+'px serif';while(g.measureText(b.n).width>W-40&&fs>14){fs-=2;g.font='900 '+fs+'px serif'}
+  g.shadowColor='#ef4444';g.shadowBlur=16;g.fillStyle='#ffe4e6';g.fillText(b.n,W/2,46+fs+4);g.shadowBlur=0;
+  g.fillStyle='#ef4444';const w=Math.min(W-60,g.measureText(b.n).width)*(.4+.6*Math.min(1,u*3));g.fillRect(W/2-w/2,46+fs+10,w,2);
+  g.restore();
+}
 function drawMoveFx(g,f,x0,x1,u,t){
   if(f.sp&&f.sm){ // REAL special move: the game's own animation, drawn straight onto the arena
     const SMV=GL('SMOVES'),mv=SMV&&SMV[f.sm],dir=x1>x0?1:-1,k=.6;
@@ -462,7 +481,7 @@ function drawMoveFx(g,f,x0,x1,u,t){
       g.restore();if(ok)return;
     }
   }
-  const SK=window.SUFF_SKILLS,SM=f.sp&&f.sm&&GL('SMOVES')&&GL('SMOVES')[f.sm],K=SK&&(f.sp?SK[SM?SM.i:SK.length-1]:GALM()[((f.mv||1)-1)%(GALM().length||1)]),T=K?[K.ty==='anime'?'beam':K.ty,K.dk||K.c]:(f.sp?SPFX:(MFX[(f.mv||1)-1]||MFX[0])),ty=T[0],c=T[1],dir=x1>x0?1:-1,y=108,sx=x0+dir*34,fa=1-_cl((u-.62)/.38);
+  const SK=window.SUFF_SKILLS,SM=f.sp&&f.sm&&GL('SMOVES')&&GL('SMOVES')[f.sm],K=SK&&(f.sp?SK[SM?SM.i:SK.length-1]:GALM()[((f.mv||1)-1)%(GALM().length||1)]),T=K?[K.ty==='anime'?'beam':K.ty,K.dk||K.c]:(f.sp?spFall(SM):(MFX[(f.mv||1)-1]||MFX[0])),ty=T[0],c=T[1],dir=x1>x0?1:-1,y=108,sx=x0+dir*34,fa=1-_cl((u-.62)/.38);
   g.save();g.lineCap='round';g.globalCompositeOperation='lighter';
   const ln=(a,b,c2,d,al,w)=>{g.strokeStyle='rgba('+c+','+.3*al+')';g.lineWidth=w*2.2;g.beginPath();g.moveTo(a,b);g.lineTo(c2,d);g.stroke();
     g.strokeStyle='rgba('+c+','+.8*al+')';g.lineWidth=w;g.beginPath();g.moveTo(a,b);g.lineTo(c2,d);g.stroke();
@@ -534,7 +553,7 @@ function arenaRound(cv,e,li){
   const go=(s,x,delay)=>{
     if(!x||(!x.ok&&!x.sp))return;
     const sp=!!x.sp,dur=sp?1.5:1.0;
-    A.q.push({at:A.t+delay,fn:()=>{A.pose[s]={t0:A.t,d:.75};if(!sp)A.fx.push({s,mv:x.mv,sp,sm:sp?(A.g[s]||{}).sm:null,t0:A.t,dur:sp?2.8:dur})}});
+    A.q.push({at:A.t+delay,fn:()=>{A.pose[s]={t0:A.t,d:.75};if(sp)A.ban={n:spName(A.g[s]),t0:A.t};A.fx.push({s,mv:x.mv,sp,sm:sp?(A.g[s]||{}).sm:null,t0:A.t,dur:sp?2.8:dur})}});
     A.q.push({at:A.t+delay+dur*.5,fn:()=>{
       A.fl[1-s]=A.t;
       A.tx.push({x:s?115:345,t0:A.t,s:(sp?'✨ '+((((GL('SMOVES')||{})[(A.g[s]||{}).sm])||{}).n||'SPECIAL')+' ':'')+(x.dmg>0?'-'+x.dmg+(sp?'':'  '+nm(x.mv)):'blocked'),c:x.dmg>0?(sp?'#fcd34d':'#fca5a5'):'#93c5fd'});
@@ -573,6 +592,7 @@ function arenaDraw(cv,t){
   }
   A.fx=A.fx.filter(f=>t-f.t0<f.dur);
   for(const f of A.fx)drawMoveFx(g,f,f.s?345:115,f.s?115:345,(t-f.t0)/f.dur,t);
+  drawBan(g,W,H,A.ban,t);
   A.tx=A.tx.filter(f=>t-f.t0<1.3);
   for(const f of A.tx){const u=(t-f.t0)/1.3;g.globalAlpha=1-u*u;g.font='bold 15px sans-serif';g.textAlign='center';g.fillStyle='#000';g.fillText(f.s,f.x+1,70-u*34+1);g.fillStyle=f.c;g.fillText(f.s,f.x,70-u*34)}
   g.globalAlpha=1;
@@ -602,7 +622,7 @@ function garRound(cv,e,pls){
     if(!r.ok)return;
     const i=A.pl.findIndex(p=>p.name===r.n);if(i<0)return;
     const d=k++*.45,dur=r.sp?1.5:1.0;
-    A.q.push({at:A.t+d,fn:()=>{A.pl[i].t0=A.t;if(!r.sp)A.fx.push({i,mv:r.mv,sp:!!r.sp,sm:r.sp?(A.pl[i].gear||{}).sm:null,t0:A.t,dur})}});
+    A.q.push({at:A.t+d,fn:()=>{A.pl[i].t0=A.t;if(r.sp)A.ban={n:spName(A.pl[i].gear),t0:A.t};A.fx.push({i,mv:r.mv,sp:!!r.sp,sm:r.sp?(A.pl[i].gear||{}).sm:null,t0:A.t,dur})}});
     A.q.push({at:A.t+d+dur*.5,fn:()=>{A.fl=A.t;A.tx.push({i,t0:A.t,s:(r.sp?'✨ ':'')+'+'+r.pts,c:r.sp?'#fcd34d':'#86efac'})}});
   });
 }
@@ -624,6 +644,7 @@ function garDraw(cv,t){
   }
   A.fx=A.fx.filter(f=>t-f.t0<f.dur);
   for(const f of A.fx){const pos=garPos(A,f.i);drawMoveFxAt(g,f,pos.x,pos.y-48*sc/1.5,tx,ty+6,(t-f.t0)/f.dur,t)}
+  drawBan(g,W,H,A.ban,t);
   A.tx=A.tx.filter(f=>t-f.t0<1.3);
   for(const f of A.tx){const pos=garPos(A,f.i),u=(t-f.t0)/1.3;g.globalAlpha=1-u*u;g.font='bold 14px sans-serif';g.textAlign='center';g.fillStyle='#000';g.fillText(f.s,pos.x+1,pos.y-70-u*30+1);g.fillStyle=f.c;g.fillText(f.s,pos.x,pos.y-70-u*30)}
   g.globalAlpha=1;
