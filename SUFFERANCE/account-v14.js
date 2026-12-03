@@ -331,7 +331,7 @@ function statsBlob(){
   const h=S.shop||{},own=h.own||{},eq=h.eq||{};
   const cnt=p=>Object.keys(own).filter(k=>k.startsWith(p)&&own[k]).length;
   return {gold:S.gold|0,deaths:countSeen(deathKeys()),deathsMax:deathKeys().length,badges:badgeCount(),badgesMax:13,ach:achKeys(),
-    pets:cnt('pet'),skins:cnt('skin'),blades:cnt('wpn'),daily:(S.dly&&S.dly.b)||0,eq:{pet:eq.pet||null,skin:eq.skin||null,blade:eq.wpn||null}};
+    pets:cnt('pet'),skins:cnt('skin'),blades:cnt('wpn'),daily:(S.dly&&S.dly.b)||0,eq:{pet:eq.pet||null,skin:eq.skin||null,blade:eq.wpn||null,sm:(eq.sm&&own['sm'+eq.sm])?eq.sm:null}};
 }
 async function syncStats(){
   try{

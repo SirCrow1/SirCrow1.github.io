@@ -354,6 +354,7 @@ function gearLine(g,b){
   if(b[0])p.push((gn('WPNS',g.blade)||'Blade')+' +'+b[0]+' dmg');
   if(b[1])p.push((gn('SKINS',g.skin)||'Armour')+' -'+b[1]+' taken');
   if(b[2])p.push((gn('PETS',g.pet)||'Pet')+' +'+b[2]+' HP/round');
+  if(g.sm){const m=(GL('SMOVES')||{})[g.sm];if(m)p.push('✨ '+m.n+' (special)')}
   return p.length?'<div style="font-size:11px;color:#c4b5fd">'+p.map(esc).join(' · ')+'</div>':'<div style="font-size:11px;color:#71717a">no gear equipped</div>';
 }
 
