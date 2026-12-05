@@ -1291,7 +1291,7 @@ sync();
                 <!-- Tab: Armory -->
                 <section id="t-s" hidden class="space-y-6 text-center py-8">
                     <h3 class="title-font text-lg font-bold text-emerald-400 border-b border-emerald-950 pb-2 text-left">🛡️ Armor & Skins</h3>
-                    <div id="armory-shop"></div>
+                    <div id="armory-shop" style="overflow-wrap:break-word;max-width:100%"></div>
                 </section>
 
                 <!-- Tab: Game Mode (placeholder: the modes get added later into #gm-modes) -->
@@ -2812,8 +2812,8 @@ ${G}
             if(G&&G.gal){G=null;keys={};setTimeout(()=>galPlay(kind,id),80);return}   // a replay is already running: stop it cleanly, then play the new one straight away
             if(G&&!G.gal&&!SAVED)galOpen();   // safety: never let a replay overwrite a live run
             const d=S.decks.find(x=>x.qs&&x.qs.some(q=>q.t!='mt'))||DEFAULT_DECK,q=rnd(((d.qs||[]).filter(q=>q.t!='mt')))||{t:'mc',q:'What is 2 + 2?',o:['3','4','5','6'],a:1};   // a deck of only matching questions still gets a plain replay room
-            startRun(q);if(!G)return;
-            $('#galx').style.display=$('#galprev').style.display=$('#galnext').style.display='block';G.galK=[kind,id];G.hx=200;G.hy=330;G.face=1;if(window._spPrev)$('#galprev').style.display=$('#galnext').style.display='none';
+            startRun(kind=='p'?(()=>{for(const dk of S.decks){const c=(dk.qs||[]).filter(x=>(!x.t||x.t=='mc')&&x.o&&x.o.length>=3);if(c.length)return rnd(c)}return {t:'mc',q:'What is 2 + 2?',o:['3','4','5','6'],a:1}})():q);if(!G)return;
+            $('#galx').style.display=$('#galprev').style.display=$('#galnext').style.display='block';G.galK=[kind,id];G.hx=200;G.hy=330;G.face=1;if(window._spPrev||window.__ppv)$('#galprev').style.display=$('#galnext').style.display='none';
             let label;
             if(kind=='m'){
                 label=galTitle(SKILLS[+id].n);
@@ -2821,6 +2821,9 @@ ${G}
                 G.state='clear';G.last=1;G.ct=0;G.dr=null;G.sel=null;G.kq=0;G.kd=0;G.kf=0;G.lsk=+id;G.face=1;
                 G.sk={t:0,k:SKILLS[+id],tx:ok.x,ty:ok.y};ok.dyAt=n;try{SND.skill(SKILLS[+id].ty,+id,1/KSLOW,false)}catch(_){}
                 if(window._spPrev){G.sk=null;delete ok.dyAt;G.spIdx=+id;runSpecial(+id,G.tg.filter(t=>!t.ok).sort(()=>Math.random()-.5).slice(0,3),true)}
+            }else if(kind=='p'){
+                label=(window.PETAB_N?window.PETAB_N(id):id);G.face=1;const g0=G;
+                setTimeout(()=>{if(G===g0&&window.__ppv)try{window.PETPV(id)}catch(e){console.error(e)}},900);
             }else if(kind=='n'){
                 label=galNName(id);
                 if(id=='16'){const b={x:350,y:WB+9,st:1,t0:performance.now(),kind:'mimic',gone:1,g:0};G.chs.push(b);
@@ -2836,13 +2839,13 @@ ${G}
                 if(type=='boulder')c.hit={i:1,x:300,ly:SRL[1],v:c.sp[1]};
                 srHurt(c,type);
             }
-            $('#q').textContent=(kind=='m'?'⚔️ Gallery: ':'💀 Gallery: ')+label;
-            const h=$('#respawn-hint');h.textContent=window._spPrev?'Special Move preview. Click anywhere to go back to the Shop.':kind=='m'?'Click anywhere to return to the Gallery, or use Prev / Next (← →) to jump to another move...':'Click anywhere to return to the Gallery, or use Prev / Next (← →) to jump to another death...';h.style.display='block';
+            $('#q').textContent=(kind=='p'?'✨ Pet move preview: ':kind=='m'?'⚔️ Gallery: ':'💀 Gallery: ')+label;
+            const h=$('#respawn-hint');h.textContent=(window._spPrev||window.__ppv)?'Special Move preview. Click anywhere to go back to the Shop.':kind=='m'?'Click anywhere to return to the Gallery, or use Prev / Next (← →) to jump to another move...':'Click anywhere to return to the Gallery, or use Prev / Next (← →) to jump to another death...';h.style.display='block';
         };
         function galExit(){if(G)G.galX=1}
         // Jump straight to the previous / next unlocked death while a replay is on screen (one click, no trip back to the list)
         window.galStep=function(dir){
-            if(!G||!G.gal||!G.galK||window._spPrev)return;
+            if(!G||!G.gal||!G.galK||window._spPrev||window.__ppv)return;
             const L=G.galK[0]=='m'?SKILLS.map((k,i)=>String(i)).filter(i=>SKILLS[+i].ty!='anime'&&mvOpen(+i)).map(i=>['m',i]):GN.filter(k=>S.seen[k]).map(k=>['n',k]).concat(GSK.filter(k=>S.seen['s:'+k]).map(k=>['s',k]));
             if(L.length<2)return;
             let i=L.findIndex(x=>x[0]==G.galK[0]&&x[1]==G.galK[1]);i=((i<0?0:i)+dir+L.length)%L.length;
@@ -2852,11 +2855,11 @@ ${G}
             setTimeout(()=>galPlay(nx[0],nx[1]),80);
         };
         function galDone(){
-            const spv=window._spPrev;window._spPrev=0;if(spv){try{shopTab='special'}catch(e){}}
+            const spv=window._spPrev;window._spPrev=0;if(spv){try{shopTab='special'}catch(e){}}const ppv=window.__ppv;if(ppv){window.__ppvRestore();try{shopTab='pets'}catch(e){}}
             if(G&&G.galK)GALV=G.galK[0]=='m'?'m':'d';   // come back to the page you left
             G=null;$('#run').classList.remove('on');$('#galx').style.display=$('#galprev').style.display=$('#galnext').style.display='none';$('#respawn-hint').style.display='none';$('#respawn-hint').textContent='💀 Click anywhere on screen to respawn...';$('#bc').style.display='none';
             $('#hub').classList.add('on');hub();
-            const tb=document.querySelector('.tab-btn[data-t="'+(spv?'s':'h')+'"]');if(tb)tb.click();scrollTo(0,0);
+            const tb=document.querySelector('.tab-btn[data-t="'+((spv||ppv)?'s':'h')+'"]');if(tb)tb.click();scrollTo(0,0);
         }
         // The Death Gallery is its own page. Opening it from a run (or the scorecard) PARKS what you were doing, untouched,
         // and "Back" puts it back exactly as it was. Replays are a separate throw-away session that counts for nothing.
@@ -4478,7 +4481,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
         function skKnight(kx,ks){
             const sk=G.sk,p=Math.min(1,sk.t/1.0),F=G.face,im=sprites.attack;
             const off=q=>{q=Math.max(0,q);if(q<.2)return -10*F*(q/.2);if(q<.4)return F*(-10+80*ezs((q-.2)/.2));if(q<.7)return 70*F;return 70*F*(1-ezs(Math.min(1,(q-.7)/.25)))};
-            const pet=shopS().eq.pet,ride=!G.gal&&mountedNow();
+            const pet=shopS().eq.pet,ride=!(G.gal&&!window.__ppv)&&mountedNow();
             const draw=(o,al)=>{ctx.save();ctx.globalAlpha*=al;
                 if(G.bk&&G.bk.fin==null&&G.bk.t>=1&&BKC[G.bk.kind]&&BKC[G.bk.kind].filter){ctx.filter=BKC[G.bk.kind].filter;ctx.shadowColor=BKC[G.bk.kind].glow;ctx.shadowBlur=16}   // BANKAI: black armor + blood-red glow / ULTRA INSTINCT: silver
                 if(ride){rideSkill(kx+o,ks,p,F,pet);ctx.restore();return}   // mounted: the knight and his mount dash and strike together
@@ -7300,7 +7303,9 @@ const PETS={crow:{n:'🐦‍⬛ Crow',p:0,e:'🐦‍⬛',d:'+1 gold from every c
  raccoon:{n:'🦝 Sand Raccoon (Mount)',p:800,e:'🦝',d:'Mount. +5 gold every room you clear.'},
  dodo:{n:'🦤 Giant Dodo (Mount)',p:700,e:'🦤',d:'Mount. +4 gold every room you clear.'},
  trex:{n:'🦖 T-Rex (Mount)',p:1800,e:'🦖',d:'Mount. +13 gold every room you clear.'},
- bison:{n:'🦬 Sky Bison (Mount)',p:1600,e:'🦬',d:'Mount. +12 gold every room you clear.'}};
+ bison:{n:'🦬 Sky Bison (Mount)',p:1600,e:'🦬',d:'Mount. +12 gold every room you clear.'},
+ reindeer:{n:'🦌 Doctor Reindeer',p:650,e:'🦌',d:'A tiny plush reindeer that follows you. +4 gold every room you clear.'},
+ squirrel:{n:'🐿️ Giant White Squirrel',p:1500,e:'🐿️',d:'A giant white squirrel that follows you. +10 gold every room you clear.'}};
 function petGold(){const p=shopS().eq.pet;return p=='crow'?1:p=='turtle'?2:0}
 // ONE-TIME ITEMS (armor skins, blades, pets, mounts and the run items: orb, favour, shield, wing, key) are priced for players with trillions of gold. Change ONE_TIME_MULT to re-balance. Free items stay free; run items and pet food are not touched.
 /* Special move engine: the knight performs the real sword art (dash + strike) on ONE answer at a time and kills it, then the next, until all targets are gone. */
@@ -7330,8 +7335,8 @@ function runSpecial(idx,rm,keep){if(!G)return;const K=SKILLS[idx],ts=K.x=='ora',
 /* Replay button shown while previewing a Special Move from the shop */
 {const b=document.createElement('button');b.id='sprep';b.type='button';b.textContent='↺ Replay';b.style.cssText='position:fixed;top:70px;right:14px;z-index:10001;display:none;padding:8px 16px;border-radius:8px;background:#000c;border:2px solid #a78bfa;color:#ddd6fe;font:bold 15px monospace;cursor:pointer';document.body.appendChild(b);
  ['pointerdown','mousedown','touchstart','click'].forEach(ev=>b.addEventListener(ev,e=>e.stopPropagation()));
- b.addEventListener('click',()=>{if(!G||!G.gal||!window._spPrev||G.spIdx==null)return;G.spk=null;G.spm=null;G.tst=null;G.bk=null;G.tg.forEach(t=>{delete t.dyAt});runSpecial(G.spIdx,G.tg.filter(t=>!t.ok).sort(()=>Math.random()-.5).slice(0,3),true)});
- setInterval(()=>{const on=!!(G&&G.gal&&window._spPrev);if(b.style.display!==(on?'block':'none'))b.style.display=on?'block':'none'},200)}
+ b.addEventListener('click',()=>{if(G&&G.gal&&window.__ppv){galPlay('p',window.__ppv.k);return}if(!G||!G.gal||!window._spPrev||G.spIdx==null)return;G.spk=null;G.spm=null;G.tst=null;G.bk=null;G.tg.forEach(t=>{delete t.dyAt});runSpecial(G.spIdx,G.tg.filter(t=>!t.ok).sort(()=>Math.random()-.5).slice(0,3),true)});
+ setInterval(()=>{const on=!!(G&&G.gal&&(window._spPrev||window.__ppv));if(b.style.display!==(on?'block':'none'))b.style.display=on?'block':'none'},200)}
 /* SPECIAL MOVES: one-use consumables. Each one fires its anime sword art and destroys 3 of the 4 answers. idx = place in SKILLS. */
 const SMOVES={form13:{n:'🐯 13th Form',p:3000,i:23},star:{n:'👊 Star Platinum',p:3400,i:24},hollow:{n:'🟣 Hollow Purple',p:3800,i:25},divider:{n:'🖤 Black Divider',p:4200,i:27},balaq:{n:'🌩️ Balaq Saiga',p:4600,i:22},divine:{n:'🏴‍☠️ Divine Departure',p:5000,i:26},rasen:{n:'👹 Rasenshuriken',p:5400,i:20},excal:{n:'🗡️ Excalibur',p:5800,i:29},getsuga:{n:'🌘 Getsuga Tensho',p:6200,i:21},kame:{n:'💥 Kamehameha',p:6600,i:28}};
 for(const k in SMOVES)SMOVES[k].d='Buy it once, equip it. Once per run it destroys 3 out of 4 answers, and it recharges every new run.';
@@ -7463,7 +7468,7 @@ const _useItemA=useItem;useItem=function(k){const tg0=(G&&G.tg||[]).slice(),okT=
  try{if((shopS().inv[k]||0)<n0){trackStat('i',k);if(k=='key'){if(okT)IFX.key(okT)}else{const gone=tg0.filter(t=>!(G.tg||[]).includes(t));if(gone.length)IFX[k](gone)}}}catch(e){}return r};
 const _dieA=die;die=function(){const h=shopS(),p0=h.inv.phx||0,s0=h.inv.shield||0;const r=_dieA.apply(this,arguments);
  try{if((h.inv.phx||0)<p0){trackStat('i','phx');IFX.phoenix()}else if((h.inv.shield||0)<s0){trackStat('i','shield');IFX.shield()}}catch(e){}return r};
-const _adv=adv;adv=function(){if(G&&!G.gal){const p=shopS().eq.pet;const RG={cat:2,frog:3,dodo:4,raccoon:5,fox:6,horse:7,tiger:8,phoenix:9,cerb:10,dragon:11,bison:12,trex:13};G.xg=(G.xg||0)+(RG[p]||0)}return _adv.apply(this,arguments)};
+const _adv=adv;adv=function(){if(G&&!G.gal){const p=shopS().eq.pet;const RG={cat:2,frog:3,dodo:4,raccoon:5,fox:6,horse:7,tiger:8,phoenix:9,cerb:10,dragon:11,bison:12,trex:13,reindeer:4,squirrel:10};G.xg=(G.xg||0)+(RG[p]||0)}return _adv.apply(this,arguments)};
 /* cosmetics: skin = colour filter on the knight, weapon = blade aura, pet = follows you */
 /* ===== DJINN EQUIP DETAIL: every armour skin gets Magi-style details (floating elemental ring, wings / crest / horns / mane, geometric plating) ===== */
 const DJ=(()=>{
@@ -7747,7 +7752,7 @@ function horseDraw0(t,mv,over,part){part=part||'bh';const PB=part.indexOf('b')>=
  ctx.restore()}
 const HORSE_K=2.3,HORSE_SIT=-28,HAND_X=6,HAND_Y=-31;
 /* every pet except the cat and the crow is a mount. K = size, top = height of the back, rx/ry = rope anchor on the neck, sh = half body width, fly = hover height */
-const MOUNT={cerb:{K:2.15,top:-40,rx:35,ry:-38,sh:28},fox:{K:2.6,top:-27,rx:14,ry:-23,sh:14},tiger:{K:2.9,top:-33,rx:17,ry:-27,sh:20},turtle:{K:2.4,sit:29,top:-18,rx:16,ry:-8,sh:17},frog:{K:3.9,sit:28,top:-17,rx:20,ry:-10,sh:19},raccoon:{K:2.6,top:-30,rx:14,ry:-23,sh:18},dodo:{K:2.6,top:-31,rx:14,ry:-33,sh:18},trex:{K:2.8,top:-41,rx:23,ry:-45,sh:24},phoenix:{K:3.6,sit:33,top:-7,rx:11,ry:-2,sh:12,fly:42},bison:{K:2.1,sit:24,top:-14,rx:39,ry:5,sh:34,fly:36},dragon:{K:2.6,sit:22,top:-11,rx:46,ry:-12,sh:44,fly:48}};
+const MOUNT={cerb:{K:2.15,top:-40,rx:35,ry:-38,sh:28},fox:{K:2.6,top:-27,rx:14,ry:-23,sh:14},tiger:{K:2.9,top:-33,rx:17,ry:-27,sh:20},turtle:{K:3.4,sit:29,top:-18,rx:16,ry:-8,sh:17},frog:{K:3.9,sit:28,top:-17,rx:20,ry:-10,sh:19},raccoon:{K:2.6,top:-30,rx:14,ry:-23,sh:18},dodo:{K:2.6,top:-31,rx:14,ry:-33,sh:18},trex:{K:2.8,top:-41,rx:23,ry:-45,sh:24},phoenix:{K:3.6,sit:33,top:-7,rx:11,ry:-2,sh:12,fly:42},bison:{K:2.1,sit:24,top:-14,rx:39,ry:5,sh:34,fly:36},dragon:{K:2.6,sit:22,top:-11,rx:46,ry:-12,sh:44,fly:48}};
 let MKN=null;
 /* the rider's feet and shins are clipped away on every mount (rows 66+ of the knight frame, only in his own column span) so no boots poke out under the belly; the slash arc to the right is left alone */
 function riderDraw(self,A,F){const sc=A[7]||2.2,y0=A[5]+15+(65.5-80)*sc,xa=A[4]+F*(30-60)*sc,xb=A[4]+F*(80-60)*sc,B=A.slice();
@@ -7811,7 +7816,7 @@ function horseRide(self,A,ex){
   if(ex&&ex.u!=null){const q=[hx0+F*sc*K*46,hy0+oy+bob+sc*K*-28];mountFx('horse',q[0],q[1],F,sc,ex.u)}
   return rr}   // the knight SITS: lowered into the saddle, then the horse's body is drawn over his legs
 const _ds2=drawSprite;drawSprite=function(){const A=Array.prototype.slice.call(arguments);
- if(G&&!G.gal&&mountedNow()&&A[8]!==true&&G.state!='dying'&&(A[0]===sprites.idle||A[0]===sprites.run||A[0]===sprites.attack)&&!(A[4]===0&&A[5]===-15)){
+ if(G&&!(G.gal&&!window.__ppv)&&mountedNow()&&A[8]!==true&&G.state!='dying'&&(A[0]===sprites.idle||A[0]===sprites.run||A[0]===sprites.attack)&&!(A[4]===0&&A[5]===-15)){
   const ex=A[0]===sprites.attack&&G.sw>0?(()=>{const u=Math.max(0,Math.min(1,1-G.sw/.3));return {lg:Math.sin(Math.PI*u)*.7,u:u>.3&&u<.9?(u-.3)/.6:null}})():null;
   return shopS().eq.pet=='horse'?horseRide(this,A,ex):mountRide(this,A,shopS().eq.pet,ex)}
  return _ds2.apply(this,A)};
@@ -7960,7 +7965,7 @@ function weaponDraw(k,t,cx){if(NEWW.has(k))return weaponDrawNew(k,t,cx||ctx);   
  else{P('#2a0a0a',[[-9,-2],[9,-2],[11,-6],[0,-4],[-11,-6]]);ctx.shadowColor='#d0102e';ctx.shadowBlur=10;P('#3a3a44',[[-5,-5],[-6,-20],[-4,-26],[-6,-32],[0,-44],[6,-32],[4,-26],[6,-20],[5,-5]]);P('#d0102e',[[0,-6],[-2,-22],[0,-40],[2,-22]]);P('#7a0a1c',[[-5,-12],[-9,-14],[-5,-17]])}}
 const FXP=[];let fxT=0;
 function fxSpawn(f,x,y){FXP.push({x:x+(Math.random()-.5)*34,y:y-Math.random()*70,vx:(Math.random()-.5)*20,vy:f.vy*(.6+Math.random()*.8),l:0,m:.7+Math.random()*.7,c:f.c,t:f.t,s:2+Math.random()*3,a:Math.random()*6.28})}
-const _draw=draw;draw=function(now){_draw(now);if(!G||G.gal||G.hx==null)return;const h=shopS(),sk=SKINS[h.eq.skin],w=WPNS[h.eq.wpn],p=PETS[h.eq.pet],dt=Math.min(.05,(now-fxT)/1e3||.016);fxT=now;const live=G.state!='dying';
+const _draw=draw;draw=function(now){_draw(now);if(!G||(G.gal&&!window.__ppv)||G.hx==null)return;const h=shopS(),sk=SKINS[h.eq.skin],w=WPNS[h.eq.wpn],p=PETS[h.eq.pet],dt=Math.min(.05,(now-fxT)/1e3||.016);fxT=now;const live=G.state!='dying';
   ctx.save();ctx.setTransform(1,0,0,1,0,0);
  for(let i=FXP.length-1;i>=0;i--){const q=FXP[i];q.l+=dt;if(q.l>q.m){FXP.splice(i,1);continue}q.x+=q.vx*dt;q.y+=q.vy*dt;const k=1-q.l/q.m;ctx.globalAlpha=k;ctx.fillStyle=q.c;ctx.strokeStyle=q.c;
   if(q.t=='star'){ctx.fillRect(q.x-q.s/2,q.y-1,q.s,2);ctx.fillRect(q.x-1,q.y-q.s/2,2,q.s)}
@@ -8194,7 +8199,7 @@ function petHitFx(dt){const f=PT.fx;if(!f)return;f.t+=dt;const u=f.t/.38;if(u>=1
  else{const n=k=='cerb'?3:4,g=Math.min(1,u*3.5);ctx.lineWidth=(4-u*3)*z;for(let i=0;i<n;i++){const ox=(i-(n-1)/2)*10*z;ctx.beginPath();ctx.moveTo(x+ox-14*z,y-24*z);ctx.lineTo(x+ox-14*z+26*z*g,y-24*z+48*z*g);ctx.stroke()}}
  ctx.restore()}
 
-function petDraw(k,now,dt){const t=now/1000,M=MOUNT[k],isH=k=='horse',big=!!(M||isH),ps=isH?HORSE_K:M?M.K:k=='cat'?1.2:1,fly=!(k=='cat'||k=='cerb'||k=='fox'||k=='tiger'||k=='turtle'||k=='frog'||k=='raccoon'||k=='dodo'||k=='trex'||isH),d0=G.face>0||G.face==null?1:-1,off=(M||isH)?Math.round(({fox:94,tiger:94,cerb:116,turtle:62,frog:64,raccoon:94,dodo:88,trex:122,phoenix:90,dragon:92,horse:102,bison:112}[k]||80)*.92):58,tx=G.hx-d0*off,ty=big?(isH?G.hy:G.hy+14-(M.fly||0)):G.hy+(fly?-34:12),gOff=isH?14:(M&&M.fly)||0;
+function petDraw(k,now,dt){const t=now/1000,M=MOUNT[k],isH=k=='horse',big=!!(M||isH),ps=isH?HORSE_K:M?M.K:k=='cat'?1.2:k=='squirrel'?1.9:k=='reindeer'?1.05:1,fly=!(k=='cat'||k=='reindeer'||k=='squirrel'||k=='cerb'||k=='fox'||k=='tiger'||k=='turtle'||k=='frog'||k=='raccoon'||k=='dodo'||k=='trex'||isH),d0=G.face>0||G.face==null?1:-1,off=(M||isH)?Math.round(({fox:94,tiger:94,cerb:116,turtle:62,frog:64,raccoon:94,dodo:88,trex:122,phoenix:90,dragon:92,horse:102,bison:112}[k]||80)*.92):(k=='squirrel'?86:58),tx=G.hx-d0*off,ty=big?(isH?G.hy:G.hy+14-(M.fly||0)):G.hy+(fly?-34:12),gOff=isH?14:(M&&M.fly)||0;
  const jmp=PT.lx!=null&&Math.hypot(G.hx-PT.lx,G.hy-PT.ly)>140,gap=PT.ln!=null&&now-PT.ln>300;   // door / new room / pause: no delay, the pet is simply there
  if(!PT.ok||jmp||gap||PT.ri!==G.i||!isFinite(PT.x+PT.y)||Math.hypot(tx-PT.x,ty-PT.y)>450){PT.x=tx;PT.y=ty;PT.ok=1;PT.atk=null}
  PT.lx=G.hx;PT.ly=G.hy;PT.ln=now;PT.ri=G.i;
@@ -8242,6 +8247,110 @@ function petCreature0(k,t,dt,mvq){ctx.lineCap='round';
   else{ctx.strokeStyle='#3a2012';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(12,-18.4);ctx.lineTo(15.6,-18.4);ctx.moveTo(18.4,-18.4);ctx.lineTo(22,-18.4);ctx.stroke()}
   el(17.1,-15.6,.9,.65,'#3a2012');ctx.strokeStyle='#3a2012';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(15.2,-14.4);ctx.quadraticCurveTo(16.2,-13.2,17.1,-14.4);ctx.quadraticCurveTo(18,-13.2,19,-14.4);ctx.stroke();   // little 'w' smile
   }
+
+ else if(k=='reindeer'){ // CHOPPER-STYLE DOCTOR REINDEER (side profile like the other pets): pink X-hat, big branching antlers, blue nose, blue doctor tunic
+  ctx.scale(1.02,1.02);
+  const cy=mvq?t*11:0,B='#dba269',BD='#b98048',BL='#fdf0d5',INK='#4a2a14',AN='#ecd7a6',AN2='#c9a766',PK='#f06fa4',PK2='#d94c88',bob=Math.sin(t*3)*.6+(mvq?Math.abs(Math.sin(cy))*-1.3:0),hb=Math.sin(t*3+.8)*.5;
+  const oe=(x,y,rx,ry,c,lw)=>{el(x,y,rx,ry,c);ctx.strokeStyle=INK;ctx.lineWidth=lw||.8;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,6.3);ctx.stroke()};
+  const leg=(x,ph,far)=>{const sw=mvq?Math.sin(cy+ph)*3:0,lf=mvq?Math.max(0,Math.cos(cy+ph))*-3.2:0;ctx.lineCap='round';ctx.strokeStyle=INK;ctx.lineWidth=5.2;ctx.beginPath();ctx.moveTo(x,-12);ctx.lineTo(x+sw,-2.2+lf);ctx.stroke();ctx.strokeStyle=far?BD:B;ctx.lineWidth=3.8;ctx.beginPath();ctx.moveTo(x,-12);ctx.lineTo(x+sw,-2.2+lf);ctx.stroke();oe(x+sw+.7,-1.1+lf,2.8,1.6,'#3a2414',.7)};
+  leg(4.6,3.1,1);   // far leg (walks on two legs)
+  // far arm
+  ctx.save();ctx.translate(5,-22+bob);ctx.rotate(mvq?.12+Math.sin(cy+3.1)*.75:.2+Math.sin(t*2.4+1)*.1);oe(0,4.6,2.2,5.6,'#dfe7f3',.7);el(0,9.6,1.5,1.3,'#3a2414');ctx.restore();
+  // fluffy tail tuft
+  oe(-9.6+(mvq?Math.sin(t*14)*1.2:0),-13+bob,2.8,2.5,BL,.7);
+  // body in a blue doctor tunic
+  ctx.save();ctx.beginPath();ctx.ellipse(0,-17+bob,8.6,8.8,0,0,6.3);ctx.clip();ctx.fillStyle=B;ctx.fillRect(-14,-28,28,26);
+  ctx.fillStyle='#6db3f2';ctx.fillRect(-10,-28+bob,20,26);ctx.fillStyle='rgba(255,255,255,.22)';ctx.beginPath();ctx.ellipse(-1,-22+bob,5,3,0,0,6.3);ctx.fill();
+  ctx.fillStyle='#fff';ctx.fillRect(-14,-11.8+bob,28,1.6);ctx.fillStyle='#3f7fc0';ctx.fillRect(-14,-10.2+bob,28,6);
+  ctx.fillStyle='#fff';ctx.fillRect(-.8,-21.6+bob,1.6,6.2);ctx.fillRect(-3,-19.6+bob,6,1.6);ctx.restore();
+  ctx.strokeStyle=INK;ctx.lineWidth=.9;ctx.beginPath();ctx.ellipse(0,-17+bob,8.6,8.8,0,0,6.3);ctx.stroke();
+  leg(-4.2,0,0);   // near leg (drawn first so the coat hangs over it)
+  // white lab coat (open at the front so the blue tunic shows)
+  ctx.beginPath();ctx.moveTo(4.8,-25+bob);ctx.lineTo(-6,-25.4+bob);ctx.quadraticCurveTo(-12.4,-18,-11.6,-9.6+bob);ctx.quadraticCurveTo(-3,-7.6,4.4,-9.8+bob);ctx.closePath();ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=.9;ctx.stroke();
+  ctx.strokeStyle='#dbe4f2';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(-6,-20+bob);ctx.quadraticCurveTo(-8,-14,-7.4,-10.4+bob);ctx.moveTo(-2,-17+bob);ctx.lineTo(-2.4,-9.8+bob);ctx.stroke();
+  ctx.fillStyle='#f2f6fc';ctx.fillRect(-7.6,-14+bob,5.6,4.4);ctx.strokeStyle=INK;ctx.lineWidth=.6;ctx.strokeRect(-7.6,-14+bob,5.6,4.4);ctx.strokeStyle='#e34b6a';ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(-5.4,-15.6+bob);ctx.lineTo(-5.4,-13.4+bob);ctx.stroke();ctx.strokeStyle='#3b82f6';ctx.beginPath();ctx.moveTo(-3.6,-15.4+bob);ctx.lineTo(-3.6,-13.4+bob);ctx.stroke();   // pocket + pens
+  tri(4.8,-25.4+bob,6.8,-20.4+bob,1.8,-21+bob,'#fff');tri(-1,-25.6+bob,1.6,-20.4+bob,-3.4,-21.2+bob,'#eef3fb');   // collar flaps
+  // little arm
+  ctx.save();ctx.translate(6,-22+bob);ctx.rotate(mvq?.12+Math.sin(cy)*.75:.2+Math.sin(t*2.4)*.1);oe(0,4.6,2.4,5.7,'#fff',.7);el(0,9.7,1.6,1.4,'#3a2414');ctx.restore();
+  // neck + fluffy cream collar joining head and body
+  el(1.4,-26+bob,4.6,3.6,B);oe(1.2,-24.6+bob,5,1.6,BL,.6);
+  {const hx=3.4,hy=-33.5+bob+hb;ctx.save();ctx.translate(hx,hy);ctx.scale(.9,.9);ctx.translate(-hx,-hy);
+   // far antler + far ear
+   const ant=(bx,by,sc,c1,m)=>{ctx.save();ctx.translate(bx,by);ctx.scale(m?-sc:sc,sc);ctx.lineCap='round';ctx.strokeStyle=INK;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(-5,-4,-6.6,-11);ctx.moveTo(-3.4,-3.4);ctx.lineTo(-9.8,-4.6);ctx.moveTo(-5.6,-8);ctx.lineTo(-10.6,-10.6);ctx.stroke();ctx.strokeStyle=c1;ctx.lineWidth=2.4;ctx.stroke();ctx.restore()};
+   ant(hx+3.5,hy-9,1.6,AN2,1);   // far antler, sweeping forward
+   ctx.fillStyle=BD;ctx.beginPath();ctx.moveTo(hx-1,hy-5);ctx.lineTo(hx-8,hy-12);ctx.lineTo(hx-3,hy+1);ctx.closePath();ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=.8;ctx.stroke();
+   // head: round skull + snout in profile
+   oe(hx,hy,10.8,9.6,B,.9);
+   oe(hx+7.6,hy+3.6,6.2,4.8,BL,.8);
+   oe(hx+12.6,hy+1.6,2.5,1.9,'#3b9de8',.7);el(hx+11.8,hy+.9,.8,.6,'#e0f4ff');   // blue nose
+   ctx.strokeStyle=INK;ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(hx+12.4,hy+3.6);ctx.lineTo(hx+12.4,hy+4.8);ctx.moveTo(hx+7.6,hy+5.8);ctx.quadraticCurveTo(hx+10.6,hy+8.2,hx+13,hy+5.2);ctx.stroke();   // smile
+   // big sparkly eye
+   {const ex=hx+5.2,ey=hy-1;if(Math.sin(t*.9)<.96){el(ex,ey,3.1,4,'#120a06');el(ex-.8,ey-1.5,1.3,1.7,'#fff');el(ex+.9,ey+1.5,.7,.8,'#fff')}else{ctx.strokeStyle=INK;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(ex,ey-.4,2.6,.2,2.9);ctx.stroke()}}
+   // near antler
+   ant(hx-3.5,hy-9,1.6,AN,0);   // near antler, sweeping back
+   // pink TOP HAT (flat, rounded - nothing pointy) with a hole for the ear to stick out of
+   ctx.save();ctx.translate(hx-.5,hy-8.6);ctx.rotate(.05);ctx.scale(1.28,1.28);
+   ctx.fillStyle=PK;ctx.beginPath();ctx.moveTo(-8,1.6);ctx.lineTo(-7.6,-12);ctx.quadraticCurveTo(0,-13.6,7.6,-12);ctx.lineTo(8,1.6);ctx.closePath();ctx.fill();
+   ctx.save();ctx.clip();ctx.fillStyle='rgba(255,255,255,.26)';ctx.fillRect(-5.6,-11,1.8,11);ctx.fillStyle=PK2;ctx.fillRect(-9,-3.2,18,3.6);
+   ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.lineCap='butt';ctx.beginPath();ctx.moveTo(1.4,-10);ctx.lineTo(6.4,-4.6);ctx.moveTo(6.4,-10);ctx.lineTo(1.4,-4.6);ctx.stroke();ctx.lineCap='round';ctx.restore();
+   ctx.strokeStyle=INK;ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(-8,1.6);ctx.lineTo(-7.6,-12);ctx.quadraticCurveTo(0,-13.6,7.6,-12);ctx.lineTo(8,1.6);ctx.stroke();
+   el(0,-12.4,7.2,1.3,'#f78fb8');   // flat top
+   oe(0,1.6,12.4,2.4,PK2,.8);   // brim
+   ctx.restore();
+  }
+ }
+ else if(k=='squirrel'){ // GIANT WHITE SQUIRREL (hamster-chubby, round tail with a scalloped blue cape, big buck teeth, raised hands) - after the hand-painted reference
+  const W0='#ffffff',W1='#f1f4ff',W2='#d3dcf4',W3='#a9b8e6',INK='#1f2a4d',BL='#3f6fc4',BL2='#2a4a9c',BL3='#5fa8e0',TAN='#e9a56a',CH='#f7b98a',cy=mvq?t*10:0,br=Math.sin(t*2.2)*.5+(mvq?Math.abs(Math.sin(cy))*-1.4:0),sw=Math.sin(t*1.8)*2.2+(mvq?Math.sin(cy)*1.5:0);
+  const oe=(x,y,rx,ry,c,lw)=>{el(x,y,rx,ry,c);ctx.strokeStyle=INK;ctx.lineWidth=lw||.8;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,6.3);ctx.stroke()};
+  // ---- huge round tail with scalloped blue cape edge
+  {const tx=-17+sw*.3,ty=-24,rx=14,ry=19;
+   ctx.save();ctx.translate(tx,ty);ctx.rotate(-.18+sw*.01);
+   oe(0,0,rx,ry,W1,.9);
+   ctx.save();ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,6.3);ctx.clip();
+   ctx.globalAlpha=.7;el(3,8,rx*.8,ry*.6,W0);el(-4,-4,rx*.5,ry*.55,W2);ctx.globalAlpha=1;
+   ctx.strokeStyle=BL2;ctx.lineWidth=9;ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,-3.0,-.15);ctx.stroke();   // dark rim band along the back
+   ctx.strokeStyle=BL;ctx.lineWidth=5.5;ctx.beginPath();ctx.ellipse(0,0,rx-1,ry-1,0,-3.0,-.15);ctx.stroke();
+   for(let i=0;i<9;i++){const a=-2.95+i*.31,px=Math.cos(a)*(rx-2.5),py=Math.sin(a)*(ry-2.5),ix=Math.cos(a)*(rx-8.5),iy=Math.sin(a)*(ry-8.5),nx=-Math.sin(a)*2.6,ny=Math.cos(a)*2.6;
+    tri(px+nx,py+ny,ix,iy,px-nx,py-ny,i%2?BL:BL2)}   // sawtooth cape teeth
+   ctx.strokeStyle=W3;ctx.lineWidth=.6;for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(-3+i*1.6,6+i*1.5);ctx.quadraticCurveTo(-1+i*2,11+i,-4+i*2.2,15);ctx.stroke()}   // fur wisps
+   ctx.restore();
+   ctx.strokeStyle=INK;ctx.lineWidth=.9;ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,6.3);ctx.stroke();
+   for(let i=0;i<5;i++){const a=1.2+i*.28;ctx.beginPath();ctx.moveTo(Math.cos(a)*(rx-.5),Math.sin(a)*(ry-.5));ctx.lineTo(Math.cos(a)*(rx+1.6),Math.sin(a)*(ry+2.2));ctx.stroke()}   // fluffy tuft ticks
+   ctx.restore()}
+  // ---- hind leg + foot (heart pad)
+  oe(-2,-5,7,6,W0);oe(-3.6+(mvq?Math.sin(cy)*1.5:0),-1.4,6.4,3.2,W0,.8);
+  for(let i=0;i<3;i++)el(-6.4+i*2.4+(mvq?Math.sin(cy)*1.5:0),-.2,.9,1.1,TAN);
+  el(-3+(mvq?Math.sin(cy)*1.5:0),-1.9,1.3,1.1,'#f48fb1');
+  // ---- chubby body
+  oe(2,-15+br,13,12.4,W0,.9);
+  ctx.globalAlpha=.6;el(-4,-11+br,8,8,W2);el(-6,-6+br,5,4,W3);ctx.globalAlpha=1;el(5,-13+br,8,9.5,W0);
+  ctx.strokeStyle=W3;ctx.lineWidth=.55;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(1+i*2.4,-19+br);ctx.lineTo(.4+i*2.4,-16.6+br);ctx.stroke()}   // chest fur ticks
+  // ---- front foot
+  oe(10,-1.6,4.8,2.8,W0,.8);for(let i=0;i<3;i++)el(7.6+i*2.3,-.3,.8,1,TAN);
+  // ---- raised hands (both up by the cheeks)
+  for(const s of [-1,1]){ctx.save();ctx.translate(2+s*11,-21+br);const wv=Math.sin(t*3+(s>0?0:1.6))*.12+(mvq?Math.sin(cy+s)*.25:0);ctx.rotate(s*(.5+wv));
+   oe(0,-5,3,6,W0,.8);oe(0,-12,3.4,2.8,W0,.7);for(let i=-1;i<=1;i++)el(i*1.8,-14.3,.85,1,TAN);ctx.restore()}
+  // ---- head (wide, hamster-like)
+  {const hx=6,hy=-32.5+br*1.2;
+   for(const s of [-1,1]){const ex=hx+s*9.6,ey=hy-8.2;oe(ex,ey,4.6,4.6,W2,.8);el(ex,ey+.4,2.6,2.6,'#d2bd86');el(ex+s*.4,ey+.2,1.2,1.2,'#a98c4a')}   // round ears
+   oe(hx,hy,13.2,10.6,W0,.9);
+   ctx.globalAlpha=.5;el(hx-8,hy+4,5,4,W2);el(hx+8,hy+4,5,4,W2);ctx.globalAlpha=1;
+   // blue forehead marking
+   ctx.fillStyle=BL2;ctx.beginPath();ctx.moveTo(hx-3.6,hy-10);ctx.quadraticCurveTo(hx-1.6,hy-7,hx-.6,hy-3);ctx.lineTo(hx+.6,hy-3);ctx.quadraticCurveTo(hx+1.6,hy-7,hx+3.6,hy-10);ctx.quadraticCurveTo(hx,hy-11.6,hx-3.6,hy-10);ctx.fill();
+   ctx.globalAlpha=.55;el(hx-6,hy-6,3.6,1.8,W3);el(hx+6,hy-6,3.6,1.8,W3);ctx.globalAlpha=1;
+   // cheeks, nose
+   el(hx-8.6,hy+2.4,3.2,2.2,CH);el(hx+8.6,hy+2.4,3.2,2.2,CH);
+   // eyes
+   if(Math.sin(t*.8+1)<.96){for(const s of [-1,1]){el(hx+s*5.8,hy-.8,1.7,2,'#10131c');el(hx+s*5.8-.5,hy-1.6,.6,.7,'#fff')}}
+   else{ctx.strokeStyle=INK;ctx.lineWidth=1;for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(hx+s*5.8-1.7,hy-.8);ctx.lineTo(hx+s*5.8+1.7,hy-.8);ctx.stroke()}}
+   el(hx,hy+2.4,2.1,1.5,TAN);
+   // big buck teeth + smile
+   ctx.fillStyle=W0;ctx.strokeStyle=INK;ctx.lineWidth=.75;for(const dx of [-3.1,0]){ctx.fillRect(hx+dx,hy+4.6,3.1,5);ctx.strokeRect(hx+dx,hy+4.6,3.1,5)}
+   ctx.strokeStyle=INK;ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(hx,hy+3.8);ctx.lineTo(hx,hy+4.8);ctx.moveTo(hx-5.2,hy+4.2);ctx.quadraticCurveTo(hx-2.6,hy+5.6,hx,hy+4.6);ctx.quadraticCurveTo(hx+2.6,hy+5.6,hx+5.2,hy+4.2);ctx.stroke();
+   // whiskers
+   ctx.strokeStyle='rgba(31,42,77,.7)';ctx.lineWidth=.5;for(const w of [-1.5,.6,2.8]){for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(hx+s*11,hy+3+w*.4);ctx.lineTo(hx+s*17.5,hy+3+w*1.6+Math.sin(t*2)*.3);ctx.stroke()}}
+  }
+ }
  else if(k=='crow'){tri(-8,-2,-24,1+Math.sin(t*5)*2,-9,4,'#0d0d14');wing('#1a1a26',14,4.5);el(0,0,11,7,'#15151f');el(1,-2,7,3,'#232336');
   ctx.save();ctx.beginPath();ctx.ellipse(0,0,11,7,0,0,6.3);ctx.clip();ctx.lineCap='round';ctx.lineWidth=.8;for(let r=0;r<4;r++)for(let c=0;c<5;c++){ctx.strokeStyle=(r+c)%2?'#2f2f4a':'#26263a';ctx.beginPath();ctx.arc(-8+c*4+(r%2)*2,-4+r*2.6,2.2,.15,3);ctx.stroke()}   // overlapping body feathers
   ctx.globalAlpha=.5;el(2,-3.4,5.6,1.5,'#6a6ad0');ctx.globalAlpha=1;ctx.restore();   // blue-violet sheen
@@ -8492,11 +8601,13 @@ function petCreature0(k,t,dt,mvq){ctx.lineCap='round';
     tri(36.3,-34,38.8,-31,37.2,-29.4,'#b4560a');el(33,-35.2,2.6,.9,'rgba(255,240,200,.85)');   // orange hook + shiny highlight
     el(19.4,-36.6,2.9,2.9,DC.ink);el(19.4,-36.6,2.3,2.3,'#fff');if(blink){el(20,-36.4,1.4,1.5,DC.ink);el(20.5,-37,.45,.45,'#fff')}else{ctx.strokeStyle=DC.ink;ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(17.6,-36.4);ctx.lineTo(21.2,-36.4);ctx.stroke()}
     ctx.strokeStyle=DC.ink;ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(17.4,-39.2);ctx.lineTo(21.6,-38.4);ctx.stroke();   // dopey brow
-    ctx.save();ctx.beginPath();ctx.ellipse(17.5,-40.2,8.8,6.6,0,Math.PI,2*Math.PI);ctx.closePath();ctx.fillStyle=DC.cap;ctx.fill();ctx.clip();
-    for(const [bx,ap,w] of [[12.6,-48.6,2.4],[17.2,-49.6,2.7],[22,-48,2.4]])tri(bx-w,-40.2,bx,ap,bx+w,-40.2,DC.cw);   // white jagged crown
-    ctx.restore();ctx.strokeStyle=DC.capd;ctx.globalAlpha=.7;ctx.lineWidth=.7;ctx.beginPath();ctx.ellipse(17.5,-40.2,8.8,6.6,0,Math.PI,2*Math.PI);ctx.stroke();ctx.globalAlpha=1;
-    el(17.5,-40,9.3,1.8,DC.cw);ctx.strokeStyle='#cfc8b6';ctx.lineWidth=.6;ctx.beginPath();ctx.ellipse(17.5,-40,9.3,1.8,0,0,6.3);ctx.stroke();   // white brim band
-    for(const gx of [14.4,20.6]){el(gx,-44.6,2.5,2.5,'#d94f7c');el(gx,-44.6,1.7,1.7,'#5ab0f0');el(gx-.5,-45.2,.55,.5,'#fff')}   // pink-rimmed goggles on top
+    {const cx=18.3,cyy=-40.6;   // original blue aviator cap, now centred on the skull
+     ctx.save();ctx.beginPath();ctx.ellipse(cx,cyy,8.8,6.6,0,Math.PI,2*Math.PI);ctx.closePath();ctx.fillStyle=DC.cap;ctx.fill();ctx.clip();
+     for(const [bx,ap,w] of [[cx-4.9,cyy-8.4,2.4],[cx-.3,cyy-9.4,2.7],[cx+4.5,cyy-7.8,2.4]])tri(bx-w,cyy,bx,ap,bx+w,cyy,DC.cw);   // white jagged crown
+     ctx.restore();ctx.strokeStyle=DC.capd;ctx.globalAlpha=.7;ctx.lineWidth=.7;ctx.beginPath();ctx.ellipse(cx,cyy,8.8,6.6,0,Math.PI,2*Math.PI);ctx.stroke();ctx.globalAlpha=1;
+     el(cx,cyy+.2,9.3,1.8,DC.cw);ctx.strokeStyle='#cfc8b6';ctx.lineWidth=.6;ctx.beginPath();ctx.ellipse(cx,cyy+.2,9.3,1.8,0,0,6.3);ctx.stroke();   // white brim band
+     for(const gx of [cx-3.1,cx+3.1]){el(gx,cyy-4.4,2.5,2.5,'#d94f7c');el(gx,cyy-4.4,1.7,1.7,'#5ab0f0');el(gx-.5,cyy-5,.55,.5,'#fff')}   // pink-rimmed goggles on top
+    }
     ctx.restore();ctx.restore();
     lg(5,0,'#6e4326','#e8a23e')}   // near leg, drawn in front of the body
     
@@ -8725,7 +8836,7 @@ function palBake(img,legs){const key=legs?1:0,m=PALC.get(img)||{};if(m[key])retu
    All that shows is a tiny soul-wisp that drifts up from the spot where the pet was standing, plus a faint glimmer on the floor.
    Purely cosmetic and only for this death scene: the pet is back, alive, in the next room. No gold, stats or save data are touched. */
 (function(){
-const WC={crow:'#c9c9ff',cat:'#e8b866',fox:'#ffb067',tiger:'#bfe9ff',cerb:'#ff7a5a',turtle:'#8dffc0',frog:'#5a8aea',raccoon:'#ecd08a',phoenix:'#ffb347',dragon:'#6fd0ff',horse:'#ffd0d0',dodo:'#ffc65a',trex:'#ee8a3a',bison:'#dff0ff'};   // wisp colour per pet
+const WC={reindeer:'#f9a8d4',squirrel:'#dbeafe',crow:'#c9c9ff',cat:'#e8b866',fox:'#ffb067',tiger:'#bfe9ff',cerb:'#ff7a5a',turtle:'#8dffc0',frog:'#5a8aea',raccoon:'#ecd08a',phoenix:'#ffb347',dragon:'#6fd0ff',horse:'#ffd0d0',dodo:'#ffc65a',trex:'#ee8a3a',bison:'#dff0ff'};   // wisp colour per pet
 function petDeathReact(now){
  if(!G||G.gal||G.state!='dying'||G.kr||G.mvrep||G.dx==null)return;
  const k=shopS().eq.pet;if(!k||!PETS[k]||typeof PT=='undefined'||!PT.ok||!isFinite(PT.x+PT.y))return;
@@ -8786,7 +8897,7 @@ const _dd=draw;draw=function(now){_dd(now);try{petDeathReact(now)}catch(e){}};
    breaking a streak of 3+ makes it whimper. A small bond bar sits in the top row of the run screen. Raise any pet to level 10 for the "Soulbound" badge. */
 (function(){
 const MAXL=10,NEED=L=>5*L*(L-1)/2,TITLES=['Stray','Pal','Sidekick','Companion','Loyal','Trusted','Fierce','Legend','Mythic','Soulbound'];
-const SAY={crow:['Caw!','Caw caw!','*flaps proudly*'],cat:['Mrrrow!','*purrs loudly*','Meow!'],dragon:['ROOOAR!','*breathes sparks*'],cerb:['WOOF! WOOF! WOOF!','Three heads, one proud grin!'],fox:['Yip yip!','*tails swish*'],tiger:['GRRR-eat!','*happy rumble*'],turtle:['Slow and steady!','*happy wiggle*'],horse:['NEIGH!','*proud stomp*'],phoenix:['SKREEE!','*bursts into sparks*'],frog:['RIBBIT!','*tongue flick*'],raccoon:['Chitter chitter!','*sand sparkles*'],dodo:['DOOO-DOOO!','*flaps tiny wings*'],trex:['ROAAAR!','*STOMP STOMP*'],bison:['Mrooooo!','*fluffs up happily*','*tail wags*']};
+const SAY={reindeer:['Eep!','*checks your pulse*','Doctor on duty!'],squirrel:['*chitter chitter*','*nibbles a nut*','Squeak!'],crow:['Caw!','Caw caw!','*flaps proudly*'],cat:['Mrrrow!','*purrs loudly*','Meow!'],dragon:['ROOOAR!','*breathes sparks*'],cerb:['WOOF! WOOF! WOOF!','Three heads, one proud grin!'],fox:['Yip yip!','*tails swish*'],tiger:['GRRR-eat!','*happy rumble*'],turtle:['Slow and steady!','*happy wiggle*'],horse:['NEIGH!','*proud stomp*'],phoenix:['SKREEE!','*bursts into sparks*'],frog:['RIBBIT!','*tongue flick*'],raccoon:['Chitter chitter!','*sand sparkles*'],dodo:['DOOO-DOOO!','*flaps tiny wings*'],trex:['ROAAAR!','*STOMP STOMP*'],bison:['Mrooooo!','*fluffs up happily*','*tail wags*']};
 const SAD=['*whimpers*','You can do it!','Shake it off!','*nuzzles you*'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -8800,7 +8911,7 @@ let hush=0;   // while feeding / petting the pet stays silent: no speech bubbles
 const cheer=(k,kind,l1,l2)=>{if(hush)return;C.push({k,kind,t:performance.now(),lines:[l1,l2]})};
 const MS=n=>n==3||n==5||n==7||n==10||(n>10&&n%5==0);
 
-const TREAT={crow:'🌰',cat:'🐟',dragon:'🥩',cerb:'🍖',fox:'🍗',tiger:'🥩',turtle:'🥬',horse:'🥕',phoenix:'🍒',frog:'🪰',raccoon:'🍇',dodo:'🍓',trex:'🥩',bison:'🌾'},FEED=30;
+const TREAT={reindeer:'🍬',squirrel:'🌰',crow:'🌰',cat:'🐟',dragon:'🥩',cerb:'🍖',fox:'🍗',tiger:'🥩',turtle:'🥬',horse:'🥕',phoenix:'🍒',frog:'🪰',raccoon:'🍇',dodo:'🍓',trex:'🥩',bison:'🌾'},FEED=30;
 const inRun=k=>typeof G!='undefined'&&G&&!G.gal&&G.state=='play'&&shopS().eq.pet==k;
 function addXp(k,n){const b=rec(k),l0=lvOf(b.xp);b.xp+=n;const l1=lvOf(b.xp);
  if(l1>l0){try{toast(PETS[k].e+' '+nameOf(k)+' reached level '+l1+' ('+TITLES[l1-1]+')! +'+(l1-1)+' gold per room')}catch(e){}
@@ -8911,7 +9022,7 @@ function drawCheers(now){
  ctx.restore()}
 const _dc2=draw;draw=function(now){_dc2(now);try{drawPetFx(now);drawCheers(now)}catch(e){}};
 /* riding: the whole mount + knight squishes together */
-const _dsq=drawSprite;drawSprite=function(){let q=null;try{if(G&&!G.gal&&FX.length&&mountedNow()&&(arguments[0]===sprites.idle||arguments[0]===sprites.run||arguments[0]===sprites.attack))q=sq(shopS().eq.pet,performance.now())}catch(e){}
+const _dsq=drawSprite;drawSprite=function(){let q=null;try{if(G&&!(G.gal&&!window.__ppv)&&FX.length&&mountedNow()&&(arguments[0]===sprites.idle||arguments[0]===sprites.run||arguments[0]===sprites.attack))q=sq(shopS().eq.pet,performance.now())}catch(e){}
  if(!q)return _dsq.apply(this,arguments);const px=G.hx,py=G.hy+14;ctx.save();ctx.translate(px,py+q.dy);ctx.scale(q.sx,q.sy);ctx.translate(-px,-py);try{return _dsq.apply(this,arguments)}finally{ctx.restore()}};
 
 /* ---- naming + shop display ---- */
@@ -8942,7 +9053,7 @@ addEventListener('pointerdown',function(){window.FROGT=performance.now()/1000},t
    4. ACHIEVEMENTS: one for every animal, plus mounting, collecting, ability and streak achievements. */
 (function(){
 const q=s=>document.querySelector(s);
-const ALL=Object.keys(PETS),MOUNTS=ALL.filter(k=>k!='crow'&&k!='cat'),isMount=k=>MOUNTS.includes(k);
+const ALL=Object.keys(PETS),MOUNTS=ALL.filter(k=>k!='crow'&&k!='cat'&&k!='reindeer'&&k!='squirrel'),isMount=k=>MOUNTS.includes(k);
 const petName=k=>PETS[k].n.replace(/\s*\(Mount\)/,'').replace(/^\S+\s+/,'');
 const ST=()=>{const s=S.st;if(!s.pr)s.pr={};if(!s.ab)s.ab={};if(typeof s.rd!='number')s.rd=0;return s};
 
@@ -8961,7 +9072,9 @@ const AB={
  cerb:{n:'Triple Darkness',ic:'🐕',c:'180,80,255',d:'Shoots dark beams at each wrong demon, one at a time.'},
  phoenix:{n:'Cleansing Fire',ic:'🔥',c:'255,170,50',d:'Sweeps a wall of fire across the room and burns the wrong demons.'},
  trex:{n:'Devour',ic:'🦖',c:'160,220,70',d:'Walks up to each wrong demon and eats it, one at a time.'},
- dodo:{n:'Egg Bomb Barrage',ic:'🦤',c:'255,225,90',d:'Throws exploding eggs at each wrong demon, one at a time.'}
+ dodo:{n:'Egg Bomb Barrage',ic:'🦤',c:'255,225,90',d:'Throws exploding eggs at each wrong demon, one at a time.'},
+ reindeer:{n:'Wonder Dose',ic:'💊',c:'255,150,220',d:'Hurls giant pills at each wrong demon, one at a time.'},
+ squirrel:{n:'Absolute Zero',ic:'❄️',c:'170,225,255',d:'Freezes each wrong demon and shatters it, one at a time.'}
 };
 // show the ability in the Armory's pet list
 ALL.forEach(k=>{const a=AB[k];if(a&&PETS[k].d.indexOf('✨')<0)PETS[k].d+=' ✨ '+a.n+' (1x/run): '+a.d});
@@ -9029,6 +9142,8 @@ const AFX=(()=>{
 ,
   dodo:({K,P,s,c})=>{const ts=[];burst(K.x,K.y,s,'🥚',8,90,1,0,60,26);P.forEach((p,i)=>{const d=.1+i*.14,t=d+.5;fly({x:p.x+(i%2?40:-40)*s,y:-50,s},p,'🥚',c,.5,d,54*s,0);shards(p.x,p.y,s,['255,225,90','255,255,200','255,190,60'],16,t);burst(p.x,p.y,s,'💥',3,50,.7,t,0,46);burst(p.x,p.y,s,'🍳',5,120,1,t,80,24);ring(p.x,p.y,c,130*s,.7,7*s,t);ts.push(t)});return ts}
  };
+ FX.squirrel=FX.tiger;   // the squirrel reuses the freeze + shatter show
+  FX.reindeer=({K,P,s,c})=>{const ts=[];flash('255,150,220',.35,.8);ring(K.x,K.y,c,170*s,.8,6*s);P.forEach((p,i)=>{const d=.1+i*.3;fly(K,p,'💊',c,.35,d,44*s,60);text(p.x,p.y-60*s,'DOSE!','255,170,230',.7,22*s,d+.35);burst(p.x,p.y,s,'💥',5,110,1,d+.36,30,30);burst(p.x,p.y,s,'✨',6,130,1,d+.36,-40,20);ring(p.x,p.y,c,110*s,.7,6*s,d+.36);ts.push(d+.38)});return ts};
  function glowFan(K,s){add(.9,(u,t)=>{g.globalCompositeOperation='lighter';for(let i=0;i<9;i++)glow(K.x+(i-4)*16*s,K.y-38*s,22*s,'255,225,40',.8*Math.sin(Math.PI*u))})}
 
  // plays the ability. returns {W: wrong demons in the order they die, times: seconds until each dies}
@@ -9036,7 +9151,32 @@ const AFX=(()=>{
   banner(A.ic+' '+A.n+'!',A.c);let ts=FX[k]({K,P,s,c:A.c,Rt});if(!Array.isArray(ts))ts=W.map(()=>ts);
   const end=Math.max.apply(null,ts)+.2;if(Rt){ring(Rt.x,Rt.y,'255,230,120',95*s,.9,5*s,end);burst(Rt.x,Rt.y,s,'✨',10,100,1,end,-30,20);text(Rt.x,Rt.y-60*s,'THE RIGHT ONE!','255,230,120',1.3,18*s,end)}
   return{W,times:ts}}
- return{play}})();
+  // PREVIEW: replays an animal's special move on a mini stage (no run needed)
+  function demo(k,A){if(!FX[k]||!A)return;const old=document.getElementById('smpv-ov');if(old)old.remove();
+   const ov=document.createElement('div');ov.id='smpv-ov';ov.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box';
+   const em=(PETS[k]&&PETS[k].e)||A.ic,col='rgb('+A.c+')';
+   ov.innerHTML='<div style="width:min(640px,100%);border-radius:14px;border:1px solid '+col+';background:linear-gradient(165deg,#1c1913,#0e0c08);box-shadow:0 0 30px rgba('+A.c+',.35);overflow:hidden;font-family:system-ui,sans-serif">'
+    +'<div style="padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font:900 18px Cinzel,Georgia,serif;color:'+col+';overflow-wrap:anywhere;min-width:0">'+A.ic+' '+A.n+'</b><span style="font-size:11px;letter-spacing:.14em;color:#a1a1aa">PREVIEW</span></div>'
+    +'<div id="smpv-st" style="position:relative;height:min(300px,55vh);background:radial-gradient(ellipse at 50% 90%,#2a2418,#0b0906);border-top:1px solid #2a2418;border-bottom:1px solid #2a2418;overflow:hidden">'
+    +'<div id="smpv-k" style="position:absolute;left:14%;top:62%;transform:translate(-50%,-50%);font-size:clamp(40px,10vw,64px)">'+em+'</div>'
+    +['A','B','C'].map((L,i)=>'<div class="smpv-d" data-i="'+i+'" style="position:absolute;left:'+(52+i*16)+'%;top:'+(38+(i%2)*26)+'%;transform:translate(-50%,-50%);text-align:center;transition:transform .35s,opacity .35s"><div style="font-size:clamp(30px,7vw,44px)">'+(i==1?'😇':'👹')+'</div><div style="font:700 12px monospace;color:#e4e4e7;background:#27272a;border:1px solid #3f3f46;border-radius:5px;padding:1px 6px;margin-top:2px">'+L+'</div></div>').join('')
+    +'</div><div style="padding:9px 12px;font-size:13px;color:#d4d4d8;overflow-wrap:anywhere">'+A.d+'</div>'
+    +'<div style="display:flex;gap:8px;justify-content:flex-end;padding:0 12px 12px;flex-wrap:wrap"><button type="button" id="smpv-r" style="padding:7px 14px;border-radius:7px;font:700 13px monospace;background:#1f2a24;color:#a7f3d0;border:1px solid #2f6f55;cursor:pointer">↻ Replay</button><button type="button" id="smpv-x" style="padding:7px 14px;border-radius:7px;font:700 13px monospace;background:#27272a;color:#e4e4e7;border:1px solid #3f3f46;cursor:pointer">Close</button></div></div>';
+   document.body.appendChild(ov);let tm=[];
+   const close=()=>{tm.forEach(clearTimeout);list=[];ov.remove()};
+   ov.addEventListener('click',e=>{if(e.target===ov)close()});ov.querySelector('#smpv-x').onclick=close;
+   const go=()=>{tm.forEach(clearTimeout);tm=[];list=[];
+    const D=[...ov.querySelectorAll('.smpv-d')];D.forEach(d=>{d.style.opacity=1;d.style.transform='translate(-50%,-50%)'});
+    const st=ov.querySelector('#smpv-st').getBoundingClientRect(),kr=ov.querySelector('#smpv-k').getBoundingClientRect(),s=Math.max(.45,st.width/800),
+     ctr=el=>{const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2,s}},K={x:kr.left+kr.width/2,y:kr.top+kr.height/2,s},
+     Wd=[D[0],D[2]],P=Wd.map(ctr),Rt=ctr(D[1]);
+    text(st.left+st.width/2,st.top+28*s,A.ic+' '+A.n+'!',A.c,2.1,24*s);
+    let ts;try{ts=FX[k]({K,P,s,c:A.c,Rt})}catch(e){ts=.8}if(!Array.isArray(ts))ts=P.map(()=>ts||.8);
+    Wd.forEach((d,i)=>tm.push(setTimeout(()=>{d.style.opacity=0;d.style.transform='translate(-50%,-50%) scale(.2) rotate(40deg)'},(ts[i]||.8)*1000)));
+    const end=Math.max.apply(null,ts.map(x=>x||.8))+.2;ring(Rt.x,Rt.y,'255,230,120',95*s,.9,5*s,end);burst(Rt.x,Rt.y,s,'✨',10,100,1,end,-30,20);text(Rt.x,Rt.y-60*s,'THE RIGHT ONE!','255,230,120',1.3,18*s,end)};
+   ov.querySelector('#smpv-r').onclick=go;requestAnimationFrame(go)}
+  return{play,demo}})();
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-smpv]');if(!b)return;e.preventDefault();e.stopPropagation();const k=b.getAttribute('data-smpv');try{if(!AB[k])return;save();const h=shopS(),sp=b.getAttribute('data-smps');if(!window.__ppv)window.__ppv={pet:h.eq.pet,dm:h.dm,psk:k,ps:(h.eq.pskin||{})[k]};window.__ppv.k=k;h.eq.pet=k;h.dm=false;if(sp){h.eq.pskin=h.eq.pskin||{};h.eq.pskin[k]=sp=='none'?null:sp}galPlay('p',k)}catch(err){console.error(err);try{window.__ppvRestore()}catch(e){}}},true);
 
 /* ---------------- SPECIAL MOVES v2: the REAL animal models do the attacking ----------------
    Breath comes out of the real mouths (dragon, frog, tiger, bison, raccoon, Cerberus' 3 heads), the fox fires from its 9 real tails,
@@ -9051,7 +9191,7 @@ const SPX=(()=>{
   L=L.filter(l=>{const t=n-l.t0;if(t<0)return true;if(t>l.dur)return false;ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.shadowBlur=0;ctx.lineCap='round';ctx.lineJoin='round';try{l.fn(t/l.dur,t)}catch(e){err.push(e)}ctx.restore();return true});ctx.restore()}
 
  /* where the real pet / mount is right now (same placement the game uses to draw it) */
- const frame=k=>{const M=MOUNT[k],isH=k=='horse',K=isH?HORSE_K:M?M.K:k=='cat'?1.2:1;
+ const frame=k=>{const M=MOUNT[k],isH=k=='horse',K=isH?HORSE_K:M?M.K:k=='cat'?1.2:k=='squirrel'?1.9:k=='reindeer'?1.05:1;
   if(mountedNow())return{x:G.hx,y:isH?G.hy+14*(1-K):G.hy+14-((M&&M.fly)||0),d:G.face>0||G.face==null?1:-1,s:K};
   return{x:PT.x,y:PT.y+(isH?14*(1-K):0),d:PT.d||1,s:K}};
  const dpt=t=>({x:t.x,y:t.y>140?t.y-8:t.y-30});   // the middle of a demon
@@ -9152,6 +9292,17 @@ const SPX=(()=>{
    C.D.forEach((p,i)=>{const d=.2+i*1,tf=d+.28,hold=.62;jet(m,p,{dur:.55,delay:d,cols:['190,235,255','130,200,255','255,255,255'],core:'255,255,255',w:18,n:90,spread:50,sz:6,wob:6});
     parts(p.x,p.y,d+.1,{n:14,cols:['230,250,255','160,215,255'],spd:70,life:.9,sz:4,grav:20});ice(p,tf,hold);
     parts(p.x,p.y,tf+hold,{n:26,cols:['200,240,255','255,255,255','140,200,255'],spd:230,life:1,sz:8,grav:420,up:70,kind:'shard'});ring(p.x,p.y,'230,250,255',130,.6,6,tf+hold);ts.push(tf+hold)});return ts},
+  /* GIANT WHITE SQUIRREL: the same freezing breath as the tiger, but out of the squirrel's own mouth */
+  squirrel:C=>{const P0=C.P;return SC.tiger(Object.assign({},C,{P:(x,y)=>(x==35&&y==-25)?P0(6,-25):P0(x,y)}))},
+  /* DOCTOR REINDEER: giant spinning pills thrown from its hoof, arcing onto each wrong demon */
+  reindeer:C=>{const hoof=()=>C.P(12,-16),ts=[];flash('255,150,220',.3,.8);
+   add(.4+C.D.length*.55,u=>{const h=hoof();lite();glow(h.x,h.y,26,'255,150,220',.8*Math.sin(Math.PI*u))});   // the hoof glows while it throws
+   const pill=(x,y,r)=>{ctx.save();ctx.translate(x,y);ctx.rotate(r);ctx.lineWidth=2;ctx.strokeStyle='#4a2a14';ctx.fillStyle='#f06fa4';ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(-11,-9);ctx.arc(-11,0,9,-Math.PI/2,Math.PI/2,true);ctx.lineTo(0,9);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(11,-9);ctx.arc(11,0,9,-Math.PI/2,Math.PI/2);ctx.lineTo(0,9);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='rgba(255,255,255,.7)';ctx.fillRect(-14,-6,9,3);ctx.restore()};
+   C.D.forEach((p,i)=>{const d=.25+i*.55,fl=.5;let a0=null;lunge('reindeer',{x:C.P(40,0).x,y:C.P(0,-10).y},d-.15,.25);
+    add(fl,(u,t)=>{if(!a0)a0=hoof();const q=ez(u),x=a0.x+(p.x-a0.x)*q,y=a0.y+(p.y-a0.y)*q-Math.sin(q*Math.PI)*120;lite();glow(x,y,30,'255,150,220',.7);ctx.globalCompositeOperation='source-over';pill(x,y,u*14)},d);
+    const hit=d+fl;boom(p.x,p.y,hit,'255,150,220',1.2);ring(p.x,p.y,'255,190,235',120,.6,6,hit);text(p.x,p.y-62,'DOSE!','255,170,230',.8,26,hit);
+    parts(p.x,p.y,hit,{n:26,cols:['240,111,164','255,255,255','255,190,235'],spd:230,life:1,sz:7,grav:420,up:70,kind:'shard'});cloud(p,hit+.05,.8,'255,200,235',50);ts.push(hit+.04)});return ts},
   cerb:C=>{const hd=[[47,-60],[63,-45],[64.5,-28]],ts=[];dim('20,0,40',.55,2.2);
    add(.45,u=>{lite();hd.forEach(h=>{const q=C.P(h[0],h[1]);glow(q.x,q.y,34*u,'170,80,255',.85*u)})});   // three mouths charge
    C.D.forEach((p,i)=>{const j=i%3,d=.35+i*.75;beam(()=>C.P(hd[j][0],hd[j][1]),p,{delay:d,dur:.75,w:20,col:'170,80,255',dark:1});vortex(p,d+.1,.7);
@@ -9194,6 +9345,13 @@ const SPX=(()=>{
  return{render,play,err,add,SC}
 })();
 const _spxDraw=draw;draw=function(now){_spxDraw(now);try{SPX.render()}catch(e){}};
+/* pet-move PREVIEW (shop ▶ button): the exact in-game show, in a real room, with the real pet / mount and its skin */
+window.PETAB_N=k=>AB[k]?AB[k].ic+' '+AB[k].n:k;
+window.PETPV=function(k){const a=AB[k];if(!a||!G)return;const tg=G.tg||[],wrong=tg.filter(t=>!t.ok),right=tg.find(t=>t.ok);if(!wrong.length)return;
+ const g0=G;G.abBusy=1;let res;try{res=SPX.play(k,a,wrong,right)}catch(e){console.error(e);try{res=AFX.play(k,a,wrong,right)}catch(e2){return}}
+ res.W.forEach((t,i)=>setTimeout(()=>{if(G===g0)G.tg=G.tg.filter(o=>o!==t)},res.times[i]*1000));setTimeout(()=>{g0.abBusy=0},Math.max.apply(null,res.times)*1000+80)};
+window.__ppvRestore=function(){const o=window.__ppv;if(!o)return;window.__ppv=0;const h=shopS();h.eq.pet=o.pet;if(o.dm===undefined)delete h.dm;else h.dm=o.dm;if(o.psk){h.eq.pskin=h.eq.pskin||{};h.eq.pskin[o.psk]=o.ps===undefined?null:o.ps}try{save()}catch(e){}};
+addEventListener('pagehide',()=>{try{window.__ppvRestore()}catch(e){}});
 
 /* ---------------- using an ability ---------------- */
 const plainQ=()=>{const tg=G.tg||[];return tg.length&&tg.every(t=>t.k!='m'&&t.k!='d'&&t.k!='f'&&t.ok!==undefined)};
@@ -9259,8 +9417,8 @@ setInterval(sync,400);
 addEventListener('keydown',e=>{if(e.code!='KeyQ'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName))return;try{useAbility()}catch(_){}});
 
 /* ---------------- ACHIEVEMENTS ---------------- */
-const PAL={crow:['#d8c8ff','#7c5cd6','#241a4a'],cat:['#efe6d6','#b09a7c','#3a2f22'],dragon:['#c3fff2','#2aa6c9','#0b3a5c'],cerb:['#ffd2b8','#e0501a','#5a1204'],fox:['#fff0c0','#f2a21e','#7a3d05'],tiger:['#f8fbff','#9fb8d4','#34465c'],turtle:['#d8ffc8','#4fb86a','#14502c'],horse:['#ffd0a0','#e8480f','#3a0a02'],phoenix:['#fff4b0','#ff8a1f','#8a1a05'],frog:['#c8f0ff','#2f7fd8','#10305e'],raccoon:['#f6e6c0','#c9a35a','#5a4012'],dodo:['#fff6c0','#e8c030','#6a4c06'],trex:['#d6f2a8','#7aa82a','#2e4a0c'],bison:['#ffffff','#d9d2c4','#6b5a46']};
-const TITLE={crow:'Nevermore',cat:'Purrfect Partner',dragon:'Dragonrider',cerb:'Hellhound Handler',fox:"Kitsune's Companion",tiger:'Tiger Tamer',turtle:'Shell Rider',horse:'Hellfire Rider',phoenix:'Ashes to Skies',frog:'Silent Leap',raccoon:'Dune Rider',dodo:'Not Extinct Yet',trex:'Apex Rider',bison:'Sky Nomad'};
+const PAL={reindeer:['#f3d9b5','#a9743f','#3b2412'],squirrel:['#ffffff','#9ec7ff','#1d3a6b'],crow:['#d8c8ff','#7c5cd6','#241a4a'],cat:['#efe6d6','#b09a7c','#3a2f22'],dragon:['#c3fff2','#2aa6c9','#0b3a5c'],cerb:['#ffd2b8','#e0501a','#5a1204'],fox:['#fff0c0','#f2a21e','#7a3d05'],tiger:['#f8fbff','#9fb8d4','#34465c'],turtle:['#d8ffc8','#4fb86a','#14502c'],horse:['#ffd0a0','#e8480f','#3a0a02'],phoenix:['#fff4b0','#ff8a1f','#8a1a05'],frog:['#c8f0ff','#2f7fd8','#10305e'],raccoon:['#f6e6c0','#c9a35a','#5a4012'],dodo:['#fff6c0','#e8c030','#6a4c06'],trex:['#d6f2a8','#7aa82a','#2e4a0c'],bison:['#ffffff','#d9d2c4','#6b5a46']};
+const TITLE={reindeer:'Herd Doctor',squirrel:'Frost Whisperer',crow:'Nevermore',cat:'Purrfect Partner',dragon:'Dragonrider',cerb:'Hellhound Handler',fox:"Kitsune's Companion",tiger:'Tiger Tamer',turtle:'Shell Rider',horse:'Hellfire Rider',phoenix:'Ashes to Skies',frog:'Silent Leap',raccoon:'Dune Rider',dodo:'Not Extinct Yet',trex:'Apex Rider',bison:'Sky Nomad'};
 const NEEDR=10;
 function myBadges(){const s=ST(),h=shopS(),pr=s.pr,B=[];
  ALL.forEach(k=>{const mt=isMount(k),n=pr[k]||0,nm=petName(k);
@@ -9388,21 +9546,21 @@ function pvPet(cv,g,k,t){bg(g,null,'#1a2218');const ft=petFit(k),fn=cv._pf||(cv.
  if(k=='horse')fn.hd(t,mv,0,'bh');else fn.pc(k,t,.045,mv);g.restore()}
 
 /* ===== PET CARDS: champion-card layout (art, type, passive perk, framed special ability) ===== */
-const PACC={crow:'#a5a5ff',cat:'#f0b866',dragon:'#4fc3ff',cerb:'#ff6a4a',fox:'#ffa24d',tiger:'#9fe0ff',turtle:'#5fe3a1',horse:'#ff8a3d',phoenix:'#ffb13b',frog:'#5b8cff',raccoon:'#e6c36e',dodo:'#ffc65a',trex:'#f07a3a',bison:'#cfe8ff'};
+const PACC={reindeer:'#f472b6',squirrel:'#9fe0ff',crow:'#a5a5ff',cat:'#f0b866',dragon:'#4fc3ff',cerb:'#ff6a4a',fox:'#ffa24d',tiger:'#9fe0ff',turtle:'#5fe3a1',horse:'#ff8a3d',phoenix:'#ffb13b',frog:'#5b8cff',raccoon:'#e6c36e',dodo:'#ffc65a',trex:'#f07a3a',bison:'#cfe8ff'};
 function petIntro(){return '<div style="margin:10px 0;padding:12px 14px;border-radius:10px;border:1px dashed #8b6bd0;background:rgba(109,79,176,.14);font:15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#ece0fb"><div style="font-size:17px;font-weight:700;color:#f5d0fe;margin-bottom:6px">✨ How special abilities work</div><div>Every animal has one big move.</div><div>Press <b style="color:#fff">Q</b> (or tap the ✨ button) during a run to <b style="color:#fff">destroy every wrong answer</b> and spare the right one.</div><div>You only get <b style="color:#fff">one ability per run</b>, no matter how many pets you swap between.</div></div>'}
 function petCard(k,i,own,eq,pb){
  const acc=PACC[k]||'#facc15',mount=/\(Mount\)/.test(i.n),name=i.n.slice((i.e||'').length).replace(/\s*\(Mount\)\s*$/,'').trim(),parts=String(i.d||'').split(' ✨ ');
  const raw=parts[0].replace(/^Mount\.\s*/,'').replace(/\.$/,''),am=parts[1]&&/^(.+?) \((\d+)x\/run\): (.+)$/.exec(parts[1]);
- let pk,m;if(m=/^\+(\d+) gold every room you clear$/.exec(raw))pk=['+'+m[1]+' gold','every room you clear'];else if(m=/^\+(\d+) gold from every chest, barrel and crate$/.exec(raw))pk=['+'+m[1]+' gold','from every chest, barrel &amp; crate'];else pk=[raw,''];
+ let pk,m;const fl=raw.replace(/\s*\+\d+ gold\b.*$/,'').trim();if(m=/\+(\d+) gold every room you clear/.exec(raw))pk=['+'+m[1]+' gold','every room you clear'];else if(m=/\+(\d+) gold from every chest, barrel and crate/.exec(raw))pk=['+'+m[1]+' gold','from every chest, barrel &amp; crate'];else pk=['',raw];
  const bt=(a,t,st)=>{const c={buy:['linear-gradient(#22c55e,#166534)','#ecfdf5','#4ade80'],no:['#27272a','#71717a','#3f3f46'],eq:['linear-gradient(#f59e0b,#92400e)','#fffbeb','#fcd34d'],on:['linear-gradient(#a16207,#713f12)','#fef3c7','#facc15'],sm:['#1f2a24','#a7f3d0','#2f6f55']}[st];return `<button data-a="${a}" style="padding:7px 14px;border-radius:7px;font:700 13px monospace;background:${c[0]};color:${c[1]};border:1px solid ${c[2]};white-space:nowrap">${t}</button>`};
  const small=(a,t)=>bt(a,t,'sm');
  const act=own?(pb?window.PBOND.btns(k,(a,t)=>small(a,t)):'')+bt('e:pet:'+k,eq?'Equipped ✓':'Equip',eq?'on':'eq'):bt('b:pet:'+k,i.p?'Buy 🪙'+i.p.toLocaleString():'Get for free',S.gold>=i.p?'buy':'no');
  const chip=mount?['🐴 MOUNT','#fde68a','#78350f','Ride it into rooms (key V)']:['🐾 COMPANION','#99f6e4','#134e4a','Follows you around'];
- const ab=am?`<div style="margin-top:9px;padding:9px 11px;border-radius:9px;background:linear-gradient(160deg,rgba(0,0,0,.5),${acc}14);border:1px solid ${acc}77;box-shadow:inset 0 0 16px ${acc}1f"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:10px;letter-spacing:.16em;color:#a1a1aa">SPECIAL ABILITY</span><span title="One use per run" style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#a7f3d0"><span class="pvskull"><i>🔥</i><b>💀</b></span>${am[2]}× per run</span></div><div style="margin-top:3px;font:900 16px Cinzel,Georgia,serif;color:${acc};text-shadow:0 0 10px ${acc}66">⚡ ${am[1]}</div><div style="margin-top:2px;font-size:13px;line-height:1.4;color:#d4d4d8">${am[3]}</div></div>`:'';
+ const ab=am?`<div style="margin-top:9px;padding:9px 11px;border-radius:9px;background:linear-gradient(160deg,rgba(0,0,0,.5),${acc}14);border:1px solid ${acc}77;box-shadow:inset 0 0 16px ${acc}1f"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-size:10px;letter-spacing:.16em;color:#a1a1aa">SPECIAL ABILITY</span><span title="One use per run" style="display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#a7f3d0"><span class="pvskull"><i>🔥</i><b>💀</b></span>${am[2]}× per run</span></div><div style="margin-top:3px;font:900 16px Cinzel,Georgia,serif;color:${acc};text-shadow:0 0 10px ${acc}66">⚡ ${am[1]}</div><div style="margin-top:2px;font-size:13px;line-height:1.4;color:#d4d4d8;overflow-wrap:anywhere">${am[3]}</div><button type="button" data-smpv="${k}" style="margin-top:8px;padding:5px 12px;border-radius:7px;font:700 12px monospace;background:${acc}22;color:${acc};border:1px solid ${acc}88;cursor:pointer">▶ Preview move</button></div>`:'';
  return `<div style="margin:10px 0;border:1px solid ${acc}55;border-radius:12px;background:linear-gradient(165deg,#1c1913,#0e0c08);overflow:hidden;box-shadow:0 0 0 1px #000,0 4px 14px rgba(0,0,0,.4)"><div style="height:3px;background:linear-gradient(90deg,transparent,${acc},transparent)"></div>
  <div style="display:flex;gap:12px;padding:11px 12px;flex-wrap:wrap"><canvas class="pv" data-pv="pet:${k}" title="Preview"></canvas>
- <div style="flex:1 1 200px;min-width:0"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font:900 18px Cinzel,Georgia,serif;color:#fafafa">${name}</span>${pb?window.PBOND.tag(k):''}<span title="${chip[3]}" style="font:700 10px monospace;letter-spacing:.08em;padding:2px 7px;border-radius:99px;background:${chip[2]};color:${chip[1]};border:1px solid ${chip[1]}55">${chip[0]}</span></div>
- <div style="margin-top:7px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:4px 10px;width:fit-content;max-width:100%;border-radius:7px;background:rgba(250,204,21,.09);border:1px solid #a1620766"><span style="font-size:10px;letter-spacing:.14em;color:#a1a1aa">PASSIVE</span><span style="font-weight:800;color:#facc15;white-space:nowrap">🪙 ${pk[0]}</span>${pk[1]?`<span style="font-size:12px;color:#d4d4d8">${pk[1]}</span>`:''}</div>${ab}</div></div>
+ <div style="flex:1 1 200px;min-width:0"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font:900 18px Cinzel,Georgia,serif;color:#fafafa;min-width:0;overflow-wrap:anywhere">${name}</span>${pb?window.PBOND.tag(k):''}<span title="${chip[3]}" style="font:700 10px monospace;letter-spacing:.08em;padding:2px 7px;border-radius:99px;background:${chip[2]};color:${chip[1]};border:1px solid ${chip[1]}55">${chip[0]}</span></div>${fl&&pk[0]?`<div style="margin-top:4px;font-size:12px;font-style:italic;color:#a8a29e;overflow-wrap:anywhere">${fl}</div>`:''}
+ <div style="margin-top:7px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:4px 10px;width:fit-content;max-width:100%;box-sizing:border-box;border-radius:7px;background:rgba(250,204,21,.09);border:1px solid #a1620766"><span style="font-size:10px;letter-spacing:.14em;color:#a1a1aa">PASSIVE</span>${pk[0]?`<span style="font-weight:800;color:#facc15;white-space:nowrap">🪙 ${pk[0]}</span>`:''}${pk[1]?`<span style="font-size:12px;color:#d4d4d8;min-width:0;overflow-wrap:anywhere">${pk[1]}</span>`:''}</div>${ab}</div></div>
  ${pb?`<div style="padding:0 12px 9px;font-size:12px;line-height:1.45">${window.PBOND.bar(k)}</div>`:''}
  <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;padding:9px 12px;border-top:1px solid #2a2418;background:rgba(0,0,0,.25)">${act}</div></div>`}
 /* ---- run items ---- */
@@ -9529,8 +9687,8 @@ if(!seen)setTimeout(()=>{if(!(window.G&&window.G.state))open(0)},2600);
 })();
 </script>
 
-<script src="account-v14.js?v=22"></script>
-<script src="wager-v4.js?v=11"></script>
+<script src="account-v14.js?v=23"></script>
+<script src="wager-v4.js?v=12"></script>
 
 <script>
 /* ===== PET SKINS: real recolours. Same model, but every colour the pet is drawn with is remapped (hue / saturation / lightness),
@@ -9597,7 +9755,8 @@ window.PSKF=function(k){try{const h=shopS(),id=h.eq.pskin&&h.eq.pskin[k],l=PSKIN
  petCard=function(k,i,own,eq,pb){const o=_pc.apply(this,arguments),l=PSKINS[k]&&PSKINS[k].filter(s=>!(window.GCFG&&window.GCFG.hidden&&window.GCFG.hidden['ps:'+k+':'+s.id])||shopS().own['ps'+k+s.id]);if(!l||!l.length||o.indexOf(MK)<0)return o;
   const h=shopS(),cur=h.eq.pskin&&h.eq.pskin[k];
   const bt=(a,t,on,ok)=>`<button data-ps="${a}" style="padding:6px 11px;border-radius:7px;font:700 12px monospace;white-space:nowrap;color:${on?'#ecfdf5':ok?'#fef3c7':'#71717a'};background:${on?'linear-gradient(#22c55e,#166534)':ok?'#2a2418':'#27272a'};border:1px solid ${on?'#4ade80':ok?'#a16207':'#3f3f46'}">${t}</button>`;
-  const row=`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:9px 12px;border-top:1px solid #2a2418;background:rgba(0,0,0,.18)"><span style="font-size:10px;letter-spacing:.14em;color:#a1a1aa">🎨 SKINS</span>${bt('e:'+k+':none','Original',!cur,1)}${l.map(s=>{const ow=!s.p||h.own['ps'+k+s.id];return bt((ow?'e:':'b:')+k+':'+s.id,s.n+(ow?(cur==s.id?' ✓':''):' 🪙'+s.p.toLocaleString()),cur==s.id,ow||S.gold>=s.p)}).join('')}</div>`;
+  const pv=id=>`<button type="button" data-smpv="${k}" data-smps="${id}" title="Preview this skin in a real room" style="padding:6px 8px;border-radius:7px;font:700 12px monospace;color:#a7f3d0;background:#1f2a24;border:1px solid #2f6f55;cursor:pointer">👁</button>`,grp=(a,b)=>`<span style="display:inline-flex;gap:3px;max-width:100%">${a}${b}</span>`;
+  const row=`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:9px 12px;border-top:1px solid #2a2418;background:rgba(0,0,0,.18)"><span style="font-size:10px;letter-spacing:.14em;color:#a1a1aa">🎨 SKINS</span>${grp(bt('e:'+k+':none','Original',!cur,1),pv('none'))}${l.map(s=>{const ow=!s.p||h.own['ps'+k+s.id];return grp(bt((ow?'e:':'b:')+k+':'+s.id,s.n+(ow?(cur==s.id?' ✓':''):' 🪙'+s.p.toLocaleString()),cur==s.id,ow||S.gold>=s.p),pv(s.id))}).join('')}</div>`;
   const j=o.indexOf(MK);return o.slice(0,j)+row+o.slice(j)};
  const m=document.querySelector('#armory-shop');if(!m)return;
  m.addEventListener('click',e=>{const a=e.target.dataset&&e.target.dataset.ps;if(!a)return;const p=a.split(':'),h=shopS(),l=PSKINS[p[1]],s=l&&l.find(x=>x.id==p[2]);h.eq.pskin=h.eq.pskin||{};if(p[2]=='none'&&l){h.eq.pskin[p[1]]=null;save();shopGold();shopRender();return}if(!s)return;
