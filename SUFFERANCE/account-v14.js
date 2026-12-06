@@ -393,7 +393,7 @@ function buildExtra(){
   $('#adm-panel').onclick=openAdmin;
   $('#adm-body').addEventListener('click',admClick);
   $('#adm-body').addEventListener('click',cfgClick);
-  $('#adm-body').addEventListener('change',e=>{if(e.target.id==='it-cat')fillItemKeys()});
+  $('#adm-body').addEventListener('change',e=>{if(e.target.id==='it-cat')fillItemKeys();else if(e.target.id==='it-key'){const c=$('#it-cat').value,k=$('#it-key').value;$('#it-amt').style.display=(c==='item'||c==='treat'||(c==='tool'&&(k==='jumpstreak'||k==='setstreak')))?'block':'none'}});
 
   $('#adm-pets').onclick=()=>admin(()=>applyTool('bonds',1),'All pet bonds maxed');
   $('#adm-spam').onclick=()=>{if(!isAdmin)return;S.unlimAb=S.unlimAb?0:1;save();syncSpam()};
@@ -717,7 +717,7 @@ function deathName(k){
   }catch(e){return String(k)}
 }
 function optList(c){
-  if(c==='tool')return [['shopall','🛍️ Unlock all shop items'],['bonds','💞 Max pet bonds'],['unlimited','♾️ Unlimited abilities'],['streak','🔥 Restore broken daily streak'],['streakfill','♻️ Refill monthly streak restores (3)'],['reset','🗑️ Reset save']];
+  if(c==='tool')return [['shopall','🛍️ Unlock all shop items'],['bonds','💞 Max pet bonds'],['unlimited','♾️ Unlimited abilities'],['streak','🔥 Restore broken daily streak'],['jumpstreak','🔥 Jump streak: today\'s claim becomes Day N (type N in the amount box)'],['setstreak','🔥 Set streak to N days, today counted as claimed (type N in the amount box)'],['streakfill','♻️ Refill monthly streak restores (3)'],['reset','🗑️ Reset save']];
   if(c==='item')return Object.entries(SHOP_ITEMS).map(([k,v])=>[k,v.n]);
   if(c==='treat'||c==='pet')return Object.entries(PETS).map(([k,v])=>[k,v.n]);
   if(c==='skin')return Object.entries(SKINS).map(([k,v])=>[k,v.n]);
@@ -757,8 +757,8 @@ function applyOne(c,k,n,d){
   else if(c==='badge'){applyBadge(k,d)}
 }
 function applyOp(op){
-  const c=op.c,d=op.d>0?1:-1,n=Math.max(1,Math.min(99,Math.floor(Number(op.n)||1)));
-  if(c==='tool'){applyTool(op.k,d);return}
+  const c=op.c,d=op.d>0?1:-1,n=Math.max(1,Math.min(c==='tool'?999:99,Math.floor(Number(op.n)||1)));
+  if(c==='tool'){applyTool(op.k,d,n);return}
   const keys=op.k==='*'?optList(c).map(x=>x[0]):op.k==='*streak'?Object.keys(WPNS).filter(x=>WPNS[x].st):[op.k];
   for(const k of keys)applyOne(c,k,n,d);
   if(c==='blade'&&d>0&&op.eq&&op.k!=='*'&&op.k!=='*streak'&&WPNS[op.k])shopS().eq.wpn=op.k;   // 'also equip it' so a new weapon can be tested straight away
@@ -812,7 +812,7 @@ function doReset(){
   const go=()=>location.reload();
   try{Promise.race([sb.rpc('clear_game'),new Promise(r=>setTimeout(r,2500))]).then(go,go)}catch(e){go()}
 }
-function applyTool(k,d){
+function applyTool(k,d,n){
   const on=d>0;
   if(k==='shopall'){
     const h=shopS();
@@ -825,6 +825,8 @@ function applyTool(k,d){
     S.pb=S.pb||{};
     for(const x in PETS){const b=S.pb[x]||(S.pb[x]={nm:'',xp:0,fed:0,mood:50,lp:0,food:0});if(on){b.xp=Math.max(b.xp||0,1e9);b.mood=100;b.fed=Math.max(b.fed||0,99);b.food=20}else b.xp=0}
   }else if(k==='unlimited'){S.unlimAb=on?1:0;syncSpam()}
+  else if(k==='jumpstreak'&&on){if(window.DLY&&window.DLY.jump)window.DLY.jump(n)}
+  else if(k==='setstreak'&&on){if(window.DLY&&window.DLY.setStreak)window.DLY.setStreak(n)}
   else if(k==='streak'&&on){if(window.DLY&&window.DLY.adminRestore)window.DLY.adminRestore()}
   else if(k==='streakfill'&&on){if(window.DLY&&window.DLY.refillRestores)window.DLY.refillRestores()}
   else if(k==='reset'&&on){doReset()}
@@ -847,7 +849,7 @@ function fillItemKeys(){
     $('#it-key').innerHTML='<option value="*">\u2605 ALL blades</option><option value="*streak">\u2605 ALL streak weapons ('+st.length+' new)</option>'
       +'<optgroup label="Streak-reward weapons (new)">'+st.map(opt).join('')+'</optgroup><optgroup label="Shop blades">'+shop.map(opt).join('')+'</optgroup>';
   }else $('#it-key').innerHTML=(c==='tool'?'':'<option value="*">\u2605 ALL</option>')+optList(c).map(opt).join('');
-  $('#it-amt').style.display=(c==='item'||c==='treat')?'block':'none';
+  $('#it-amt').style.display=(c==='item'||c==='treat'||(c==='tool'&&/streak$/.test($('#it-key').value)&&$('#it-key').value!=='streak'))?'block':'none';
   const er=$('#it-eqrow');if(er)er.style.display=c==='blade'?'block':'none';
 }
 function renderItems(){
@@ -856,7 +858,7 @@ function renderItems(){
     <input id="it-target" class="acct-in" placeholder="Player name (blank = you)" maxlength="16" autocomplete="off" style="margin-bottom:6px">
     <select id="it-cat" class="acct-in" style="margin-bottom:6px">${CATS.map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join('')}</select>
     <select id="it-key" class="acct-in" style="margin-bottom:6px"></select>
-    <input id="it-amt" class="acct-in" type="number" min="1" max="99" value="1" style="margin-bottom:6px" placeholder="Amount">
+    <input id="it-amt" class="acct-in" type="number" min="1" max="999" value="1" style="margin-bottom:6px" placeholder="Amount / day number">
     <label id="it-eqrow" style="display:none;font-size:12px;color:#d4d4d8;margin-bottom:6px"><input type="checkbox" id="it-eq" checked> Also equip it (so you can test its swing right away)</label>
     <button class="acct-b" data-act="it-give" style="background:#059669;margin-right:6px">Give</button>
     <button class="acct-b" data-act="it-take" style="background:#b91c1c">Take</button>
@@ -865,7 +867,7 @@ function renderItems(){
 }
 async function itemsDo(d){
   const name=$('#it-target').value.trim(),c=$('#it-cat').value,k=$('#it-key').value;
-  const n=Math.max(1,Math.min(99,Math.floor(Number($('#it-amt').value)||1)));
+  const n=Math.max(1,Math.min(c==='tool'?999:99,Math.floor(Number($('#it-amt').value)||1)));
   const op={c,k,n,d};if(c==='blade'&&d>0&&$('#it-eq')&&$('#it-eq').checked&&k!=='*'&&k!=='*streak')op.eq=1;
   if(c==='tool'&&k==='reset'){
     if(d<0)return say('Reset only works with Give');

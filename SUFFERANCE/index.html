@@ -8211,8 +8211,8 @@ const swBusy=()=>SWFX.some(e=>GIANT[e.k]&&e.t<e.dur);
 /* remember where the sword hand is on screen (works mounted and mid sword art) */
 function swHand(x,y,f){try{const p=new DOMPoint(x+f*5,y-26).matrixTransform(ctx.getTransform());SWH={x:p.x,y:p.y}}catch(e){SWH={x:x+f*5,y:y-26}}}
 /* during a sword art the knight keeps holding his giant blade */
-function swArtImg(img){try{if(!G.gal&&GIANT[shopS().eq.wpn])return wSheet()||img}catch(e){}return img}
-function swArtHeld(x,y,F,fr,sc){if(RLEG||!G||G.gal||G.state=='dying')return;const k=shopS().eq.wpn;if(!GIANT[k])return;sc=sc||2.2;fr=fr||0;swHandAt(handPt('attack',fr,x,y,F,sc));if(swBusy())return;heldBlade(k,'attack',fr,x,y,F,sc,performance.now()/1000)}
+function swArtImg(img){try{if(!G.gal&&WPNS[shopS().eq.wpn])return wSheet()||img}catch(e){}return img}   // sword arts (the kill) now swing the EQUIPPED blade, not the default sword
+function swArtHeld(x,y,F,fr,sc){if(RLEG||!G||G.gal||G.state=='dying')return;const k=shopS().eq.wpn;if(!(GIANT[k]||held2(k)))return;sc=sc||2.2;fr=fr||0;swHandAt(handPt('attack',fr,x,y,F,sc));if(swBusy())return;heldBlade(k,'attack',fr,x,y,F,sc,performance.now()/1000)}
 function swSpawn(k,x,y){const hx=SWH?SWH.x:G.hx+(G.face||1)*5,hy=SWH?SWH.y:G.hy-26;if(GIANT[k])for(let i=SWFX.length-1;i>=0;i--)if(GIANT[SWFX[i].k])SWFX.splice(i,1);   // spamming restarts the swing instead of stacking clones
  if(SWFX.length>3)SWFX.shift();
  SWFX.push({k,x,y,hx,hy,f:x>=hx-12?1:-1,t:0,dur:SW_DUR[k]||.85,seed:Math.random()*100,s1:0,s2:0,s3:0})}
@@ -9147,7 +9147,26 @@ T.gungnir=function(e,k){const t=e.t,C=pal(k);swArc(e,84,[C[2],C[0],C[1]]);const 
  ctx.strokeStyle='#ffffff';ctx.lineWidth=3;for(let i=0;i<12;i++){const an=i*.5236+u*2.5,x=Math.cos(an)*RR*.81,y=Math.sin(an)*RR*.81;ctx.save();ctx.translate(x,y);ctx.rotate(an);ctx.beginPath();ctx.moveTo(-5,-8);ctx.lineTo(0,8);ctx.moveTo(0,-8);ctx.lineTo(5,0);ctx.lineTo(-5,4);ctx.stroke();ctx.restore()}ctx.restore();
  if(u<.12){ctx.fillStyle='rgba(215,240,255,'+.4*(1-u/.12)+')';ctx.fillRect(0,0,W,H)}
  impact(e,k,u,a,40)};
-/* Iwatoshi: Benkei's rock-piercing naginata. A huge sweeping spin-cut rings the target, wind blades whirl, then the point drives down and the ground bursts apart */
+/* QUAKE (Gura Gura no Mi style): the air itself cracks like glass around the target, the screen shakes, the cracks shatter into falling shards and the ground splits */
+function quakeFx(e,u,a){const cv=document.querySelector('#c');
+ if(cv){if(u>0&&u<.55){const m=(1-u/.55)*(1-u/.55)*14;cv.style.transform='translate('+((Math.random()-.5)*m).toFixed(1)+'px,'+((Math.random()-.5)*m).toFixed(1)+'px)';clearTimeout(cv.__qt);cv.__qt=setTimeout(()=>{cv.style.transform=''},120)}else if(cv.style.transform&&u>=.55){cv.style.transform=''}}
+ const fy=e.y+28,gr=swE((u-.02)/.16);if(u<0)return;
+ if(u<.12){ctx.fillStyle='rgba(235,248,255,'+.6*(1-u/.12)+')';ctx.fillRect(0,0,W,H)}
+ const N=15,LEN=210,pts=[];for(let i=0;i<N;i++){const an=i*6.283/N+(swR(e.seed,i)-.5)*.3,L=LEN*(.7+swR(e.seed,i+20)*.5);const P=[[e.x,e.y]];for(let j=1;j<=7;j++){const r=L*j/7*gr,jt=(swR(e.seed,i*9+j)-.5)*.22;P.push([e.x+Math.cos(an+jt*j)*r,e.y+Math.sin(an+jt*j)*r*.85])}pts.push(P)}
+ const shat=swE((u-.3)/.2),al=a*(1-shat*.65);
+ ctx.save();ctx.lineJoin='miter';ctx.lineCap='round';ctx.globalCompositeOperation='lighter';
+ [[9,'rgba(120,200,255,.18)'],[4.5,'rgba(190,230,255,.5)'],[2,'rgba(255,255,255,1)']].forEach(([w,col])=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.globalAlpha=al;
+  pts.forEach((P,i)=>{ctx.beginPath();P.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+   if(i%2==0&&P.length>4){const b=P[3],an=Math.atan2(P[4][1]-b[1],P[4][0]-b[0])+(i%4?.9:-.9),bl=34*gr;ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(b[0]+Math.cos(an)*bl,b[1]+Math.sin(an)*bl);ctx.stroke()}});
+  [2,4,6].forEach(ri=>{ctx.beginPath();pts.forEach((P,i)=>{const p=P[ri];if(!p)return;i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])});ctx.closePath();ctx.stroke()})});
+ ctx.restore();
+ ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,120*swE(u/.12)+10,'210,238,255',.7*a);swGlow(e.x,e.y,60,'255,255,255',.8*a*(1-shat));ctx.globalCompositeOperation='source-over';
+ if(shat>0){for(let i=0;i<34;i++){const an=swR(e.seed,i+40)*6.283,r0=20+swR(e.seed,i+60)*170,v=shat,x=e.x+Math.cos(an)*(r0+v*30),y=e.y+Math.sin(an)*r0*.85+v*v*(90+swR(e.seed,i+80)*140),sz=7+swR(e.seed,i+100)*13,rot=an+v*(swR(e.seed,i+120)-.5)*8;
+   ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.globalAlpha=a*(1-swC((u-.55)/.4))*.85;ctx.fillStyle='rgba(215,240,255,.32)';ctx.strokeStyle='#ffffff';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(-sz,sz*.5);ctx.lineTo(0,-sz);ctx.lineTo(sz*.9,sz*.6);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}ctx.globalAlpha=1}
+ ctx.save();ctx.globalAlpha=a;ctx.lineCap='round';ctx.strokeStyle='#14141c';ctx.lineWidth=6;[-1,1].forEach((sg,i)=>{ctx.beginPath();ctx.moveTo(e.x,fy);for(let j=1;j<=8;j++){ctx.lineTo(e.x+sg*j*22*gr+(swR(e.seed,i*9+j+200)-.5)*8,fy+(swR(e.seed,i*9+j+230)-.5)*10+j*.8)}ctx.stroke()});
+ ctx.strokeStyle='rgba(235,248,255,.9)';ctx.lineWidth=1.8;[-1,1].forEach((sg,i)=>{ctx.beginPath();ctx.moveTo(e.x,fy);for(let j=1;j<=8;j++){ctx.lineTo(e.x+sg*j*22*gr+(swR(e.seed,i*9+j+200)-.5)*8,fy+(swR(e.seed,i*9+j+230)-.5)*10+j*.8)}ctx.stroke()});ctx.restore();
+ for(let i=0;i<16;i++){const v=swC((u-.04)/.8-swR(e.seed,i+300)*.2);if(v<=0)continue;const x=e.x+(swR(e.seed,i+320)-.5)*300*v,y=fy-Math.sin(v*Math.PI)*(30+swR(e.seed,i+340)*60);ctx.globalAlpha=a*(1-v)*.7;ctx.fillStyle='#d8dde6';ctx.beginPath();ctx.arc(x,y,5+swR(e.seed,i+360)*7,0,6.3);ctx.fill()}ctx.globalAlpha=1}
+/* Iwatoshi: Benkei's rock-piercing naginata, now with a quake. A huge sweeping spin-cut rings the target, wind blades whirl, then the point drives down and the ground bursts apart */
 T.naginata=function(e,k){const t=e.t,C=pal(k);swArc(e,122,[C[2],C[0],C[1]]);swArc(e,98,[C[2],C[0],C[1]],.08,.5);const u=t-.14;if(u<0)return;const a=1-swC((u-.85)/.34),fy=e.y+28;
  ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,170,rgbOf(k),.5*a);ctx.globalCompositeOperation='source-over';
  for(let j=0;j<3;j++){const v=u-j*.05;if(v<0)continue;const R=(60+j*22)*swE(v/.14),al=a*(1-swC((v-.2)/.45)),ph=v*(j%2?-16:16);ctx.save();ctx.translate(e.x,e.y);ctx.scale(1,.42);ctx.globalAlpha=al;ctx.lineCap='round';
@@ -9156,13 +9175,13 @@ T.naginata=function(e,k){const t=e.t,C=pal(k);swArc(e,122,[C[2],C[0],C[1]]);swAr
  const dv=u-.1;if(dv>0){const g=swE(dv/.08);swSlash(e.x,e.y-70*(1-g),1.5708,180*g,9,C[0],'#ffffff',a);
   ctx.globalAlpha=a;ctx.strokeStyle='#1a1a22';ctx.lineWidth=5;for(let i=0;i<7;i++){const an=-.4+i*.45-(e.f>0?0:0),r=swE(dv/.18)*(50+swR(e.seed,i)*70),sg=i<3.5?-1:1;ctx.beginPath();ctx.moveTo(e.x,fy);ctx.lineTo(e.x+sg*r*.5,fy+(swR(e.seed,i+5)-.5)*10);ctx.lineTo(e.x+sg*r,fy+(swR(e.seed,i+9)-.5)*14);ctx.stroke()}ctx.globalAlpha=1;
   for(let i=0;i<14;i++){const v=swC(dv/.7),x=e.x+(swR(e.seed,i)-.5)*130*v,y=fy-Math.sin(v*Math.PI)*(70+swR(e.seed,i+3)*70)+v*v*30,sz=4+swR(e.seed,i+7)*6;ctx.globalAlpha=a*(1-v*.5);swPoly(i%2?'#6a6a78':'#4a4a56',[[x-sz,y+sz*.6],[x,y-sz],[x+sz*.9,y+sz*.7]])}ctx.globalAlpha=1}
- swRing(e.x,fy,14+swE(u/.4)*130,C[1],6,a);swRing(e.x,fy,8+swE((u-.05)/.4)*92,'#ffffff',3,a);swSparks(e,u/.8,40,[C[0],C[1],'#ffffff'],170,40,4.4)};
+ quakeFx(e,u,a);swSparks(e,u/.8,40,[C[0],C[1],'#ffffff'],170,40,4.4)};
 /* Xiuhcoatl Blaster: the Fire Serpent charges, then fires a huge turquoise and gold beam clean through the target */
 T.xiuh=function(e,k){const t=e.t,C=pal(k);const dx=e.x-e.hx,dy=e.y-(e.hy-4),L0=Math.hypot(dx,dy)||1,ux=dx/L0,uy=dy/L0,ang=Math.atan2(dy,dx),mx=e.hx+ux*44,my=e.hy-4+uy*44;
  const ch=swC(t/.26);
  if(t<.3){ctx.globalCompositeOperation='lighter';swGlow(mx,my,18+ch*50,'47,230,208',.7);swGlow(mx,my,8+ch*20,'255,240,200',.9);
   for(let i=0;i<12;i++){const an=i*.5236+t*10,r=(1-ch)*70+4;ctx.fillStyle=i%2?'#2fe6d0':'#ffb347';ctx.fillRect(mx+Math.cos(an)*r-1.5,my+Math.sin(an)*r-1.5,3,3)}
-  ctx.strokeStyle='rgba(47,230,208,'+(.9*(1-ch))+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(mx,my,70*(1-ch)+8,0,6.3);ctx.stroke();ctx.globalCompositeOperation='source-over'}
+  ctx.globalCompositeOperation='source-over'}
  const u=t-.26;if(u<0)return;const env=swE(u/.04)*(1-swE((u-.5)/.3)),a=1-swC((u-.7)/.3),fy=e.y+28,BL=1500;
  if(u<.07){ctx.fillStyle='rgba(200,255,248,'+.5*(1-u/.07)+')';ctx.fillRect(0,0,W,H)}
  if(env>0){ctx.save();ctx.translate(mx,my);ctx.rotate(ang);ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
@@ -9171,11 +9190,10 @@ T.xiuh=function(e,k){const t=e.t,C=pal(k);const dx=e.x-e.hx,dy=e.y-(e.hy-4),L0=M
   for(let i=0;i<22;i++){const x=((u*900+i*70)%BL),y=(swR(e.seed,i)-.5)*40*env;ctx.fillStyle=i%2?'#ffffff':'#ffb347';ctx.fillRect(x,y-2,16,4)}ctx.restore()}
  swGlow(mx,my,60*env+12,'47,230,208',.8*a);
  const iu=u-.04;if(iu>0){ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,170*swE(iu/.1)+20,'255,160,50',.65*a);swGlow(e.x,e.y,70,'255,255,230',.8*a);ctx.globalCompositeOperation='source-over';
-  swRing(e.x,fy,16+swE(iu/.35)*140,'#2fe6d0',7,a);swRing(e.x,fy,10+swE((iu-.05)/.35)*95,'#ffb347',5,a);
   ctx.globalAlpha=a;ctx.strokeStyle='#ffffff';ctx.lineWidth=2.5;for(let i=0;i<14;i++){const an=i*.449+.3,r0=14+iu*40,r1=40+iu*180;ctx.beginPath();ctx.moveTo(e.x+Math.cos(an)*r0,e.y+Math.sin(an)*r0);ctx.lineTo(e.x+Math.cos(an)*r1,e.y+Math.sin(an)*r1);ctx.stroke()}ctx.globalAlpha=1;
   swSparks(e,iu/.8,50,['#2fe6d0','#ffb347','#ffffff'],210,30,5)}};
 T.flail1=T.flail2=T.flail;
-for(const k of Object.keys(WX)){const f=T[k];if(f){SWDRAW[k]=e=>f(e,k);SW_DUR[k]=1.25}}
+for(const k of Object.keys(WX)){const f=T[k];if(f){SWDRAW[k]=e=>f(e,k);SW_DUR[k]=(k=='naginata'?1.5:1.25)}}
 /* the 9 mythic recolours each get their OWN effect (no two share one) */
 const fl=(x,y,h,w,sw,a,cs)=>{ctx.globalAlpha=a;cs.forEach((c,i)=>{const q=1-i*.3;ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x-w*q,y);ctx.quadraticCurveTo(x-w*q*1.1,y-h*q*.5,x+sw*q,y-h*q);ctx.quadraticCurveTo(x+w*q*.3,y-h*q*.55,x+w*q,y);ctx.quadraticCurveTo(x,y+w*q*.7,x-w*q,y);ctx.fill()});ctx.globalAlpha=1};
 const feather=(x,y,r,rot,a,c)=>{ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.globalAlpha=a;ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(0,0,r,r*.3,0,0,6.3);ctx.fill();ctx.restore();ctx.globalAlpha=1};
@@ -9943,6 +9961,9 @@ function restore(){const s=dstate();if(!s.broken)return;if(restLeft()<=0){toast(
 window.DLY.restore=restore;
 window.DLY.adminRestore=function(){const s=dstate();if(!s.broken)return false;putBack();save();try{toast('♻️ An admin restored your '+D().s+'-day streak! Claim today to keep it going.')}catch(e){}render();return true};
 window.DLY.refillRestores=function(){const d=D();d.rs={m:mkey(),n:0};save();try{render()}catch(e){}};
+/* ADMIN: jump the daily streak to any number. jump(N): today's claim becomes Day N (so you can test that day's reward). setStreak(N): the streak is N days right now, today counted as claimed. */
+window.DLY.jump=function(n){n=Math.max(1,Math.min(999,Math.floor(+n)||1));const d=D();d.s=n-1;putBack();d.b=Math.max(d.b||0,d.s);save();try{bump()}catch(e){}try{toast('🔥 An admin moved your streak: today\'s claim is now Day '+n+'!')}catch(e){}render()};
+window.DLY.setStreak=function(n){n=Math.max(1,Math.min(999,Math.floor(+n)||1));const d=D();d.s=n;d.l=dkey(new Date());d.b=Math.max(d.b||0,n);save();try{bump()}catch(e){}try{toast('🔥 An admin set your daily streak to '+n+' days!')}catch(e){}render()};
 function claim(){const s=dstate();if(s.claimed)return;const d=D(),w=reward(s.next);
  d.s=s.next;d.b=Math.max(d.b||0,d.s);d.l=s.today;d.t=(d.t||0)+1;S.gold+=w.g;
  const inv=shopS().inv;for(const k in w.items){inv[k]=(inv[k]||0)+w.items[k]}{const hh=shopS();for(const k of w.wpn||[])if(WPNS[k])hh.own['wpn'+k]=1;for(const k of w.skn||[])if(SKINS[k])hh.own['skin'+k]=1;for(const x of w.ps||[]){const o=psk(x);if(o)hh.own['ps'+o.pet+o.id]=1}}const extra=xnames(w);
