@@ -717,7 +717,7 @@ function deathName(k){
   }catch(e){return String(k)}
 }
 function optList(c){
-  if(c==='tool')return [['shopall','🛍️ Unlock all shop items'],['bonds','💞 Max pet bonds'],['unlimited','♾️ Unlimited abilities'],['streak','🔥 Restore broken daily streak'],['jumpstreak','🔥 Jump streak: today\'s claim becomes Day N (type N in the amount box)'],['setstreak','🔥 Set streak to N days, today counted as claimed (type N in the amount box)'],['streakfill','♻️ Refill monthly streak restores (3)'],['reset','🗑️ Reset save']];
+  if(c==='tool')return [['shopall','🛍️ Unlock all shop items'],['bonds','💞 Max pet bonds'],['unlimited','♾️ Unlimited abilities'],['streak','🔥 Restore broken daily streak'],['jumpstreak','🔥 Jump streak: today\'s claim becomes Day N (type N in the amount box)'],['setstreak','🔥 Set streak to N days, today counted as claimed (type N in the amount box)'],['streakfill','♻️ Refill monthly streak restores (3)'],['unjump','↩️ Restore streak from before the last jump / set'],['reset','🗑️ Reset save']];
   if(c==='item')return Object.entries(SHOP_ITEMS).map(([k,v])=>[k,v.n]);
   if(c==='treat'||c==='pet')return Object.entries(PETS).map(([k,v])=>[k,v.n]);
   if(c==='skin')return Object.entries(SKINS).map(([k,v])=>[k,v.n]);
@@ -828,6 +828,7 @@ function applyTool(k,d,n){
   else if(k==='jumpstreak'&&on){if(window.DLY&&window.DLY.jump)window.DLY.jump(n)}
   else if(k==='setstreak'&&on){if(window.DLY&&window.DLY.setStreak)window.DLY.setStreak(n)}
   else if(k==='streak'&&on){if(window.DLY&&window.DLY.adminRestore)window.DLY.adminRestore()}
+  else if(k==='unjump'&&on){if(window.DLY&&window.DLY.undoJump)window.DLY.undoJump()}
   else if(k==='streakfill'&&on){if(window.DLY&&window.DLY.refillRestores)window.DLY.refillRestores()}
   else if(k==='reset'&&on){doReset()}
 }

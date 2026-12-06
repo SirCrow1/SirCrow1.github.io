@@ -51,9 +51,10 @@
         canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; cursor: pointer; }
     #orb{position:absolute;z-index:15;width:var(--os,30px);height:var(--os,30px);margin:calc(var(--os,30px)/-2) 0 0 calc(var(--os,30px)/-2);border-radius:50%;pointer-events:none;display:none;background:radial-gradient(circle at 35% 30%,#ffffff,#ff7ad9 40%,#ff1493 100%);box-shadow:0 0 calc(var(--os,30px)*.47) calc(var(--os,30px)*.17) rgba(255,20,147,.9),0 0 calc(var(--os,30px)*1.13) calc(var(--os,30px)*.4) rgba(255,105,180,.55),0 0 0 max(1px,calc(var(--os,30px)*.067)) rgba(255,255,255,.55)}
         #orb::after{content:'';position:absolute;left:calc(var(--os,30px)*.433);top:calc(var(--os,30px)*.067);width:max(1px,calc(var(--os,30px)*.067));height:calc(var(--os,30px)*.867);background:rgba(20,0,40,var(--cr,0));transform:rotate(18deg)}
-        #pporb{flex:none;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff,#ff7ad9 40%,#ff1493 100%);box-shadow:0 0 12px 4px rgba(255,20,147,.7)}
-        #pptxt{transition:opacity .35s}
-        @media (max-width:640px){#pporb{width:15px;height:15px;box-shadow:0 0 8px 3px rgba(255,20,147,.7)}}
+        #pporb{flex:none;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff,#ff7ad9 40%,#ff1493 100%);box-shadow:0 0 12px 4px rgba(255,20,147,.7)}
+        #pptxt{transition:opacity .35s;font-size:clamp(17px,2.3vw,22px);line-height:1.4;font-weight:500;color:#f3e8ff;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 10px rgba(217,70,239,.25)}
+        #pp{padding-top:10px!important;padding-bottom:10px!important}
+        @media (max-width:640px){#pporb{width:22px;height:22px;box-shadow:0 0 8px 3px rgba(255,20,147,.7)}#pptxt{font-size:16px}}
         canvas,#run{touch-action:manipulation}
         html{-webkit-tap-highlight-color:transparent}
         /* ===== MOBILE CONTROLS: joystick (left) + attack / crawl / mount buttons (right) ===== */
@@ -1365,7 +1366,7 @@ sync();
                     </div>
                 </div>
             </div>
-            <div id="pp" style="display:none" class="w-full flex items-center gap-3 mt-2 px-3 py-2 rounded-lg bg-black/60 border border-violet-900/70"><div id="pporb"></div><div id="pptxt" class="text-sm italic text-violet-200 min-h-[1.25rem]"></div></div>
+            <div id="pp" style="display:none" class="w-full flex items-center gap-3 mt-2 px-3 py-2 rounded-lg bg-black/60 border border-violet-900/70"><div id="pporb"></div><div id="pptxt" class="italic min-h-[1.25rem]"></div></div>
             <p class="text-[11px] text-emerald-500/80 mt-2 font-mono animate-pulse" id="respawn-hint" style="display:none;">💀 Click anywhere on screen to respawn...</p>
         </div>
 
@@ -7263,11 +7264,11 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
                 phx=G.hx;phy=G.hy;fi=Math.min(1,fi+dtt/.6);
                 const thru=(s=='clear'&&!G.last&&G.ka!=null)?Math.max(0,Math.min(1,G.ka)):1;   // goes through the door with him and fades with him
                 const pu=!dead&&!G.gal&&shopS().eq.pet&&!mountedNow(),tx=pu?G.hx-(G.face||1)*26:(dead?dp.x:G.hx)-(G.face||1)*(tier()==2?44:62),ty=pu?G.hy-142:(dead?dp.y:G.hy)-86,t=performance.now()/1000;   // pet is out beside him: the orb floats above his head instead of behind him where the pet walks
-                ox+=(tx-ox)*.14;oy+=(ty-oy)*.14;
-                const sc=1-dmg*.05,fl=dead?(.35+Math.random()*.4):(tier()==2?.8+Math.random()*.2:1);
+                ox+=(Math.max(14,Math.min(786,tx))-ox)*.14;oy+=(Math.max(18,Math.min(432,ty))-oy)*.14;   // clamped so the orb can never float off the arena
+                const sc=1-dmg*.05,fl=dead?(.7+Math.random()*.3):(tier()==2?.8+Math.random()*.2:1);
                 orb.style.left=(ox/800*100)+'%';orb.style.top=((oy+Math.sin(t*(tier()?3:1.6))*4)/450*100)+'%';
-                orb.style.transform='scale('+sc+')';orb.style.opacity=fl*(tier()==0?.85:1)*fi*thru;orb.style.setProperty('--cr',Math.min(.9,dmg*.12));
-                orb.style.filter='none';po.style.transform='scale('+(.8+.2*sc)+')';po.style.opacity=fl}
+                orb.style.transform='scale('+sc+')';orb.style.opacity=Math.max(fl*(tier()==0?.85:1)*fi*thru,thru<1?0:Math.min(.6,fi));orb.style.setProperty('--cr',Math.min(.9,dmg*.12));
+                orb.style.filter='none';po.style.transform='scale('+(.8+.2*sc)+')';po.style.opacity=Math.max(.9,fl)}
             tick()})();
 
         hub();galRender();
@@ -9960,10 +9961,13 @@ function restore(){const s=dstate();if(!s.broken)return;if(restLeft()<=0){toast(
  toast('♻️ Streak restored! Claim today to make it '+(d.s+1)+' days. ('+restLeft()+' restore'+(restLeft()==1?'':'s')+' left this month)');render()}
 window.DLY.restore=restore;
 window.DLY.adminRestore=function(){const s=dstate();if(!s.broken)return false;putBack();save();try{toast('♻️ An admin restored your '+D().s+'-day streak! Claim today to keep it going.')}catch(e){}render();return true};
+/* ADMIN: undo the last jump / set. Puts the streak, last-claim day and best streak back exactly as they were before the jump. */
+window.DLY.undoJump=function(){const d=D();if(!d.pj)return false;const p=d.pj;d.s=p.s;d.l=p.l;d.b=p.b;delete d.pj;save();try{bump()}catch(e){}try{toast('↩️ An admin restored your streak to '+p.s+' day'+(p.s==1?'':'s')+' (before the jump).')}catch(e){}render();return true};
 window.DLY.refillRestores=function(){const d=D();d.rs={m:mkey(),n:0};save();try{render()}catch(e){}};
 /* ADMIN: jump the daily streak to any number. jump(N): today's claim becomes Day N (so you can test that day's reward). setStreak(N): the streak is N days right now, today counted as claimed. */
-window.DLY.jump=function(n){n=Math.max(1,Math.min(999,Math.floor(+n)||1));const d=D();d.s=n-1;putBack();d.b=Math.max(d.b||0,d.s);save();try{bump()}catch(e){}try{toast('🔥 An admin moved your streak: today\'s claim is now Day '+n+'!')}catch(e){}render()};
-window.DLY.setStreak=function(n){n=Math.max(1,Math.min(999,Math.floor(+n)||1));const d=D();d.s=n;d.l=dkey(new Date());d.b=Math.max(d.b||0,n);save();try{bump()}catch(e){}try{toast('🔥 An admin set your daily streak to '+n+' days!')}catch(e){}render()};
+function keepPre(){const d=D();d.pj={s:d.s|0,l:d.l||'',b:d.b|0}}
+window.DLY.jump=function(n){n=Math.max(1,Math.min(999,Math.floor(+n)||1));const d=D();keepPre();d.s=n-1;putBack();d.b=Math.max(d.b||0,d.s);save();try{bump()}catch(e){}try{toast('🔥 An admin moved your streak: today\'s claim is now Day '+n+'!')}catch(e){}render()};
+window.DLY.setStreak=function(n){n=Math.max(1,Math.min(999,Math.floor(+n)||1));const d=D();keepPre();d.s=n;d.l=dkey(new Date());d.b=Math.max(d.b||0,n);save();try{bump()}catch(e){}try{toast('🔥 An admin set your daily streak to '+n+' days!')}catch(e){}render()};
 function claim(){const s=dstate();if(s.claimed)return;const d=D(),w=reward(s.next);
  d.s=s.next;d.b=Math.max(d.b||0,d.s);d.l=s.today;d.t=(d.t||0)+1;S.gold+=w.g;
  const inv=shopS().inv;for(const k in w.items){inv[k]=(inv[k]||0)+w.items[k]}{const hh=shopS();for(const k of w.wpn||[])if(WPNS[k])hh.own['wpn'+k]=1;for(const k of w.skn||[])if(SKINS[k])hh.own['skin'+k]=1;for(const x of w.ps||[]){const o=psk(x);if(o)hh.own['ps'+o.pet+o.id]=1}}const extra=xnames(w);
@@ -10187,7 +10191,7 @@ if(!seen)setTimeout(()=>{if(!(window.G&&window.G.state))open(0)},2600);
 })();
 </script>
 
-<script src="account-v14.js?v=25"></script>
+<script src="account-v14.js?v=26"></script>
 <script src="wager-v4.js?v=12"></script>
 
 <script>
