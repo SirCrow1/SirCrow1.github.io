@@ -759,13 +759,14 @@ function applyOne(c,k,n,d){
 function applyOp(op){
   const c=op.c,d=op.d>0?1:-1,n=Math.max(1,Math.min(99,Math.floor(Number(op.n)||1)));
   if(c==='tool'){applyTool(op.k,d);return}
-  const keys=op.k==='*'?optList(c).map(x=>x[0]):[op.k];
+  const keys=op.k==='*'?optList(c).map(x=>x[0]):op.k==='*streak'?Object.keys(WPNS).filter(x=>WPNS[x].st):[op.k];
   for(const k of keys)applyOne(c,k,n,d);
+  if(c==='blade'&&d>0&&op.eq&&op.k!=='*'&&op.k!=='*streak'&&WPNS[op.k])shopS().eq.wpn=op.k;   // 'also equip it' so a new weapon can be tested straight away
 }
 function opLabel(op){
   if(op.c==='tool'){const t=optList('tool').find(x=>x[0]===op.k);return (op.k==='reset'?'':(op.d>0?'Enabled ':'Disabled '))+(t?t[1]:op.k)}
   const cat=(CATS.find(x=>x[0]===op.c)||[0,op.c])[1];
-  const it=op.k==='*'?'ALL':((optList(op.c).find(x=>x[0]===op.k)||[0,op.k])[1]);
+  const it=op.k==='*'?'ALL':op.k==='*streak'?'ALL streak weapons':((optList(op.c).find(x=>x[0]===op.k)||[0,op.k])[1]);
   return (op.d>0?'Gave ':'Took ')+((op.c==='item'||op.c==='treat')&&op.k!=='*'?op.n+' x ':'')+it+' ('+cat.replace(/^\S+\s/,'')+')';
 }
 function refreshGame(){const g=$('#gold');if(g)g.textContent='🪙 '+S.gold;try{shopGold()}catch(e){}try{shopRender()}catch(e){}}
@@ -838,9 +839,14 @@ async function claimOps(){   // apply anything an admin queued for this account
 }
 
 function fillItemKeys(){
-  const c=$('#it-cat').value;
-  $('#it-key').innerHTML=(c==='tool'?'':'<option value="*">★ ALL</option>')+optList(c).map(x=>`<option value="${esc(x[0])}">${esc(x[1])}</option>`).join('');
+  const c=$('#it-cat').value,opt=x=>`<option value="${esc(x[0])}">${esc(x[1])}</option>`;
+  if(c==='blade'){   // new streak-reward weapons get their own group + an ALL option, so they are easy to find and test
+    const all=Object.entries(WPNS),st=all.filter(([k,v])=>v.st).map(([k,v])=>[k,v.n]),shop=all.filter(([k,v])=>!v.st).map(([k,v])=>[k,v.n]);
+    $('#it-key').innerHTML='<option value="*">\u2605 ALL blades</option><option value="*streak">\u2605 ALL streak weapons ('+st.length+' new)</option>'
+      +'<optgroup label="Streak-reward weapons (new)">'+st.map(opt).join('')+'</optgroup><optgroup label="Shop blades">'+shop.map(opt).join('')+'</optgroup>';
+  }else $('#it-key').innerHTML=(c==='tool'?'':'<option value="*">\u2605 ALL</option>')+optList(c).map(opt).join('');
   $('#it-amt').style.display=(c==='item'||c==='treat')?'block':'none';
+  const er=$('#it-eqrow');if(er)er.style.display=c==='blade'?'block':'none';
 }
 function renderItems(){
   $('#adm-body').innerHTML=`<div style="font-weight:bold;color:#facc15;margin-bottom:6px">Give or take items</div>
@@ -849,15 +855,16 @@ function renderItems(){
     <select id="it-cat" class="acct-in" style="margin-bottom:6px">${CATS.map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join('')}</select>
     <select id="it-key" class="acct-in" style="margin-bottom:6px"></select>
     <input id="it-amt" class="acct-in" type="number" min="1" max="99" value="1" style="margin-bottom:6px" placeholder="Amount">
+    <label id="it-eqrow" style="display:none;font-size:12px;color:#d4d4d8;margin-bottom:6px"><input type="checkbox" id="it-eq" checked> Also equip it (so you can test its swing right away)</label>
     <button class="acct-b" data-act="it-give" style="background:#059669;margin-right:6px">Give</button>
     <button class="acct-b" data-act="it-take" style="background:#b91c1c">Take</button>
-    <div style="font-size:11px;color:#71717a;margin-top:10px">Pets, skins, blades, deaths and badges are on/off (1 each). Run items and pet treats use the amount (treats max 20 per pet). The Scholar badge (solve every question) isn't included.</div>`;
+    <div style="font-size:11px;color:#71717a;margin-top:10px">Pets, skins, blades, deaths and badges are on/off (1 each). Under Blades, the new streak-reward weapons have their own group and an ALL option. Run items and pet treats use the amount (treats max 20 per pet). The Scholar badge (solve every question) isn't included.</div>`;
   fillItemKeys();
 }
 async function itemsDo(d){
   const name=$('#it-target').value.trim(),c=$('#it-cat').value,k=$('#it-key').value;
   const n=Math.max(1,Math.min(99,Math.floor(Number($('#it-amt').value)||1)));
-  const op={c,k,n,d};
+  const op={c,k,n,d};if(c==='blade'&&d>0&&$('#it-eq')&&$('#it-eq').checked&&k!=='*'&&k!=='*streak')op.eq=1;
   if(c==='tool'&&k==='reset'){
     if(d<0)return say('Reset only works with Give');
     if(!confirm('Reset '+(name?name+"'s":'YOUR')+' save? This wipes gold, decks and progress.'))return;
