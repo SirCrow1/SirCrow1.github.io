@@ -9031,6 +9031,145 @@ const WX={
  vemb:['🪓 Parashu of Parashurama','Streak reward. Hindu myth: the single-bladed axe that Shiva gave to Parashurama.','#ff7a2a','255,122,42',[[50,54,70],[201,207,228],[255,196,150]]],
  flail:['⚔️ Ganjiang & Moye','Streak reward. Chinese legend: the twin swords forged by the smith Ganjiang and his wife Moye. One in each hand: two-handed.','#7ffff0','127,255,240',[[30,100,100],[127,255,240],[235,255,252]]]};
 for(const k in WX){const [n,d,c,rgb,pal]=WX[k];WPNS[k]={n,p:0,d,c,rgb,st:1};WPAL[k]=pal;NEWW.add(k)}
+
+/* ===== STREAK WEAPON SWING EFFECTS: every streak blade now gets its own swing + hit effect, like the shop blades ===== */
+(function(){
+const hx2=a=>'#'+a.map(v=>Math.max(0,Math.min(255,v|0)).toString(16).padStart(2,'0')).join('');
+const pal=k=>{const P=WPAL[k]||[[200,200,200],[230,230,230],[255,255,255]];return [hx2(P[1]),hx2(P[2]),hx2(P[0])]};
+const rgbOf=k=>(WPNS[k]&&WPNS[k].rgb)||'255,255,255';
+const impact=(e,k,u,a,n)=>{const C=pal(k),fy=e.y+28;swGlow(e.x,e.y,120,rgbOf(k),.5*a);swRing(e.x,fy,12+swE(u/.4)*95,C[0],4,a);swSparks(e,u/.8,n||34,[C[0],C[1],'#ffffff'],150,40,4.2)};
+const T={
+/* Harpe of Kronos: a violet crescent, ghostly time-wisps spiral out and the target is reaped */
+scythe(e,k){const t=e.t,C=pal(k);swArc(e,98,[C[2],C[0],C[1]]);const u=t-.14;if(u<0)return;const a=1-swC((u-.7)/.35);
+ swSlash(e.x,e.y,-e.f*.7,260*swE(u/.08),16*(1-swC((u-.08)/.4)),C[0],C[1],1-swC((u-.2)/.35));
+ for(let i=0;i<16;i++){const v=swC(u/.9-swR(e.seed,i)*.2),an=swR(e.seed,i+9)*6.283+v*5,r=14+v*(60+swR(e.seed,i+3)*50);ctx.globalAlpha=a*Math.sin(v*Math.PI);ctx.strokeStyle=i%2?C[0]:C[1];ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(e.x,e.y,r,an,an+.9);ctx.stroke()}
+ ctx.globalAlpha=1;impact(e,k,u,a,30)},
+/* Mjolnir: the hammer slams down, a shockwave rolls out and lightning cracks the ground */
+hammer(e,k){const t=e.t,C=pal(k);swArc(e,84,[C[2],C[0],C[1]]);const u=t-.14;if(u<0)return;const a=1-swC((u-.55)/.4),fy=e.y+28;
+ if(u<.08){ctx.fillStyle='rgba(255,230,200,'+.45*(1-u/.08)+')';ctx.fillRect(0,0,W,H)}
+ swRing(e.x,fy,16+swE(u/.35)*150,'#ffffff',6,a);swRing(e.x,fy,10+swE((u-.05)/.35)*110,C[0],5,a);
+ if(u<.35){ctx.globalAlpha=1-u/.35;for(let i=0;i<5;i++){const s=i%2?1:-1;swBolt(e.x,e.y-70,e.x+s*(30+i*22),fy,14,1.4,e.seed+i*7)}ctx.globalAlpha=1}
+ impact(e,k,u,a,38)},
+/* Labrys of Zeus: a huge double crescent chops through, cracks split the ground */
+waxe(e,k){const t=e.t,C=pal(k);swArc(e,100,[C[2],C[0],C[1]]);swArc(e,76,[C[2],C[0],C[1]],.07,.5);const u=t-.14;if(u<0)return;const a=1-swC((u-.6)/.36),fy=e.y+28;
+ swSlash(e.x,e.y,e.f*1.1,250*swE(u/.07),22*(1-swC((u-.1)/.4)),C[0],C[1],a);
+ ctx.globalAlpha=a;ctx.strokeStyle=C[1];ctx.lineWidth=3;for(let i=0;i<5;i++){const an=-.5+i*.28+(e.f>0?0:Math.PI),r=swE(u/.2)*(60+swR(e.seed,i)*50);ctx.beginPath();ctx.moveTo(e.x,fy);ctx.lineTo(e.x+Math.cos(an)*r*.5,fy+(swR(e.seed,i+4)-.5)*8);ctx.lineTo(e.x+Math.cos(an)*r,fy+Math.sin(an)*r*.12);ctx.stroke()}ctx.globalAlpha=1;
+ impact(e,k,u,a,36)},
+/* Trident of Poseidon: three water-gold spears stab in, a wave surges and splashes */
+trident(e,k){const t=e.t,C=pal(k);swArc(e,88,[C[2],C[0],C[1]]);const u=t-.14;if(u<0)return;const a=1-swC((u-.65)/.35),fy=e.y+28;
+ [-1,0,1].forEach((o,i)=>{const v=u-i*.03;if(v<0)return;const g=swE(v/.08),ang=Math.atan2(e.y-e.hy,e.x-e.hx)+o*.18;swSlash(e.x-Math.cos(ang)*70*(1-g)+0,e.y-Math.sin(ang)*70*(1-g),ang,180*g,7,C[0],'#ffffff',a)});
+ for(let i=0;i<3;i++){swRing(e.x,fy,12+swE((u-i*.07)/.4)*(60+i*38),i?'#7fe3ff':C[1],4-i,a)}
+ for(let i=0;i<14;i++){const v=swC(u/.8-swR(e.seed,i)*.2),x=e.x+(i-6.5)*9,y=fy-Math.sin(v*Math.PI)*(55+swR(e.seed,i+2)*45);ctx.globalAlpha=a*(1-v);ctx.fillStyle=i%2?'#7fe3ff':C[1];ctx.beginPath();ctx.arc(x,y,3.2,0,6.3);ctx.fill()}ctx.globalAlpha=1;
+ impact(e,k,u,a,24)},
+/* Kogitsunemaru: quick silver-blue cross cuts and drifting fox-fire */
+katana(e,k){const t=e.t,C=pal(k);swArc(e,92,[C[2],C[0],C[1]]);swArc(e,80,[C[2],C[0],C[1]],.08,.7);const u=t-.14;if(u<0)return;const a=1-swC((u-.5)/.4);
+ [[.8,0],[-.8,.07]].forEach(([an,d],i)=>{const v=u-d;if(v<0)return;swSlash(e.x,e.y,an*e.f,230*swE(v/.06),11*(1-swC((v-.06)/.35)),C[0],'#ffffff',1-swC((v-.15)/.3))});
+ for(let i=0;i<9;i++){const v=swC(u/1-swR(e.seed,i)*.2),x=e.x+(swR(e.seed,i+5)-.5)*120,y=e.y+20-v*(60+swR(e.seed,i+9)*60);swFlame(x,y,16*(1-v),5,Math.sin(u*14+i)*3,a*.9*(1-v))}
+ impact(e,k,u,a,26)},
+/* Oni Kanabo: a crushing blow, red spike-burst and stomping shockwaves */
+mace(e,k){const t=e.t,C=pal(k);swArc(e,82,[C[2],C[0],C[1]]);const u=t-.14;if(u<0)return;const a=1-swC((u-.6)/.38),fy=e.y+28;
+ swGlow(e.x,e.y,150,rgbOf(k),.55*a);
+ ctx.globalAlpha=a;for(let i=0;i<10;i++){const an=i*.628+.2,r0=14,r1=(34+swR(e.seed,i)*34)*swE(u/.1);swPoly(C[0],[[e.x+Math.cos(an-.14)*r0,e.y+Math.sin(an-.14)*r0],[e.x+Math.cos(an)*r1,e.y+Math.sin(an)*r1],[e.x+Math.cos(an+.14)*r0,e.y+Math.sin(an+.14)*r0]])}ctx.globalAlpha=1;
+ swRing(e.x,fy,14+swE(u/.3)*130,C[0],7,a);swRing(e.x,fy,8+swE((u-.06)/.3)*90,'#ffffff',3,a);
+ impact(e,k,u,a,34)},
+/* Ruyi Jingu Bang: the golden staff spins, a ring of gold whirls and rockets of light burst from the target */
+arcstaff(e,k){const t=e.t,C=pal(k);swArc(e,90,[C[2],C[0],C[1]]);const u=t-.14;if(u<0)return;const a=1-swC((u-.7)/.35);
+ for(let j=0;j<3;j++){ctx.globalAlpha=a*(1-j*.25);ctx.strokeStyle=j?C[1]:C[0];ctx.lineWidth=7-j*2;ctx.shadowColor=C[0];ctx.shadowBlur=14;const R=24+swE(u/.35)*(80-j*14),ph=u*14+j*2.1;ctx.beginPath();ctx.ellipse(e.x,e.y,R,R*.45,0,ph,ph+3.6);ctx.stroke();ctx.shadowBlur=0}
+ for(let i=0;i<8;i++){const an=i*.785,r=swE(u/.2)*(70+swR(e.seed,i)*40);swSlash(e.x+Math.cos(an)*r*.6,e.y+Math.sin(an)*r*.6,an,38,5,C[0],'#ffffff',a)}ctx.globalAlpha=1;
+ impact(e,k,u,a,34)},
+/* Macuahuitl: obsidian-toothed rending slashes with flying shards */
+rapier(e,k){const t=e.t,C=pal(k);[0,.06,.12].forEach((d,i)=>swArc(e,80+i*10,[C[2],C[0],C[1]],d,(i-1)*.3));const u=t-.14;if(u<0)return;const a=1-swC((u-.5)/.4);
+ [[.9,0],[-.5,.06],[.2,.12],[-1.1,.18]].forEach(([an,d],i)=>{const v=u-d;if(v<0)return;swSlash(e.x+(swR(e.seed,i)-.5)*20,e.y+(swR(e.seed,i+8)-.5)*24,an*e.f,190*swE(v/.06),10*(1-swC((v-.06)/.3)),C[0],'#ffffff',1-swC((v-.15)/.3))});
+ for(let i=0;i<12;i++){const v=swC(u/.7),an=swR(e.seed,i)*6.283,r=v*(40+swR(e.seed,i+3)*90),x=e.x+Math.cos(an)*r,y=e.y+Math.sin(an)*r*.7+v*v*50;ctx.globalAlpha=a*(1-v);swPoly('#1a1a22',[[x,y-6],[x+3,y],[x,y+6],[x-3,y]])}ctx.globalAlpha=1;
+ impact(e,k,u,a,28)},
+/* Bajiao Shan: the great fan whips up a wall of flame and a roaring wind */
+halberd(e,k){const t=e.t,C=pal(k);swArc(e,104,[C[2],C[0],C[1]]);const u=t-.14;if(u<0)return;const a=1-swC((u-.8)/.36);
+ swGlow(e.x,e.y,160,rgbOf(k),.5*a);
+ for(let i=0;i<10;i++){const s=(i-4.5)*14,rise=swE((u-.02*Math.abs(i-4.5))/.2)*a;if(rise>0)swFlame(e.x+s,e.y+34,(40+swR(e.seed,i)*42)*rise,10,Math.sin(u*22+i*1.5)*6+e.f*8,.92*a)}
+ for(let i=0;i<3;i++){const v=u-i*.06;if(v<0)continue;ctx.globalAlpha=a*.7;ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.beginPath();const R=30+swE(v/.4)*110;ctx.arc(e.hx+e.f*10,e.hy-6,R,e.f>0?-.7:Math.PI-.7+1.4,e.f>0?.7:Math.PI+.7);ctx.stroke()}ctx.globalAlpha=1;
+ impact(e,k,u,a,32)},
+/* Parashu: one heavy orange crescent and a splitting cleave */
+vemb(e,k){const t=e.t,C=pal(k);swArc(e,96,[C[2],C[0],C[1]]);const u=t-.14;if(u<0)return;const a=1-swC((u-.6)/.38);
+ swSlash(e.x,e.y,e.f*1.3,300*swE(u/.07),20*(1-swC((u-.08)/.4)),C[0],'#fff3d0',a);
+ impact(e,k,u,a,36)},
+/* Ganjiang & Moye: twin swords, a pair of crossing teal cuts that meet in a flash */
+flail(e,k){const t=e.t,C=pal(k);swArc(e,88,[C[2],C[0],C[1]]);swArc(e,88,[C[2],C[0],C[1]],.07,.55);const u=t-.14;if(u<0)return;const a=1-swC((u-.6)/.36);
+ [[e.f*.7,0],[-e.f*.7,.08]].forEach(([an,d],i)=>{const v=u-d;if(v<0)return;swSlash(e.x,e.y,an,280*swE(v/.07),14*(1-swC((v-.08)/.4)),C[0],'#ffffff',1-swC((v-.2)/.35))});
+ if(u>.1&&u<.3){ctx.fillStyle='rgba(255,255,255,'+.35*(1-(u-.1)/.2)+')';ctx.fillRect(0,0,W,H)}
+ impact(e,k,u,a,34)}};
+T.flail1=T.flail2=T.flail;
+for(const k of Object.keys(WX)){const f=T[k];if(f){SWDRAW[k]=e=>f(e,k);SW_DUR[k]=1.2}}
+/* the 9 mythic recolours each get their OWN effect (no two share one) */
+const fl=(x,y,h,w,sw,a,cs)=>{ctx.globalAlpha=a;cs.forEach((c,i)=>{const q=1-i*.3;ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x-w*q,y);ctx.quadraticCurveTo(x-w*q*1.1,y-h*q*.5,x+sw*q,y-h*q);ctx.quadraticCurveTo(x+w*q*.3,y-h*q*.55,x+w*q,y);ctx.quadraticCurveTo(x,y+w*q*.7,x-w*q,y);ctx.fill()});ctx.globalAlpha=1};
+const feather=(x,y,r,rot,a,c)=>{ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.globalAlpha=a;ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(0,0,r,r*.3,0,0,6.3);ctx.fill();ctx.restore();ctx.globalAlpha=1};
+const V={
+/* Laevateinn: Loki's fire-sword. Violet-black hellfire pillars and a serpent of flame coil round the target */
+fvio(e){const t=e.t,CS=['#2a0a4a','#8a2be2','#e0a8ff','#ffffff'];swArc(e,92,['#3a0e66','#a64dff','#f1d9ff']);const u=t-.14;if(u<0)return;const a=1-swC((u-.85)/.35);
+ ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,160,'150,60,255',.55*a);ctx.globalCompositeOperation='source-over';
+ for(let i=0;i<7;i++){const s=(i-3)*20,rise=swE((u-Math.abs(i-3)*.03)/.2)*a;if(rise>0)fl(e.x+s,e.y+34,(70+swR(e.seed,i)*60)*rise,13,Math.sin(u*20+i)*8,.95*a,CS)}
+ ctx.globalAlpha=a;ctx.strokeStyle='#c07dff';ctx.lineWidth=5;ctx.shadowColor='#8a2be2';ctx.shadowBlur=14;ctx.beginPath();for(let i=0;i<=30;i++){const q=i/30*swE(u/.35),an=q*12-u*6,r=70*(1-q*.75);const x=e.x+Math.cos(an)*r,y=e.y+34-q*90+Math.sin(an)*r*.25;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();ctx.shadowBlur=0;ctx.globalAlpha=1;
+ swSparks(e,u/.9,44,['#c07dff','#ffffff','#6a1bb8'],180,-40,4.6)},
+/* Flaming Sword of Eden: it turns every way. A wheel of green fire spins round the target inside a ring of light */
+fgrn(e){const t=e.t;swArc(e,90,['#1f7a2e','#6cf070','#f2ffe8']);const u=t-.14;if(u<0)return;const a=1-swC((u-.8)/.36);
+ swGlow(e.x,e.y,150,'110,255,120',.5*a);
+ for(let j=0;j<2;j++){const n=6,R=(46+swE(u/.25)*34)*(1-j*.35),dir=j?-1:1;for(let i=0;i<n;i++){const an=i*6.283/n+u*dir*9;fl(e.x+Math.cos(an)*R,e.y+Math.sin(an)*R*.55+10,34-j*8,7,Math.cos(an)*5,.95*a,['#14602a','#4fe05a','#d8ffd0'])}}
+ swRing(e.x,e.y+28,14+swE(u/.4)*115,'#d8ffd0',5,a);swRing(e.x,e.y-26,10+swE(u/.4)*90,'#6cf070',3,a);
+ ctx.globalAlpha=a;ctx.strokeStyle='#ffffff';ctx.lineWidth=2;for(let i=0;i<4;i++){const an=i*1.571+u*5;ctx.beginPath();ctx.arc(e.x,e.y,56,an,an+.7);ctx.stroke()}ctx.globalAlpha=1;
+ swSparks(e,u/.85,36,['#6cf070','#e8ffe0','#2fb843'],160,-30,4)},
+/* Claiomh Solais: the Sword of Light. A blazing sun disc with long golden rays blinds the target */
+igold(e){const t=e.t;swArc(e,94,['#c8901a','#ffe27a','#ffffff']);const u=t-.14;if(u<0)return;const a=1-swC((u-.7)/.38);
+ ctx.fillStyle='rgba(255,244,190,'+(.55*Math.max(0,1-u/.14))+')';ctx.fillRect(0,0,W,H);
+ ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,200,'255,220,90',.7*a);swGlow(e.x,e.y,70,'255,255,230',.9*a);ctx.globalCompositeOperation='source-over';
+ const n=16,L=(60+swE(u/.15)*190);for(let i=0;i<n;i++){const an=i*6.283/n+u*.9,w=i%2?5:9,ln=L*(i%2?.65:1);ctx.save();ctx.translate(e.x,e.y);ctx.rotate(an);ctx.globalAlpha=a*.9;swPoly(i%2?'#ffe27a':'#ffffff',[[16,-w*.4],[ln,0],[16,w*.4]]);ctx.restore()}
+ ctx.globalAlpha=a;ctx.fillStyle='#fff6c8';ctx.shadowColor='#ffd24a';ctx.shadowBlur=24;ctx.beginPath();ctx.arc(e.x,e.y,16+swE(u/.2)*10,0,6.3);ctx.fill();ctx.shadowBlur=0;ctx.globalAlpha=1;
+ swRing(e.x,e.y+28,12+swE(u/.4)*110,'#ffe27a',5,a);swSparks(e,u/.8,30,['#ffe27a','#ffffff'],140,-20,4)},
+/* Durendal: Roland's unbreakable blade. A rose-pink thrust punches through, a storm of rose petals swirls and a horn-blast ring rolls out */
+irose(e){const t=e.t;swArc(e,86,['#c43a7a','#ff8fc2','#fff0f7']);const u=t-.14;if(u<0)return;const a=1-swC((u-.8)/.36);
+ const g=swE(u/.07),ang=Math.atan2(e.y-e.hy,e.x-e.hx);swSlash(e.hx+(e.x-e.hx)*.5,e.hy+(e.y-e.hy)*.5,ang,Math.hypot(e.x-e.hx,e.y-e.hy)*2*g,10*(1-swC((u-.1)/.3)),'#ff6aab','#ffffff',a);
+ swGlow(e.x,e.y,140,'255,130,190',.5*a);
+ for(let i=0;i<3;i++)swRing(e.x,e.y,10+swE((u-i*.08)/.45)*(70+i*40),i?'#ffc2dd':'#ffffff',4-i,a*.9);
+ for(let i=0;i<30;i++){const v=u/1.1-swR(e.seed,i)*.15;if(v<0||v>1)continue;const an=swR(e.seed,i+31)*6.283+v*5,r=14+swE(v)*(60+swR(e.seed,i+62)*70);ctx.globalAlpha=(1-v)*a;ctx.fillStyle=['#ff8fc2','#ffc2dd','#e0518f','#ffffff'][i%4];ctx.beginPath();ctx.ellipse(e.x+Math.cos(an)*r,e.y+Math.sin(an)*r*.6+v*v*30,5,2.6,an*2+t*7,0,6.3);ctx.fill()}ctx.globalAlpha=1;
+ swBlossom(e.x,e.y,22*swE(u/.2),u*2,a,'#ff9fcb','#ff6aab')},
+/* Zulfiqar: the twin-pointed blade. Two forked violet lightning bolts split from one point and a crescent moon flashes */
+bvio(e){const t=e.t,fk=Math.floor(t*24),sd=e.seed+fk*3.7;swArc(e,90,['#5a2bb0','#b98aff','#f3eaff']);
+ if(t<.3)for(let i=0;i<3;i++){const q=-2.2+3.3*swE(t/.13)*(i+1)/3;swBolt(e.hx,e.hy-6,e.hx+e.f*Math.cos(q)*100,e.hy-6+Math.sin(q)*100,8,1.1,sd+i)}
+ const u=t-.14;if(u<0)return;const a=1-swC((u-.55)/.36),fy=e.y+28;
+ if(u<.09){ctx.fillStyle='rgba(215,190,255,'+.45*(1-u/.09)+')';ctx.fillRect(0,0,W,H)}
+ [-1,1].forEach((s,j)=>{const v=u-j*.04;if(v<0||v>.3)return;ctx.globalAlpha=a*(v<.18?1:1-(v-.18)/.12);const p=swBolt(e.x+s*14,-10,e.x+s*34,fy,20,2.2,sd+j*9);for(let b=3;b<9;b+=3){const q=p[b];swBolt(q[0],q[1],q[0]+s*(24+swR(sd,b)*30),q[1]+26,9,.9,sd+b+j)}ctx.globalAlpha=1});
+ swGlow(e.x,e.y,130,'170,110,255',.6*a);
+ ctx.save();ctx.globalAlpha=a;ctx.translate(e.x,e.y-52);ctx.rotate(-.4*e.f);ctx.fillStyle='#e8d8ff';ctx.shadowColor='#b98aff';ctx.shadowBlur=18;ctx.beginPath();ctx.arc(0,0,22*swE(u/.12),.55,5.73);ctx.arc(8,0,17*swE(u/.12),5.55,.73,true);ctx.fill();ctx.restore();
+ swRing(e.x,fy,10+swE(u/.35)*100,'#d9c2ff',4,a);swSparks(e,u/.7,36,['#b98aff','#ffffff'],140,35,3.4)},
+/* Khopesh of Set: a desert storm. Blood-red sand whirls, a sickle slash cuts and a red dust devil rises */
+bred(e){const t=e.t;swArc(e,92,['#7a1a10','#e0472a','#ffd2a0']);const u=t-.14;if(u<0)return;const a=1-swC((u-.8)/.36),fy=e.y+28;
+ ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,150,'230,80,40',.5*a);ctx.globalCompositeOperation='source-over';
+ swSlash(e.x,e.y,-e.f*.55,300*swE(u/.07),18*(1-swC((u-.1)/.4)),'#d8381e','#ffe0b8',a);
+ for(let k=0;k<4;k++){ctx.globalAlpha=a*(1-k*.18);ctx.strokeStyle=['#e0472a','#f09a4a','#ffd2a0','#a82a14'][k];ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<=24;i++){const q=i/24,an=q*14-u*(10+k*2)+k,r=10+q*(60+k*8)*swE(u/.3);const x=e.x+Math.cos(an)*r,y=fy-q*(90+k*10)*swE(u/.35)+Math.sin(an)*r*.25;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}ctx.globalAlpha=1;
+ for(let i=0;i<30;i++){const v=swC(u/.9-swR(e.seed,i)*.2),x=e.x+(swR(e.seed,i+7)-.5)*190*swE(v)+Math.sin(u*8+i)*6,y=e.y+(swR(e.seed,i+20)-.5)*70;ctx.globalAlpha=a*(1-v);ctx.fillStyle=i%2?'#e0a05a':'#c0402a';ctx.fillRect(x,y,3,3)}ctx.globalAlpha=1;
+ swSparks(e,u/.7,26,['#ff6a3a','#ffd2a0'],150,30,3.6)},
+/* Totsuka-no-Tsurugi: the Orochi slayer. Jade serpent heads lunge at the target from every side in a driving green rain */
+sjade(e){const t=e.t;swArc(e,90,['#0f6a4a','#34d399','#e0fff2']);const u=t-.14;if(u<0)return;const a=1-swC((u-.8)/.36),fy=e.y+28;
+ swGlow(e.x,e.y,140,'52,211,153',.45*a);
+ for(let i=0;i<8;i++){const an=i*.785+.2,v=swE((u-i*.025)/.22),back=1-v,R=150*back+14,hx=e.x+Math.cos(an)*R,hy=e.y+Math.sin(an)*R*.7;if(v<=0)continue;
+  ctx.globalAlpha=a;ctx.strokeStyle='#1fa37a';ctx.lineWidth=7*(1-back*.4);ctx.beginPath();for(let k=0;k<=12;k++){const q=k/12,rr=R+q*150*v*back+q*60,aa=an+Math.sin(q*6+u*10+i)*.18;const x=e.x+Math.cos(aa)*rr,y=e.y+Math.sin(aa)*rr*.7;k?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
+  ctx.save();ctx.translate(hx,hy);ctx.rotate(an+Math.PI);swPoly('#34d399',[[-10,-7],[12,0],[-10,7]]);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-1,-2,1.8,0,6.3);ctx.fill();ctx.restore()}
+ ctx.globalAlpha=a*.7;ctx.strokeStyle='#bff5dc';ctx.lineWidth=1.5;for(let i=0;i<22;i++){const x=e.x+(swR(e.seed,i)-.5)*220,y=e.y-90+((u*3+swR(e.seed,i+9))%1)*140;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-4,y+14);ctx.stroke()}ctx.globalAlpha=1;
+ swRing(e.x,fy,12+swE(u/.4)*105,'#34d399',5,a);swSparks(e,u/.7,30,['#34d399','#e0fff2'],150,40,3.8)},
+/* Sword of Michael: the archangel. Great wings of white-blue light spread behind the target, a spear of light falls and feathers drift down */
+hazu(e){const t=e.t;swArc(e,96,['#2a8fb8','#9fe8ff','#ffffff']);const u=t-.14;if(u<0)return;const a=1-swC((u-.85)/.34),fy=e.y+28;
+ ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,170,'140,230,255',.55*a);ctx.globalCompositeOperation='source-over';
+ const sp=swE(u/.2);[-1,1].forEach(s=>{for(let i=0;i<7;i++){const an=-.35-i*.2,ln=(120-i*8)*sp;ctx.save();ctx.translate(e.x+s*10,e.y-8);ctx.scale(s,1);ctx.rotate(an);ctx.globalAlpha=a*(.9-i*.07);swPoly(i%2?'#bff2ff':'#ffffff',[[0,-4],[ln,-9],[ln*1.05,0],[ln,9],[0,4]]);ctx.restore()}});
+ if(u<.3){const g=swE(u/.1);ctx.globalAlpha=a*(1-u/.3);swPoly('#ffffff',[[e.x-8,-20],[e.x+8,-20],[e.x,-20+(fy+20)*g]]);ctx.globalAlpha=1}
+ for(let i=0;i<14;i++){const v=swC(u/1.1-swR(e.seed,i)*.2);feather(e.x+(swR(e.seed,i+3)-.5)*220+Math.sin(u*4+i)*10,e.y-90+v*150,8,Math.sin(u*5+i)*.8,a*Math.sin(v*Math.PI),'#e8fbff')}
+ swRing(e.x,fy,12+swE(u/.4)*110,'#9fe8ff',5,a);swRing(e.x,e.y-70,10+swE(u/.4)*60,'#ffffff',3,a);swSparks(e,u/.8,30,['#9fe8ff','#ffffff'],140,-25,3.8)},
+/* Clarent: the stolen sword of peace. Cursed crimson cracks spread, black tendrils lash out and blood-red shards fall */
+hcrm(e){const t=e.t;[0,.08].forEach((d,i)=>swArc(e,86+i*14,['#2a0008','#c0102e','#ffb0b8'],d,(i?.3:-.1)));const u=t-.14;if(u<0)return;const a=1-swC((u-.8)/.36),fy=e.y+28;
+ swGlow(e.x,e.y,150,'200,16,46',.5*a);
+ ctx.globalAlpha=a;for(let i=0;i<7;i++){const an=i*.9+swR(e.seed,i)*.4,r=(60+swR(e.seed,i+4)*70)*swE(u/.18);ctx.strokeStyle='#14000a';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.quadraticCurveTo(e.x+Math.cos(an+.5)*r*.5,e.y+Math.sin(an+.5)*r*.4,e.x+Math.cos(an)*r,e.y+Math.sin(an)*r*.6);ctx.stroke();ctx.strokeStyle='#ff2a45';ctx.lineWidth=1.8;ctx.stroke()}ctx.globalAlpha=1;
+ swSlash(e.x,e.y,e.f*.9,300*swE(u/.07),16*(1-swC((u-.1)/.4)),'#c0102e','#ffd0d6',a);swSlash(e.x,e.y,-e.f*.9,260*swE((u-.05)/.07),12*(1-swC((u-.15)/.4)),'#7a0a1c','#ff8a9a',a);
+ for(let i=0;i<14;i++){const v=swC(u/.8-swR(e.seed,i)*.2),x=e.x+(swR(e.seed,i+11)-.5)*140,y=e.y-60+v*v*110;ctx.globalAlpha=a*(1-v*.5);swPoly('#d0102e',[[x,y-7],[x+3,y],[x,y+7],[x-3,y]])}ctx.globalAlpha=1;
+ swRing(e.x,fy,12+swE(u/.35)*100,'#c0102e',5,a);swSparks(e,u/.7,30,['#ff2a45','#1a0006'],150,50,4.4)}};
+for(const k in WV){SW_DUR[k]=1.3;const f=V[k];SWDRAW[k]=f?e=>f(e):SWDRAW[WV[k][0]]}
+})();
 try{shopRender()}catch(e){}
 })();
 function wSheet(){SKOFF=1;try{return wSheet0()}finally{SKOFF=0}}
