@@ -485,6 +485,7 @@ async function cfgSave(key,val){
 }
 const cEsc=s=>esc(String(s));
 const iName=k=>(typeof SHOP_ITEMS!=='undefined'&&SHOP_ITEMS[k])?SHOP_ITEMS[k].n:k;
+const sName=k=>(typeof SKINS!=='undefined'&&SKINS[k])?SKINS[k].n:k;
 const wName=k=>(typeof WPNS!=='undefined'&&WPNS[k])?WPNS[k].n:k;
 function psFind(x){const p=String(x).split(':');const l=typeof PSKINS!=='undefined'&&PSKINS[p[0]];const s=l&&l.find(y=>y.id==p[1]);return s?{pet:p[0],id:p[1],s}:null}
 const psName=x=>{const o=psFind(x);return o?((typeof PETS!=='undefined'&&PETS[o.pet])?PETS[o.pet].n:o.pet)+' → '+o.s.n:x};
@@ -494,14 +495,15 @@ function psOptions(){const o=[];if(typeof PSKINS!=='undefined')for(const pet in 
 let dd=null;
 function effDay(n){
   const c=window.GCFG.daily[n];
-  if(c)return{day:n,g:Math.floor(+c.g)||0,items:{...(c.items||{})},wpn:[...(c.wpn||[])],ps:[...(c.ps||[])],custom:true};
-  const r=window.DLY?window.DLY.reward0(n):{g:0,items:{}};
-  return{day:n,g:r.g,items:{...r.items},wpn:[],ps:[],custom:false};
+  if(c)return{day:n,g:Math.floor(+c.g)||0,items:{...(c.items||{})},wpn:[...(c.wpn||[])],skn:[...(c.skn||[])],ps:[...(c.ps||[])],custom:true};
+  const r=window.DLY?window.DLY.reward(n):{g:0,items:{}};   // no override saved for this day, so this is the built-in default
+  return{day:n,g:r.g,items:{...r.items},wpn:[...(r.wpn||[])],skn:[...(r.skn||[])],ps:[...(r.ps||[])],custom:false};
 }
 function daySummary(e){
   const p=['🪙'+e.g];
   for(const k in e.items)p.push((e.items[k]>1?e.items[k]+'× ':'')+iName(k));
   for(const k of e.wpn)p.push(wName(k));
+  for(const k of (e.skn||[]))p.push(sName(k));
   for(const x of e.ps)p.push(psName(x));
   return p.join(' + ');
 }
@@ -510,6 +512,7 @@ function renderDaily(n,keep){
   const chip=(t,k,label)=>`<span style="display:inline-flex;gap:4px;align-items:center;background:#27272a;border-radius:999px;padding:2px 8px;margin:0 4px 4px 0;font-size:12px">${cEsc(label)} <button data-cf="dl-rm" data-t="${t}" data-k="${cEsc(k)}" style="color:#f87171">✕</button></span>`;
   const sel=(id,opts)=>`<select id="${id}" class="acct-in" style="flex:1;min-width:0">${opts.map(o=>`<option value="${cEsc(o[0])}">${cEsc(o[1])}</option>`).join('')}</select>`;
   const itemOpts=typeof SHOP_ITEMS!=='undefined'?Object.entries(SHOP_ITEMS).map(([k,v])=>[k,v.n]):[];
+  const sknOpts=typeof SKINS!=='undefined'?Object.entries(SKINS).map(([k,v])=>[k,v.n]):[];
   const wpnOpts=typeof WPNS!=='undefined'?Object.entries(WPNS).map(([k,v])=>[k,v.n]):[];
   const grid=Array.from({length:30},(_,i)=>{const d=i+1,c=!!window.GCFG.daily[d];
     return `<button data-cf="dl-day" data-d="${d}" title="${cEsc(daySummary(effDay(d)))}" style="padding:4px 0;border-radius:5px;font-size:12px;background:${d===dd.day?'#a16207':c?'#78350f':'#27272a'};color:#fff;outline:${c?'1px solid #f59e0b':'none'}">${d}</button>`}).join('');
@@ -524,10 +527,12 @@ function renderDaily(n,keep){
       <div style="display:flex;gap:6px;margin-bottom:4px">${sel('dl-item',itemOpts)}<input id="dl-iq" class="acct-in" type="number" min="1" max="99" value="1" style="width:64px"><button class="acct-b" data-cf="dl-additem" style="background:#059669">Add</button></div>
       <div style="font-size:12px;color:#a1a1aa;margin-top:6px">Swords</div>
       <div style="display:flex;gap:6px;margin-bottom:4px">${sel('dl-wpn',wpnOpts)}<button class="acct-b" data-cf="dl-addwpn" style="background:#059669">Add</button></div>
+      <div style="font-size:12px;color:#a1a1aa;margin-top:6px">Armor skins</div>
+      <div style="display:flex;gap:6px;margin-bottom:4px">${sel('dl-skn',sknOpts)}<button class="acct-b" data-cf="dl-addskn" style="background:#059669">Add</button></div>
       <div style="font-size:12px;color:#a1a1aa;margin-top:6px">Pet skins</div>
       <div style="display:flex;gap:6px;margin-bottom:8px">${sel('dl-ps',psOptions())}<button class="acct-b" data-cf="dl-addps" style="background:#059669">Add</button></div>
       <div style="font-size:12px;color:#a1a1aa;margin-bottom:4px">This day gives:</div>
-      <div id="dl-list" style="margin-bottom:8px">${Object.keys(dd.items).map(k=>chip('item',k,(dd.items[k]>1?dd.items[k]+'× ':'')+iName(k))).join('')}${dd.wpn.map(k=>chip('wpn',k,wName(k))).join('')}${dd.ps.map(k=>chip('ps',k,psName(k))).join('')}${(!Object.keys(dd.items).length&&!dd.wpn.length&&!dd.ps.length)?'<span style="font-size:12px;color:#71717a">Gold only</span>':''}</div>
+      <div id="dl-list" style="margin-bottom:8px">${Object.keys(dd.items).map(k=>chip('item',k,(dd.items[k]>1?dd.items[k]+'× ':'')+iName(k))).join('')}${dd.wpn.map(k=>chip('wpn',k,wName(k))).join('')}${(dd.skn||[]).map(k=>chip('skn',k,sName(k))).join('')}${dd.ps.map(k=>chip('ps',k,psName(k))).join('')}${(!Object.keys(dd.items).length&&!dd.wpn.length&&!(dd.skn||[]).length&&!dd.ps.length)?'<span style="font-size:12px;color:#71717a">Gold only</span>':''}</div>
       <button class="acct-b" data-cf="dl-save" style="background:#059669;margin-right:6px">💾 Save day ${dd.day}</button>
       <button class="acct-b" data-cf="dl-reset" style="background:#7f1d1d">Reset to default</button>
     </div>`;
@@ -539,7 +544,7 @@ async function dailySave(del){
   else{
     const g=Math.floor(Number($('#dl-g').value));
     if(!Number.isFinite(g)||g<0||g>1000000)return say('Gold must be 0 to 1,000,000');
-    dd.g=g;d[dd.day]={g,items:dd.items,wpn:dd.wpn,ps:dd.ps};
+    dd.g=g;d[dd.day]={g,items:dd.items,wpn:dd.wpn,skn:dd.skn||[],ps:dd.ps};
   }
   if(!await cfgSave('daily',d))return;
   window.GCFG.daily=d;
@@ -588,8 +593,9 @@ async function cfgClick(e){
   if(a==='dl-day')return renderDaily(+b.dataset.d);
   if(a==='dl-additem'){const k=$('#dl-item').value,q=Math.max(1,Math.min(99,Math.floor(Number($('#dl-iq').value)||1)));if(k){dd.g=Math.floor(Number($('#dl-g').value))||0;dd.items[k]=q;renderDaily(dd.day,true)}return}
   if(a==='dl-addwpn'){const k=$('#dl-wpn').value;if(k&&!dd.wpn.includes(k)){dd.g=Math.floor(Number($('#dl-g').value))||0;dd.wpn.push(k);renderDaily(dd.day,true)}return}
+  if(a==='dl-addskn'){const k=$('#dl-skn').value;dd.skn=dd.skn||[];if(k&&!dd.skn.includes(k)){dd.g=Math.floor(Number($('#dl-g').value))||0;dd.skn.push(k);renderDaily(dd.day,true)}return}
   if(a==='dl-addps'){const k=$('#dl-ps').value;if(k&&!dd.ps.includes(k)){dd.g=Math.floor(Number($('#dl-g').value))||0;dd.ps.push(k);renderDaily(dd.day,true)}return}
-  if(a==='dl-rm'){const t=b.dataset.t,k=b.dataset.k;dd.g=Math.floor(Number($('#dl-g').value))||0;if(t==='item')delete dd.items[k];else dd[t]=dd[t].filter(x=>x!==k);renderDaily(dd.day,true);return}
+  if(a==='dl-rm'){const t=b.dataset.t,k=b.dataset.k;dd.g=Math.floor(Number($('#dl-g').value))||0;if(t==='item')delete dd.items[k];else dd[t]=(dd[t]||[]).filter(x=>x!==k);renderDaily(dd.day,true);return}
   if(a==='dl-save')return dailySave(false);
   if(a==='dl-reset'){if(confirm('Reset day '+dd.day+' to the default reward?'))dailySave(true);return}
   if(a==='shop-save')return shopSave(false);
@@ -812,6 +818,7 @@ function applyTool(k,d){
     for(const x in SKINS){if(on)h.own['skin'+x]=1;else delete h.own['skin'+x]}
     for(const x in WPNS){if(on)h.own['wpn'+x]=1;else delete h.own['wpn'+x]}
     for(const x in PETS){if(on)h.own['pet'+x]=1;else if(x!=='crow')delete h.own['pet'+x]}
+    if(typeof PSKINS!=='undefined')for(const p in PSKINS)for(const s of PSKINS[p]){if(on)h.own['ps'+p+s.id]=1;else delete h.own['ps'+p+s.id]}
     if(!on){delete h.eq.skin;delete h.eq.wpn;if(h.eq.pet&&h.eq.pet!=='crow')h.eq.pet='crow'}
   }else if(k==='bonds'){
     S.pb=S.pb||{};
