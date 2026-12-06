@@ -9991,6 +9991,7 @@ function render(){const box=q('#daily');if(!box)return;const d=D(),s=dstate(),cu
  const html='<div class="flex items-center justify-between gap-2 mb-2 flex-wrap"><div class="title-font font-bold text-amber-300 text-sm">🔥 Daily Streak: <span class="text-amber-100">'+txt+'</span> <span class="text-xs text-zinc-500 font-normal">· best '+(d.b||0)+bonus+'</span></div>'+
   (s.claimed?'<button disabled class="text-xs px-3 py-1.5 rounded bg-zinc-800 text-zinc-500 font-bold title-font">Claimed ✓</button>':'<button data-claim="1" class="text-xs px-3 py-1.5 rounded bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold title-font shadow-[0_0_12px_rgba(251,191,36,.6)] animate-pulse">🎁 Claim Day '+s.next+': +'+w.g+items+'</button>')+'</div>'+
   '<div class="grid grid-cols-7 gap-1.5">'+cells+'</div><div class="text-[11px] text-zinc-500 mt-2">'+foot+'</div>'+
+  (!s.broken?'<div class=\\"mt-2 text-[12px] text-sky-300/90\\">♻️ Streak restores: <b>'+restLeft()+' of '+RS_MAX+'</b> left this month. Miss a day and you can restore your streak.</div>':'')+
   (s.broken?(restLeft()>0?'<button data-restore=\"1\" class=\"mt-2 text-xs px-3 py-1.5 rounded bg-sky-500 hover:bg-sky-400 text-zinc-950 font-bold title-font\">♻️ Restore my '+s.broken+'-day streak <span class=\"font-normal\">('+restLeft()+' of '+RS_MAX+' left this month)</span></button>':'<div class=\"mt-2 text-[11px] text-sky-300/80\">♻️ No streak restores left this month (you get '+RS_MAX+' every month, they refill on the 1st). An admin can also restore it for you.</div>'):'');
  if(html!==_dh){_dh=html;box.innerHTML=html}}
 {const sec=q('#t-d');if(sec){const box=document.createElement('div');box.id='daily';box.className='bg-zinc-950/80 border border-amber-700/40 rounded-lg p-3 text-left';sec.insertBefore(box,sec.firstChild);
@@ -10191,7 +10192,7 @@ if(!seen)setTimeout(()=>{if(!(window.G&&window.G.state))open(0)},2600);
 })();
 </script>
 
-<script src="account-v14.js?v=26"></script>
+<script src="account-v14.js?v=28"></script>
 <script src="wager-v4.js?v=12"></script>
 
 <script>

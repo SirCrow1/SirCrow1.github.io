@@ -83,6 +83,10 @@ function buildUI(){
           <button id="adm-sr1" class="acct-b" style="background:#0284c7;margin:0 6px 6px 0">♻️ Restore my broken streak</button>
           <button id="adm-sr2" class="acct-b" style="background:#0284c7;margin:0 6px 6px 0">↩️ Undo my last streak jump</button>
           <button id="adm-sr3" class="acct-b" style="background:#0284c7;margin:0 6px 6px 0">♻️ Refill my 3 restores</button>
+          <div style="display:block;margin:2px 0 6px 0;color:#fde68a;font-size:12px">Streak power: type any day number (1-999)</div>
+          <input id="adm-sn" type="number" min="1" max="999" value="30" style="width:80px;padding:8px;border-radius:6px;background:#0b0b12;border:1px solid #3f3f46;color:#fff;margin:0 6px 6px 0">
+          <button id="adm-sj" class="acct-b" style="background:#d97706;margin:0 6px 6px 0">🔥 Jump: today's claim = Day N</button>
+          <button id="adm-ss" class="acct-b" style="background:#b45309;margin:0 6px 6px 0">🔥 Set streak to N days now</button>
           <button id="adm-reset" class="acct-b" style="background:#450a0a;margin:0 6px 6px 0">Reset my save</button>
           <button id="adm-tele" class="acct-b" style="background:#0f766e;display:block;margin:0 0 6px 0">🌀 Teleport to puzzle rooms (test them)</button>
           <button id="adm-panel" class="acct-b" style="background:#ca8a04;display:block;margin:0 0 6px 0">👥 Open admin panel (players, codes)</button>
@@ -399,6 +403,9 @@ function buildExtra(){
   $('#adm-body').addEventListener('change',e=>{if(e.target.id==='it-cat')fillItemKeys();else if(e.target.id==='it-key'){const c=$('#it-cat').value,k=$('#it-key').value;$('#it-amt').style.display=(c==='item'||c==='treat'||(c==='tool'&&(k==='jumpstreak'||k==='setstreak')))?'block':'none'}});
 
   $('#adm-pets').onclick=()=>admin(()=>applyTool('bonds',1),'All pet bonds maxed');
+  const sn=()=>Math.max(1,Math.min(999,Math.floor(+$('#adm-sn').value)||1));
+  $('#adm-sj').onclick=()=>admin(()=>{if(window.DLY&&window.DLY.jump)window.DLY.jump(sn())},'Streak jumped');
+  $('#adm-ss').onclick=()=>admin(()=>{if(window.DLY&&window.DLY.setStreak)window.DLY.setStreak(sn())},'Streak set');
   $('#adm-sr1').onclick=()=>admin(()=>{if(!(window.DLY&&window.DLY.adminRestore&&window.DLY.adminRestore()))toast('Your streak is not broken, nothing to restore.')},'Streak restore requested');
   $('#adm-sr2').onclick=()=>admin(()=>{if(!(window.DLY&&window.DLY.undoJump&&window.DLY.undoJump()))toast('No streak jump to undo.')},'Undo jump requested');
   $('#adm-sr3').onclick=()=>admin(()=>{if(window.DLY&&window.DLY.refillRestores){window.DLY.refillRestores();toast('♻️ Streak restores refilled to 3.')}},'Restores refilled');
