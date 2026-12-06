@@ -702,7 +702,7 @@ async function admClick(e){
 
 // ================= v9: give / take items, pets, treats, badges, deaths =================
 const BADGES=[['dall','🏅 Collector (all deaths seen)'],['mall','🏅 Swordmaster (all moves seen)'],['drun','🏅 Doomed'],['nd','🏅 Untouchable'],['sp','🏅 Blitz'],['bs','🏅 Inferno'],['pm','🏅 Flawless'],['ng','🏅 Relentless'],['two','🏅 Duality (both endings)'],['lair','🏅 Wanderer'],['bond','🏅 Soulbound'],['item','🏅 Alchemist'],['prun','🏅 Conqueror']];
-const CATS=[['item','🛡️ Run items (shield, orb, key…)'],['treat','🍖 Pet treats (food)'],['pet','🐾 Pets & mounts (1 each)'],['skin','🧥 Armor skins'],['pskin','🎨 Pet skins (recolours)'],['blade','🗡️ Blades'],['death','💀 Deaths & moves (gallery)'],['badge','🏅 Badges'],['tool','🧰 Tools (unlock shop, max bonds, unlimited abilities, reset save)']];
+const CATS=[['item','🛡️ Run items (shield, orb, key…)'],['treat','🍖 Pet treats (food)'],['pet','🐾 Pets & mounts (1 each)'],['skin','🧥 Armor skins'],['pskin','🎨 Pet skins (recolours)'],['blade','🗡️ Blades'],['death','💀 Deaths & moves (gallery)'],['badge','🏅 Badges'],['tool','🧰 Tools (unlock shop, max bonds, unlimited abilities, restore streak, reset save)']];
 const MAINDEATHS=()=>typeof GN!=='undefined'?GN:[...Array(30).keys()].map(String);
 const SECRETS=()=>typeof GSK!=='undefined'?GSK:['spike','axe','boulder','lava','ghost','fire','dart','gas','ice','fall'];
 const deathKeys=()=>MAINDEATHS().concat(SECRETS().map(k=>'s:'+k));
@@ -717,7 +717,7 @@ function deathName(k){
   }catch(e){return String(k)}
 }
 function optList(c){
-  if(c==='tool')return [['shopall','🛍️ Unlock all shop items'],['bonds','💞 Max pet bonds'],['unlimited','♾️ Unlimited abilities'],['reset','🗑️ Reset save']];
+  if(c==='tool')return [['shopall','🛍️ Unlock all shop items'],['bonds','💞 Max pet bonds'],['unlimited','♾️ Unlimited abilities'],['streak','🔥 Restore broken daily streak'],['streakfill','♻️ Refill monthly streak restores (3)'],['reset','🗑️ Reset save']];
   if(c==='item')return Object.entries(SHOP_ITEMS).map(([k,v])=>[k,v.n]);
   if(c==='treat'||c==='pet')return Object.entries(PETS).map(([k,v])=>[k,v.n]);
   if(c==='skin')return Object.entries(SKINS).map(([k,v])=>[k,v.n]);
@@ -825,6 +825,8 @@ function applyTool(k,d){
     S.pb=S.pb||{};
     for(const x in PETS){const b=S.pb[x]||(S.pb[x]={nm:'',xp:0,fed:0,mood:50,lp:0,food:0});if(on){b.xp=Math.max(b.xp||0,1e9);b.mood=100;b.fed=Math.max(b.fed||0,99);b.food=20}else b.xp=0}
   }else if(k==='unlimited'){S.unlimAb=on?1:0;syncSpam()}
+  else if(k==='streak'&&on){if(window.DLY&&window.DLY.adminRestore)window.DLY.adminRestore()}
+  else if(k==='streakfill'&&on){if(window.DLY&&window.DLY.refillRestores)window.DLY.refillRestores()}
   else if(k==='reset'&&on){doReset()}
 }
 async function claimOps(){   // apply anything an admin queued for this account

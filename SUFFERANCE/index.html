@@ -7357,7 +7357,7 @@ function shopGold(){const g=document.querySelector('#gold');if(g)g.textContent='
 function shopHTML(){const h=shopS(),row=(n,d,r,pv)=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid #3a3a2a;border-radius:6px;margin:6px 0${pv&&pv[0]=='p'?';flex-wrap:wrap':''}"><div style="display:flex;gap:10px;align-items:center;min-width:0${pv&&pv[0]=='p'?';flex:1 1 230px':''}">${pv?`<canvas class="pv" data-pv="${pv}" title="Preview"></canvas>`:''}<div style="font-size:15px"><b>${n}</b><div style="font-size:14px;line-height:1.35;color:#d4d4d8;margin-top:2px">${d||''}</div></div></div>${r}</div>`,btn=(a,t,ok)=>`<button data-a="${a}" style="padding:4px 10px;border-radius:5px;background:${ok?'#14532d':'#27272a'};color:${ok?'#bbf7d0':'#71717a'};white-space:nowrap">${t}</button>`;let o='';
 if(shopTab=='special'){o+='<div style="margin-top:10px;color:#facc15;font-weight:bold">✨ Special Moves</div><div style="font-size:13px;color:#a1a1aa">You can equip ONE special move at a time. It stays equipped through the whole game and can be used ONCE per run (it recharges every new run) to destroy 3 out of 4 answers. Use it from the bar at the bottom-left, or press E.</div>';for(const k of Object.keys(SMOVES)){const i=SMOVES[k];const ow=h.own['sm'+k],eqd=h.eq.sm==k;o+=row(i.n,i.d,'<div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">'+btn('sp:'+k,'▶ Preview',1)+(ow?btn('se:'+k,eqd?'Equipped ✓ (unequip)':'Equip',1):btn('m:'+k,'Buy 🪙'+i.p.toLocaleString(),S.gold>=i.p))+'</div>')}}
 else if(shopTab=='items')for(const k of Object.keys(SHOP_ITEMS).sort((a,b)=>SHOP_ITEMS[a].p-SHOP_ITEMS[b].p)){const i=SHOP_ITEMS[k];o+=row(i.n+' <span style="color:#facc15">x'+(h.inv[k]||0)+'</span>',i.d,btn('i:'+k,'Buy 🪙'+i.p.toLocaleString(),S.gold>=i.p),'item:'+k)}
-else{const secs=shopTab=='armory'?[['⚔️ Armor Skins',SKINS,'skin'],['🗡️ Blades',WPNS,'wpn']]:[['🐾 Pets',PETS,'pet']];for(const [ti,L,sl] of secs){o+=`<div style="margin-top:10px;color:#facc15;font-weight:bold">${ti}</div>`+(sl=='pet'&&typeof petIntro=='function'?petIntro():'');o+=row({skin:'🛡️ Default Armor',wpn:'⚔️ Default Weapon',pet:'🚫 No Pet'}[sl],(sl=='skin'?'Polished, shiny steel. It rusts a little more every time you die, and comes back shiny each new run. Always yours, free.':'Your original look. Always yours, free.'),!h.eq[sl]?btn('e:'+sl+':none','Equipped ✓',0):btn('e:'+sl+':none','Equip',1),sl=='pet'?'':sl+':none');for(const k of Object.keys(L).sort((a,b)=>L[a].p-L[b].p)){const i=L[k],own=h.own[sl+k],eq=h.eq[sl]==k;if(i.st&&!own)continue;const pb=sl=='pet'&&own&&window.PBOND;if(sl=='pet'&&typeof petCard=='function'){o+=petCard(k,i,own,eq,pb);continue}o+=row(i.n+(pb?window.PBOND.tag(k):''),(i.d||'')+(pb?window.PBOND.bar(k):''),own?(pb?'<div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:260px">'+window.PBOND.btns(k,btn)+btn('e:'+sl+':'+k,eq?'Equipped ✓ (unequip)':'Equip',1)+'</div>':btn('e:'+sl+':'+k,eq?'Equipped ✓ (unequip)':'Equip',1)):btn('b:'+sl+':'+k,'Buy 🪙'+i.p.toLocaleString(),S.gold>=i.p),sl+':'+k)}}}
+else{const secs=shopTab=='armory'?[['⚔️ Armor Skins',SKINS,'skin'],['🗡️ Blades',WPNS,'wpn']]:[['🐾 Pets',PETS,'pet']];for(const [ti,L,sl] of secs){o+=`<div style="margin-top:10px;color:#facc15;font-weight:bold">${ti}</div>`+(sl=='pet'&&typeof petIntro=='function'?petIntro():'');o+=row({skin:'🛡️ Default Armor',wpn:'⚔️ Default Weapon',pet:'🚫 No Pet'}[sl],(sl=='skin'?'Polished, shiny steel. It rusts a little more every time you die, and comes back shiny each new run. Always yours, free.':'Your original look. Always yours, free.'),!h.eq[sl]?btn('e:'+sl+':none','Equipped ✓',0):btn('e:'+sl+':none','Equip',1),sl=='pet'?'':sl+':none');let dv=0;for(const k of Object.keys(L).sort((a,b)=>(sl=='wpn'?(!!L[a].st-!!L[b].st):0)||L[a].p-L[b].p)){const i=L[k],own=h.own[sl+k],eq=h.eq[sl]==k;if(i.st&&!own)continue;if(sl=='wpn'&&i.st&&!dv){dv=1;o+='<div style="margin:16px 0 8px;padding:8px 0;border-top:2px dashed #a16207;border-bottom:1px solid #3f3f46;text-align:center;color:#fb923c;font-weight:bold;letter-spacing:1px">🔥 STREAK WEAPONS 🔥<div style="color:#a1a1aa;font-weight:normal;font-size:11px;letter-spacing:0">Won from the daily streak. Not sold in the shop.</div></div>'}const pb=sl=='pet'&&own&&window.PBOND;if(sl=='pet'&&typeof petCard=='function'){o+=petCard(k,i,own,eq,pb);continue}o+=row(i.n+(pb?window.PBOND.tag(k):''),(i.d||'')+(pb?window.PBOND.bar(k):''),own?(pb?'<div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:260px">'+window.PBOND.btns(k,btn)+btn('e:'+sl+':'+k,eq?'Equipped ✓ (unequip)':'Equip',1)+'</div>':btn('e:'+sl+':'+k,eq?'Equipped ✓ (unequip)':'Equip',1)):btn('b:'+sl+':'+k,'Buy 🪙'+i.p.toLocaleString(),S.gold>=i.p),sl+':'+k)}}}
 return `<div style="background:#14110c;border:1px solid #a16207;border-radius:10px;text-align:left;padding:14px;color:#e4e4e7;font-family:monospace"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px;color:#facc15">🛒 Dungeon Shop</b><span>🪙 ${S.gold}</span></div><div style="display:flex;gap:6px;margin:10px 0">${['items','armory','pets','special'].map(t=>`<button data-a="t:${t}" style="padding:4px 10px;border-radius:5px;background:${t==shopTab?'#a16207':'#27272a'}">${{items:'🎒 Items',armory:'🛡️ Armory',pets:'🐾 Pets',special:'✨ Special Move'}[t]}</button>`).join('')}</div>${o}</div>`}
 function shopRender(){const m=document.querySelector('#armory-shop');if(m)m.innerHTML=shopHTML()}
 (function(){const m=document.querySelector('#armory-shop');if(!m)return;m.addEventListener('click',e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a)return;const p=a.split(':'),h=shopS();
@@ -7946,10 +7946,11 @@ const HND={idle:[[46.7,60.9],[46.6,61.1],[46.6,60.9],[46.7,59.9],[46.7,59.9],[46
 const ATKA=[-1.1,.9,1.5,1.9];   // blade angle for each swing frame while he dashes through a sword art
 function handPt(kind,fr,x,y,f,sc){const L=HND[kind],p=L[fr%L.length];return [x+f*(p[0]-60)*sc,y+(p[1]-80)*sc+15]}
 function held2(k){try{return WXK.has(k)}catch(e){return false}}
-function behindW(k){return k=='gungnir'||k=='scythe'||k=='waxe'||k=='trident'||k=='arcstaff'}
+function behindW(k){return k=='naginata'||k=='gungnir'||k=='scythe'||k=='waxe'||k=='trident'||k=='arcstaff'}
 let FLP=0,TRL=0;   // FLP: which dual-katana blade to draw this pass (1 = rear, 2 = front); TRL: drawing the swing trail
 const RUNOFF=[[20,-2],[18,-2],[12,3.5],[6,5],[6,-4],[6,-4],[6,-4],[2,3],[12,5],[16,-1]];   // where his other fist is in each run frame, measured from the sprite sheet
-function heldBladeAt(k,kind,fr,hp,a,f,sc,t){hp=hp.slice();const ts=GIANT[k]||BIG[k]||1;
+function heldBladeAt(k,kind,fr,hp,a,f,sc,t){hp=hp.slice();if(k=='xiuh')a=kind=='attack'?[1.1,1.35,1.5,1.4][fr%4]:1.45;   // the blaster is held out in front, pointing forward
+const ts=GIANT[k]||BIG[k]||1;
  if(k=='flail'){   // TWO-HANDED: one katana in each hand, held side by side (never crossed)
   const OFF=kind=='attack'?[[-6,9],[-11,7.5],[-10.6,7],[-10.6,7]][fr%4]:kind=='run'?RUNOFF[fr%10]:[16.3,4],op=[hp[0]+f*OFF[0]*sc,hp[1]+OFF[1]*sc];
   const aa=kind=='attack'?a:(kind=='run'?.95:1.0),sp=kind=='attack'?[-.3,.32]:[-.13,.13];
@@ -8068,7 +8069,7 @@ function weaponDrawNew(k,t,c,nofx){c=c||ctx;
 }
 
 /* ===== STREAK-ONLY WEAPON TYPES: different shapes (scythe, hammer, axe...), drawn like the other blades (blade points up from the grip at 0,0) ===== */
-const WXK=new Set(['gungnir','scythe','hammer','waxe','trident','katana','mace','arcstaff','rapier','halberd','flail','flail1','flail2','vemb']);
+const WXK=new Set(['naginata','xiuh','gungnir','scythe','hammer','waxe','trident','katana','mace','arcstaff','rapier','halberd','flail','flail1','flail2','vemb']);
 function weaponDrawX(k,t,c){
  const P=(col,pts)=>{c.fillStyle=col;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fill()},
   O=(col,x,y,r)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,6.3);c.fill()},
@@ -8095,6 +8096,23 @@ function weaponDrawX(k,t,c){
   GL('#ffb347',10);[1,-1].forEach(s=>{c.save();c.scale(s,1);c.beginPath();c.moveTo(2,-49);c.bezierCurveTo(10,-57,19,-63,25,-64);c.bezierCurveTo(36,-53,36,-31,25,-18);c.bezierCurveTo(19,-25,10,-30,2,-35);c.closePath();c.fillStyle=GR(2,-40,34,-42,'#4a4e5e','#e8ecf8');c.fill();c.strokeStyle='#f6f8ff';c.lineWidth=1.3;c.beginPath();c.moveTo(25,-64);c.bezierCurveTo(36,-53,36,-31,25,-18);c.stroke();
    c.strokeStyle='#d4af37';c.lineWidth=1.2;c.beginPath();c.moveTo(4,-46);c.bezierCurveTo(12,-52,20,-55,24,-55);c.stroke();c.beginPath();c.moveTo(4,-38);c.bezierCurveTo(12,-34,20,-30,24,-27);c.stroke();O('#ff7a2a',14,-41,2);c.restore()});NG();
   P('#d4af37',[[-4,-52],[0,-76],[4,-52]]);P('#f6f8ff',[[-1.5,-54],[0,-72],[1.5,-54]]);O('#ff7a2a',0,-41,2.6)}
+ else if(k=='naginata'){c.translate(0,36);GL('#a8c8ff',7);S('#0c0a10',5.6,[[0,28],[0,-92]]);NG();S('#8e2f2f',3.6,[[0,28],[0,-92]]);S('#e08a8a',1,[[-.9,24],[-.9,-88]]);
+  for(let y=22;y>-70;y-=8){S('#0c0a10',5.2,[[-1.5,y],[1.5,y+3]]);S('#e9e2d0',3.4,[[-1.5,y],[1.5,y+3]])}
+  O('#d4af37',0,30,3.2);c.translate(0,-42);
+  c.fillStyle='#14110c';c.beginPath();c.ellipse(0,-50,8,3,0,0,6.3);c.fill();c.strokeStyle='#d4af37';c.lineWidth=1.4;c.stroke();P('#d4af37',[[-3,-47],[3,-47],[3.4,-54],[-3.4,-54]]);
+  GL('#a8c8ff',12);c.beginPath();c.moveTo(-3.4,-54);c.bezierCurveTo(-7,-84,-3,-114,13,-138);c.bezierCurveTo(9,-112,7.5,-84,3.6,-54);c.closePath();c.fillStyle=GR(-6,-90,10,-90,'#52668a','#f2f8ff');c.fill();NG();
+  c.strokeStyle='#ffffff';c.lineWidth=1.2;c.beginPath();c.moveTo(13,-138);c.bezierCurveTo(9,-112,7.5,-84,3.6,-54);c.stroke();c.strokeStyle='rgba(60,80,120,.9)';c.lineWidth=.9;c.beginPath();c.moveTo(-3.4,-54);c.bezierCurveTo(-7,-84,-3,-114,13,-138);c.stroke();
+  c.strokeStyle='rgba(200,225,255,.8)';c.lineWidth=.7;c.beginPath();c.moveTo(1,-58);c.bezierCurveTo(-1,-84,2,-108,10,-128);c.stroke();
+  c.fillStyle='rgba(210,235,255,.85)';for(let i=0;i<4;i++){const u=(t*.7+i/4)%1;c.globalAlpha=1-u;c.fillRect(Math.sin(i*4)*7+4,-70-u*70,2,2)}c.globalAlpha=1}
+ else if(k=='xiuh'){const pu=.6+.4*Math.sin(t*5);   // the Fire Serpent as a blaster: turquoise scales, golden fangs, a burning mouth
+  S('#06201e',6.6,[[0,10],[0,-4]]);S('#1fb8a8',4.4,[[0,10],[0,-4]]);for(let y=8;y>-3;y-=3.5)S('#d4af37',1.4,[[-2.2,y],[2.2,y]]);
+  GL('#2fe6d0',11);c.beginPath();c.moveTo(-8,-4);c.lineTo(8,-4);c.lineTo(9,-26);c.quadraticCurveTo(0,-31,-9,-26);c.closePath();c.fillStyle=GR(-8,-15,8,-15,'#0e5a58','#43f0dc');c.fill();NG();c.strokeStyle='#d4af37';c.lineWidth=1.4;c.stroke();
+  for(let i=0;i<3;i++){c.strokeStyle='rgba(6,40,40,.8)';c.lineWidth=1;c.beginPath();c.arc(0,-8-i*6,4.4,.2,2.9);c.stroke()}
+  S('#06201e',8.4,[[0,-28],[0,-66]]);S('#19c8b6',6.2,[[0,-28],[0,-66]]);S('#d8fff8',1.6,[[-1.8,-30],[-1.8,-64]]);for(let y=-32;y>-64;y-=6){S('#d4af37',2.2,[[-4,y],[4,y]])}
+  GL('#ff9a30',12);P('#d4af37',[[-7,-64],[-4,-72],[-1.5,-66]]);P('#d4af37',[[7,-64],[4,-72],[1.5,-66]]);NG();
+  c.beginPath();c.moveTo(-6,-66);c.lineTo(0,-82);c.lineTo(6,-66);c.closePath();c.fillStyle='#19c8b6';c.fill();c.strokeStyle='#d4af37';c.lineWidth=1.2;c.stroke();
+  GL('#ff7a1a',10);O('rgba(255,170,60,'+pu+')',0,-69,3.6);O('#fff4c8',0,-69,1.7);NG();O('#ff7a1a',-2.4,-74,1.1);O('#ff7a1a',2.4,-74,1.1);
+  c.strokeStyle='#19c8b6';c.lineWidth=3;c.lineCap='round';c.beginPath();c.moveTo(0,12);c.bezierCurveTo(-12,18,-14,6,-8,2);c.stroke();c.strokeStyle='#d4af37';c.lineWidth=1;c.stroke()}
  else if(k=='gungnir'){c.translate(0,36);GL('#8fd0ff',8);S('#0c0a14',5.4,[[0,26],[0,-98]]);NG();S('#a0724a',3.4,[[0,26],[0,-98]]);S('#e8c89a',1,[[-.9,22],[-.9,-94]]);[-40,-22,-4,10,20].forEach(y=>{S('#0c0a14',6,[[-1.5,y],[1.5,y]]);S('#d4af37',4.4,[[-1.5,y],[1.5,y]])});
   for(let i=0;i<5;i++){const ry=-32+i*9,g=.5+.5*Math.sin(t*3+i);S('rgba(143,208,255,'+g+')',1,[[-2.4,ry],[0,ry-2.5],[2.4,ry]])}c.translate(0,-44);   // long spear: tall haft, head 44 higher
   GL('#8fd0ff',13);P('#d4af37',[[-12,-50],[-5,-54],[0,-60],[5,-54],[12,-50],[6,-47],[0,-52],[-6,-47]]);
@@ -9015,11 +9033,9 @@ for(const k in AR)SKINS[k]={n:AR[k][0],p:0,d:AR[k][1],f:AR[k][2],st:1};
 const TINT={bvio:'sepia(1) hue-rotate(228deg) saturate(3.4) brightness(.85)',bred:'sepia(1) hue-rotate(-46deg) saturate(5) brightness(.8)',hazu:'sepia(1) hue-rotate(150deg) saturate(3) brightness(1.1)',hcrm:'sepia(1) hue-rotate(-46deg) saturate(5) brightness(.9)'};
 const WV={
  fvio:['flame',250,'🔥 Laevateinn','Streak reward. Norse myth: the fire-sword Laevateinn, tied to Loki and the fire giant Surtr.'],
- fgrn:['flame',100,'🌿 Flaming Sword of Eden','Streak reward. Genesis 3:24: the flaming sword set at the garden of Eden to guard the way to the tree of life.'],
  igold:['ice',-140,'☀️ Claíomh Solais','Streak reward. Irish myth: the Sword of Light of the Tuatha Dé Danann.'],
  irose:['ice',110,'🌹 Durendal','Streak reward. Charlemagne legend: the sword of the paladin Roland.'],
  bvio:['bolt',215,'🌙 Zulfiqar','Streak reward. Islamic tradition: the legendary sword of Imam Ali.'],
- bred:['bolt',-55,'🏜️ Khopesh of Set','Streak reward. Egyptian myth: the curved sword of Set, god of storms and the red desert.'],
  sjade:['sakura',200,'🐉 Totsuka-no-Tsurugi','Streak reward. Japanese myth: the sword of the storm god Susanoo that slew the serpent Yamata no Orochi.'],
  hazu:['holy',200,'👼 Sword of Michael','Streak reward. Revelation 12:7: the archangel Michael and his angels go to war against the dragon.']
 };
@@ -9037,6 +9053,8 @@ const WX={
  halberd:['🪭 Bajiao Shan','Streak reward. Chinese myth: the great fan of Princess Iron Fan in Journey to the West, said to put out the Flaming Mountains.','#e8302a','232,48,42',[[120,10,10],[232,48,42],[255,220,150]]],
  vemb:['🪓 Parashu of Parashurama','Streak reward. Hindu myth: the single-bladed axe that Shiva gave to Parashurama.','#ff7a2a','255,122,42',[[50,54,70],[201,207,228],[255,196,150]]],
  flail:['⚔️ Ganjiang & Moye','Streak reward. Chinese legend: the twin swords forged by the smith Ganjiang and his wife Moye. One in each hand: two-handed.','#7ffff0','127,255,240',[[30,100,100],[127,255,240],[235,255,252]]],
+ naginata:['🌸 Iwatōshi','Streak reward. Japanese legend: the naginata of the warrior monk Benkei, said to be able to pierce solid rock.','#a8c8ff','168,200,255',[[60,76,110],[168,200,255],[245,250,255]]],
+ xiuh:['🐍 Xiuhcoatl Blaster','Streak reward. Aztec myth: the Fire Serpent, the turquoise weapon of the sun god Huitzilopochtli. It fires a blazing beam.','#2fe6d0','47,230,208',[[10,80,90],[47,230,208],[255,240,200]]],
  gungnir:['🔱 Gungnir','Streak reward. Norse myth: the spear of Odin, forged by the dwarves. It never misses its mark.','#8fd0ff','143,208,255',[[40,70,120],[143,208,255],[240,250,255]]]};
 for(const k in WX){const [n,d,c,rgb,pal]=WX[k];WPNS[k]={n,p:0,d,c,rgb,st:1};WPAL[k]=pal;NEWW.add(k)}
 
@@ -9129,6 +9147,33 @@ T.gungnir=function(e,k){const t=e.t,C=pal(k);swArc(e,84,[C[2],C[0],C[1]]);const 
  ctx.strokeStyle='#ffffff';ctx.lineWidth=3;for(let i=0;i<12;i++){const an=i*.5236+u*2.5,x=Math.cos(an)*RR*.81,y=Math.sin(an)*RR*.81;ctx.save();ctx.translate(x,y);ctx.rotate(an);ctx.beginPath();ctx.moveTo(-5,-8);ctx.lineTo(0,8);ctx.moveTo(0,-8);ctx.lineTo(5,0);ctx.lineTo(-5,4);ctx.stroke();ctx.restore()}ctx.restore();
  if(u<.12){ctx.fillStyle='rgba(215,240,255,'+.4*(1-u/.12)+')';ctx.fillRect(0,0,W,H)}
  impact(e,k,u,a,40)};
+/* Iwatoshi: Benkei's rock-piercing naginata. A huge sweeping spin-cut rings the target, wind blades whirl, then the point drives down and the ground bursts apart */
+T.naginata=function(e,k){const t=e.t,C=pal(k);swArc(e,122,[C[2],C[0],C[1]]);swArc(e,98,[C[2],C[0],C[1]],.08,.5);const u=t-.14;if(u<0)return;const a=1-swC((u-.85)/.34),fy=e.y+28;
+ ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,170,rgbOf(k),.5*a);ctx.globalCompositeOperation='source-over';
+ for(let j=0;j<3;j++){const v=u-j*.05;if(v<0)continue;const R=(60+j*22)*swE(v/.14),al=a*(1-swC((v-.2)/.45)),ph=v*(j%2?-16:16);ctx.save();ctx.translate(e.x,e.y);ctx.scale(1,.42);ctx.globalAlpha=al;ctx.lineCap='round';
+  [[14,C[0]],[8,C[1]],[3,'#ffffff']].forEach(([w,col])=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.arc(0,0,R,ph,ph+4.2);ctx.stroke()});ctx.restore()}
+ for(let i=0;i<9;i++){const an=i*.698+u*6,r=40+swE(u/.3)*100,x=e.x+Math.cos(an)*r,y=e.y+Math.sin(an)*r*.4;swSlash(x,y,an+1.57,52,4,C[0],'#ffffff',a*.8)}
+ const dv=u-.1;if(dv>0){const g=swE(dv/.08);swSlash(e.x,e.y-70*(1-g),1.5708,180*g,9,C[0],'#ffffff',a);
+  ctx.globalAlpha=a;ctx.strokeStyle='#1a1a22';ctx.lineWidth=5;for(let i=0;i<7;i++){const an=-.4+i*.45-(e.f>0?0:0),r=swE(dv/.18)*(50+swR(e.seed,i)*70),sg=i<3.5?-1:1;ctx.beginPath();ctx.moveTo(e.x,fy);ctx.lineTo(e.x+sg*r*.5,fy+(swR(e.seed,i+5)-.5)*10);ctx.lineTo(e.x+sg*r,fy+(swR(e.seed,i+9)-.5)*14);ctx.stroke()}ctx.globalAlpha=1;
+  for(let i=0;i<14;i++){const v=swC(dv/.7),x=e.x+(swR(e.seed,i)-.5)*130*v,y=fy-Math.sin(v*Math.PI)*(70+swR(e.seed,i+3)*70)+v*v*30,sz=4+swR(e.seed,i+7)*6;ctx.globalAlpha=a*(1-v*.5);swPoly(i%2?'#6a6a78':'#4a4a56',[[x-sz,y+sz*.6],[x,y-sz],[x+sz*.9,y+sz*.7]])}ctx.globalAlpha=1}
+ swRing(e.x,fy,14+swE(u/.4)*130,C[1],6,a);swRing(e.x,fy,8+swE((u-.05)/.4)*92,'#ffffff',3,a);swSparks(e,u/.8,40,[C[0],C[1],'#ffffff'],170,40,4.4)};
+/* Xiuhcoatl Blaster: the Fire Serpent charges, then fires a huge turquoise and gold beam clean through the target */
+T.xiuh=function(e,k){const t=e.t,C=pal(k);const dx=e.x-e.hx,dy=e.y-(e.hy-4),L0=Math.hypot(dx,dy)||1,ux=dx/L0,uy=dy/L0,ang=Math.atan2(dy,dx),mx=e.hx+ux*44,my=e.hy-4+uy*44;
+ const ch=swC(t/.26);
+ if(t<.3){ctx.globalCompositeOperation='lighter';swGlow(mx,my,18+ch*50,'47,230,208',.7);swGlow(mx,my,8+ch*20,'255,240,200',.9);
+  for(let i=0;i<12;i++){const an=i*.5236+t*10,r=(1-ch)*70+4;ctx.fillStyle=i%2?'#2fe6d0':'#ffb347';ctx.fillRect(mx+Math.cos(an)*r-1.5,my+Math.sin(an)*r-1.5,3,3)}
+  ctx.strokeStyle='rgba(47,230,208,'+(.9*(1-ch))+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(mx,my,70*(1-ch)+8,0,6.3);ctx.stroke();ctx.globalCompositeOperation='source-over'}
+ const u=t-.26;if(u<0)return;const env=swE(u/.04)*(1-swE((u-.5)/.3)),a=1-swC((u-.7)/.3),fy=e.y+28,BL=1500;
+ if(u<.07){ctx.fillStyle='rgba(200,255,248,'+.5*(1-u/.07)+')';ctx.fillRect(0,0,W,H)}
+ if(env>0){ctx.save();ctx.translate(mx,my);ctx.rotate(ang);ctx.globalCompositeOperation='lighter';ctx.lineCap='round';
+  [[56,'rgba(47,230,208,.22)'],[38,'rgba(47,230,208,.45)'],[22,'rgba(120,255,240,.85)'],[10,'rgba(255,255,255,1)']].forEach(([w,col])=>{ctx.strokeStyle=col;ctx.lineWidth=w*env;ctx.shadowColor='#2fe6d0';ctx.shadowBlur=w>20?20:0;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(BL,0);ctx.stroke()});ctx.shadowBlur=0;
+  for(let q=0;q<2;q++){ctx.strokeStyle=q?'rgba(255,170,50,.9)':'rgba(255,120,30,.8)';ctx.lineWidth=4*env;ctx.beginPath();for(let x=0;x<=BL;x+=8){const y=Math.sin(x*.05-u*60+q*3.14)*20*env*Math.min(1,x/60);x?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}
+  for(let i=0;i<22;i++){const x=((u*900+i*70)%BL),y=(swR(e.seed,i)-.5)*40*env;ctx.fillStyle=i%2?'#ffffff':'#ffb347';ctx.fillRect(x,y-2,16,4)}ctx.restore()}
+ swGlow(mx,my,60*env+12,'47,230,208',.8*a);
+ const iu=u-.04;if(iu>0){ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,170*swE(iu/.1)+20,'255,160,50',.65*a);swGlow(e.x,e.y,70,'255,255,230',.8*a);ctx.globalCompositeOperation='source-over';
+  swRing(e.x,fy,16+swE(iu/.35)*140,'#2fe6d0',7,a);swRing(e.x,fy,10+swE((iu-.05)/.35)*95,'#ffb347',5,a);
+  ctx.globalAlpha=a;ctx.strokeStyle='#ffffff';ctx.lineWidth=2.5;for(let i=0;i<14;i++){const an=i*.449+.3,r0=14+iu*40,r1=40+iu*180;ctx.beginPath();ctx.moveTo(e.x+Math.cos(an)*r0,e.y+Math.sin(an)*r0);ctx.lineTo(e.x+Math.cos(an)*r1,e.y+Math.sin(an)*r1);ctx.stroke()}ctx.globalAlpha=1;
+  swSparks(e,iu/.8,50,['#2fe6d0','#ffb347','#ffffff'],210,30,5)}};
 T.flail1=T.flail2=T.flail;
 for(const k of Object.keys(WX)){const f=T[k];if(f){SWDRAW[k]=e=>f(e,k);SW_DUR[k]=1.25}}
 /* the 9 mythic recolours each get their OWN effect (no two share one) */
@@ -9141,13 +9186,6 @@ fvio(e){const t=e.t,CS=['#2a0a4a','#8a2be2','#e0a8ff','#ffffff'];swArc(e,92,['#3
  for(let i=0;i<7;i++){const s=(i-3)*20,rise=swE((u-Math.abs(i-3)*.03)/.2)*a;if(rise>0)fl(e.x+s,e.y+34,(70+swR(e.seed,i)*60)*rise,13,Math.sin(u*20+i)*8,.95*a,CS)}
  ctx.globalAlpha=a;ctx.strokeStyle='#c07dff';ctx.lineWidth=5;ctx.shadowColor='#8a2be2';ctx.shadowBlur=14;ctx.beginPath();for(let i=0;i<=30;i++){const q=i/30*swE(u/.35),an=q*12-u*6,r=70*(1-q*.75);const x=e.x+Math.cos(an)*r,y=e.y+34-q*90+Math.sin(an)*r*.25;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();ctx.shadowBlur=0;ctx.globalAlpha=1;
  swSparks(e,u/.9,44,['#c07dff','#ffffff','#6a1bb8'],180,-40,4.6)},
-/* Flaming Sword of Eden: it turns every way. A wheel of green fire spins round the target inside a ring of light */
-fgrn(e){const t=e.t;swArc(e,90,['#1f7a2e','#6cf070','#f2ffe8']);const u=t-.14;if(u<0)return;const a=1-swC((u-.8)/.36);
- swGlow(e.x,e.y,150,'110,255,120',.5*a);
- for(let j=0;j<2;j++){const n=6,R=(46+swE(u/.25)*34)*(1-j*.35),dir=j?-1:1;for(let i=0;i<n;i++){const an=i*6.283/n+u*dir*9;fl(e.x+Math.cos(an)*R,e.y+Math.sin(an)*R*.55+10,34-j*8,7,Math.cos(an)*5,.95*a,['#14602a','#4fe05a','#d8ffd0'])}}
- swRing(e.x,e.y+28,14+swE(u/.4)*115,'#d8ffd0',5,a);swRing(e.x,e.y-26,10+swE(u/.4)*90,'#6cf070',3,a);
- ctx.globalAlpha=a;ctx.strokeStyle='#ffffff';ctx.lineWidth=2;for(let i=0;i<4;i++){const an=i*1.571+u*5;ctx.beginPath();ctx.arc(e.x,e.y,56,an,an+.7);ctx.stroke()}ctx.globalAlpha=1;
- swSparks(e,u/.85,36,['#6cf070','#e8ffe0','#2fb843'],160,-30,4)},
 /* Claiomh Solais: the Sword of Light. A blazing sun disc with long golden rays blinds the target */
 igold(e){const t=e.t;swArc(e,94,['#c8901a','#ffe27a','#ffffff']);const u=t-.14;if(u<0)return;const a=1-swC((u-.7)/.38);
  ctx.fillStyle='rgba(255,244,190,'+(.55*Math.max(0,1-u/.14))+')';ctx.fillRect(0,0,W,H);
@@ -9176,13 +9214,6 @@ bvio(e){const t=e.t,fk=Math.floor(t*24),sd=e.seed+fk*3.7;swArc(e,90,['#5a2bb0','
  swGlow(e.x,e.y,130,'170,110,255',.6*a);
  ctx.save();ctx.globalAlpha=a;ctx.translate(e.x,e.y-52);ctx.rotate(-.4*e.f);ctx.fillStyle='#e8d8ff';ctx.shadowColor='#b98aff';ctx.shadowBlur=18;ctx.beginPath();ctx.arc(0,0,22*swE(u/.12),.55,5.73);ctx.arc(8,0,17*swE(u/.12),5.55,.73,true);ctx.fill();ctx.restore();
  swRing(e.x,fy,10+swE(u/.35)*100,'#d9c2ff',4,a);swSparks(e,u/.7,36,['#b98aff','#ffffff'],140,35,3.4)},
-/* Khopesh of Set: a desert storm. Blood-red sand whirls, a sickle slash cuts and a red dust devil rises */
-bred(e){const t=e.t;swArc(e,92,['#7a1a10','#e0472a','#ffd2a0']);const u=t-.14;if(u<0)return;const a=1-swC((u-.8)/.36),fy=e.y+28;
- ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,150,'230,80,40',.5*a);ctx.globalCompositeOperation='source-over';
- swSlash(e.x,e.y,-e.f*.55,300*swE(u/.07),18*(1-swC((u-.1)/.4)),'#d8381e','#ffe0b8',a);
- for(let k=0;k<4;k++){ctx.globalAlpha=a*(1-k*.18);ctx.strokeStyle=['#e0472a','#f09a4a','#ffd2a0','#a82a14'][k];ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<=24;i++){const q=i/24,an=q*14-u*(10+k*2)+k,r=10+q*(60+k*8)*swE(u/.3);const x=e.x+Math.cos(an)*r,y=fy-q*(90+k*10)*swE(u/.35)+Math.sin(an)*r*.25;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}ctx.globalAlpha=1;
- for(let i=0;i<30;i++){const v=swC(u/.9-swR(e.seed,i)*.2),x=e.x+(swR(e.seed,i+7)-.5)*190*swE(v)+Math.sin(u*8+i)*6,y=e.y+(swR(e.seed,i+20)-.5)*70;ctx.globalAlpha=a*(1-v);ctx.fillStyle=i%2?'#e0a05a':'#c0402a';ctx.fillRect(x,y,3,3)}ctx.globalAlpha=1;
- swSparks(e,u/.7,26,['#ff6a3a','#ffd2a0'],150,30,3.6)},
 /* Totsuka-no-Tsurugi: the Orochi slayer. Jade serpent heads lunge at the target from every side in a driving green rain */
 sjade(e){const t=e.t;swArc(e,90,['#0f6a4a','#34d399','#e0fff2']);const u=t-.14;if(u<0)return;const a=1-swC((u-.8)/.36),fy=e.y+28;
  swGlow(e.x,e.y,140,'52,211,153',.45*a);
@@ -9880,8 +9911,8 @@ const DAILY30={
 17:{g:400,i:{orb:3},skn:['copper']},18:{g:350,i:{fav:2},wpn:['rapier']},19:{g:450,wpn:['vemb']},
 20:{g:800,i:{key:1,phx:1},skn:['magenta']},21:{g:500,i:{shield:3},skn:['navy']},
 22:{g:500,wpn:['sjade']},23:{g:550,i:{fav:3},wpn:['arcstaff']},24:{g:600,skn:['platinum']},
-25:{g:650,i:{phx:2},wpn:['fgrn']},26:{g:700,i:{key:1},wpn:['irose']},
-27:{g:750,skn:['twilight'],wpn:['bred']},28:{g:800,i:{shield:3},ps:['dragon:jade']},
+25:{g:650,i:{phx:2},wpn:['naginata']},26:{g:700,i:{key:1},wpn:['irose']},
+27:{g:750,skn:['twilight'],wpn:['xiuh']},28:{g:800,i:{shield:3},ps:['dragon:jade']},
 29:{g:900,i:{phx:2,key:1},skn:['bloodmoon'],wpn:['hazu']},
 30:{g:2000,i:{key:2,phx:3,shield:3},skn:['lavender'],wpn:['gungnir','scythe'],ps:['dragon:obsidian']}};
 
@@ -9902,6 +9933,16 @@ function psk(x){const p=String(x).split(':'),l=typeof PSKINS!=='undefined'&&PSKI
 function xnames(w){let t='';for(const k in w.items)t+=' + '+(w.items[k]>1?w.items[k]+'x ':'')+iname(k);for(const k of w.wpn||[])if(WPNS[k])t+=' + '+WPNS[k].n;for(const k of w.skn||[])if(SKINS[k])t+=' + '+SKINS[k].n;for(const x of w.ps||[]){const o=psk(x);if(o)t+=' + '+o.s.n}return t}
 const ico=r=>{const k=Object.keys(r.items||{})[0];return k?String(iname(k)).split(' ')[0]:(r.wpn&&r.wpn.length)?'🗡️':(r.skn&&r.skn.length)?'🛡️':(r.ps&&r.ps.length)?'🎨':'🪙'};
 window.DLY={reward0,reward};window.dlyRender=function(){try{render()}catch(e){}};
+const RS_MAX=3,mkey=()=>{const n=new Date();return n.getFullYear()+'-'+pad(n.getMonth()+1)};
+const restLeft=()=>{const d=D();return d.rs&&d.rs.m===mkey()?Math.max(0,RS_MAX-(d.rs.n|0)):RS_MAX};
+/* STREAK RESTORE: 3 free restores every month. Missed a day? Restore the broken streak, then claim today to carry on from where you were. An admin can restore it too. */
+function putBack(){const y=new Date();y.setDate(y.getDate()-1);D().l=dkey(y)}
+function restore(){const s=dstate();if(!s.broken)return;if(restLeft()<=0){toast('♻️ No restores left this month. They refill on the 1st.');return}
+ const d=D();if(!d.rs||d.rs.m!==mkey())d.rs={m:mkey(),n:0};d.rs.n++;putBack();save();try{SND.sfx('chest')}catch(e){}
+ toast('♻️ Streak restored! Claim today to make it '+(d.s+1)+' days. ('+restLeft()+' restore'+(restLeft()==1?'':'s')+' left this month)');render()}
+window.DLY.restore=restore;
+window.DLY.adminRestore=function(){const s=dstate();if(!s.broken)return false;putBack();save();try{toast('♻️ An admin restored your '+D().s+'-day streak! Claim today to keep it going.')}catch(e){}render();return true};
+window.DLY.refillRestores=function(){const d=D();d.rs={m:mkey(),n:0};save();try{render()}catch(e){}};
 function claim(){const s=dstate();if(s.claimed)return;const d=D(),w=reward(s.next);
  d.s=s.next;d.b=Math.max(d.b||0,d.s);d.l=s.today;d.t=(d.t||0)+1;S.gold+=w.g;
  const inv=shopS().inv;for(const k in w.items){inv[k]=(inv[k]||0)+w.items[k]}{const hh=shopS();for(const k of w.wpn||[])if(WPNS[k])hh.own['wpn'+k]=1;for(const k of w.skn||[])if(SKINS[k])hh.own['skin'+k]=1;for(const x of w.ps||[]){const o=psk(x);if(o)hh.own['ps'+o.pet+o.id]=1}}const extra=xnames(w);
@@ -9924,10 +9965,11 @@ function render(){const box=q('#daily');if(!box)return;const d=D(),s=dstate(),cu
  const items=xnames(w);
  const html='<div class="flex items-center justify-between gap-2 mb-2 flex-wrap"><div class="title-font font-bold text-amber-300 text-sm">🔥 Daily Streak: <span class="text-amber-100">'+txt+'</span> <span class="text-xs text-zinc-500 font-normal">· best '+(d.b||0)+bonus+'</span></div>'+
   (s.claimed?'<button disabled class="text-xs px-3 py-1.5 rounded bg-zinc-800 text-zinc-500 font-bold title-font">Claimed ✓</button>':'<button data-claim="1" class="text-xs px-3 py-1.5 rounded bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold title-font shadow-[0_0_12px_rgba(251,191,36,.6)] animate-pulse">🎁 Claim Day '+s.next+': +'+w.g+items+'</button>')+'</div>'+
-  '<div class="grid grid-cols-7 gap-1.5">'+cells+'</div><div class="text-[11px] text-zinc-500 mt-2">'+foot+'</div>';
+  '<div class="grid grid-cols-7 gap-1.5">'+cells+'</div><div class="text-[11px] text-zinc-500 mt-2">'+foot+'</div>'+
+  (s.broken?(restLeft()>0?'<button data-restore=\"1\" class=\"mt-2 text-xs px-3 py-1.5 rounded bg-sky-500 hover:bg-sky-400 text-zinc-950 font-bold title-font\">♻️ Restore my '+s.broken+'-day streak <span class=\"font-normal\">('+restLeft()+' of '+RS_MAX+' left this month)</span></button>':'<div class=\"mt-2 text-[11px] text-sky-300/80\">♻️ No streak restores left this month (you get '+RS_MAX+' every month, they refill on the 1st). An admin can also restore it for you.</div>'):'');
  if(html!==_dh){_dh=html;box.innerHTML=html}}
 {const sec=q('#t-d');if(sec){const box=document.createElement('div');box.id='daily';box.className='bg-zinc-950/80 border border-amber-700/40 rounded-lg p-3 text-left';sec.insertBefore(box,sec.firstChild);
- box.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-claim]'))claim()});render()}}
+ box.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-restore]'))restore();else if(e.target.closest&&e.target.closest('[data-claim]'))claim()});render()}}
 const _hubAb=hub;hub=function(){const r=_hubAb.apply(this,arguments);try{render()}catch(e){}return r};
 setInterval(()=>{try{render()}catch(e){}},30000);   // rolls over at midnight and ticks the countdown
 setTimeout(()=>{try{if(!dstate().claimed)toast('🎁 Your daily streak reward is ready to claim!')}catch(e){}},1800);
