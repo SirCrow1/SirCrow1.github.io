@@ -7948,10 +7948,10 @@ const HND={idle:[[46.7,60.9],[46.6,61.1],[46.6,60.9],[46.7,59.9],[46.7,59.9],[46
 const ATKA=[-1.1,.9,1.5,1.9];   // blade angle for each swing frame while he dashes through a sword art
 function handPt(kind,fr,x,y,f,sc){const L=HND[kind],p=L[fr%L.length];return [x+f*(p[0]-60)*sc,y+(p[1]-80)*sc+15]}
 function held2(k){try{return WXK.has(k)}catch(e){return false}}
-function behindW(k){return k=='naginata'||k=='gungnir'||k=='scythe'||k=='waxe'||k=='trident'||k=='arcstaff'||k=='kery'}
+function behindW(k){return k=='naginata'||k=='gungnir'||k=='scythe'||k=='waxe'||k=='trident'||k=='arcstaff'||k=='lyre'}
 let FLP=0,TRL=0;   // FLP: which dual-katana blade to draw this pass (1 = rear, 2 = front); TRL: drawing the swing trail
 const RUNOFF=[[20,-2],[18,-2],[12,3.5],[6,5],[6,-4],[6,-4],[6,-4],[2,3],[12,5],[16,-1]];   // where his other fist is in each run frame, measured from the sprite sheet
-function heldBladeAt(k,kind,fr,hp,a,f,sc,t){hp=hp.slice();if(k=='xiuh')a=kind=='attack'?[1.1,1.35,1.5,1.4][fr%4]:1.45;   // the blaster is held out in front, pointing forward
+function heldBladeAt(k,kind,fr,hp,a,f,sc,t){hp=hp.slice();if(k=='gandiva')a=-.04;if(k=='xiuh'||k=='aegis')a=kind=='attack'?[1.1,1.35,1.5,1.4][fr%4]:1.45;   // the blaster is held out in front, pointing forward
 const ts=GIANT[k]||BIG[k]||1;
  if(k=='flail'){   // TWO-HANDED: one katana in each hand, held side by side (never crossed)
   const OFF=kind=='attack'?[[-6,9],[-11,7.5],[-10.6,7],[-10.6,7]][fr%4]:kind=='run'?RUNOFF[fr%10]:[16.3,4],op=[hp[0]+f*OFF[0]*sc,hp[1]+OFF[1]*sc];
@@ -8159,44 +8159,43 @@ function weaponDrawX(k,t,c){
   const open=.95+.04*Math.sin(t*2);GL('#ff5a3a',9);
   for(let i=0;i<7;i++){const a=(i-3)*.3*open;c.save();c.rotate(a);c.beginPath();c.moveTo(-1.5,0);c.lineTo(-6.5,-50);c.quadraticCurveTo(0,-54,6.5,-50);c.lineTo(1.5,0);c.closePath();c.fillStyle=i%2?'#e8302a':'#a81818';c.fill();c.strokeStyle='#ffd060';c.lineWidth=.8;c.stroke();c.restore()}
   c.beginPath();c.arc(0,0,52,-1.5708-.95*open-.13,-1.5708+.95*open+.13);c.strokeStyle='#ffd060';c.lineWidth=1.8;c.stroke();c.fillStyle='#fff2c0';c.beginPath();c.arc(0,-26,5,0,6.3);c.fill();c.fillStyle='#d01818';c.beginPath();c.arc(0,-26,2.6,0,6.3);c.fill();NG()}
- else if(k=='gandiva'){c.translate(-19,32);c.lineCap='round';   // bow: the grip sits in the fist, limbs sweep up and down, a golden arrow is nocked
-  GL('#ffd24a',10);c.strokeStyle='#2a1204';c.lineWidth=6.4;c.beginPath();c.moveTo(-2,18);c.bezierCurveTo(26,-4,26,-60,-2,-82);c.stroke();NG();
-  c.strokeStyle=GR(0,18,0,-82,'#a86a14','#ffe08a');c.lineWidth=3.6;c.beginPath();c.moveTo(-2,18);c.bezierCurveTo(26,-4,26,-60,-2,-82);c.stroke();
-  S('#7a1010',5.4,[[19,-27],[19,-37]]);S('#ffd24a',1.4,[[19,-25],[19,-39]]);O('#ffe08a',-2,19,2.6);O('#ffe08a',-2,-83,2.6);
-  const pl=-8-3*Math.sin(t*3);S('rgba(255,244,200,.95)',1.1,[[-2,18],[pl,-32],[-2,-82]]);
-  GL('#ffd24a',9);S('#ffffff',1.6,[[pl,-32],[34,-32]]);P('#fff6c8',[[34,-35],[43,-32],[34,-29]]);NG();P('#ffb02e',[[pl,-32],[pl+5,-35],[pl+5,-29]]);
-  for(let i=0;i<3;i++){const u=(t*.9+i/3)%1;c.globalAlpha=1-u;O('#ffe08a',36+u*30,-32+Math.sin(i*5)*3,1.3)}c.globalAlpha=1}
- else if(k=='kery'){c.translate(0,34);   // winged staff with two serpents
-  GL('#ffe9a0',7);S('#2a1a08',5.2,[[0,26],[0,-96]]);NG();S('#c8a45a',3.2,[[0,26],[0,-96]]);S('#fff4cf',1,[[-.9,22],[-.9,-92]]);
-  for(let s=0;s<2;s++){const col=s?'#1f9d5a':'#3ddc84',ph=s*3.1416+t*1.5;c.strokeStyle=col;c.lineWidth=2.6;c.beginPath();for(let y=18;y>=-78;y-=2){const x=Math.sin(y*.2+ph)*5.2;y==18?c.moveTo(x,y):c.lineTo(x,y)}c.stroke();
-   const hx=Math.sin(-78*.2+ph)*5.2;O(col,hx,-80,2.4);O('#ffe9a0',hx+.8,-80.6,.7)}
-  GL('#ffe9a0',10);[1,-1].forEach(sd=>{c.save();c.scale(sd,1);const f=Math.sin(t*3)*1.5;P('#f4f0e0',[[2,-98],[10,-104+f],[22,-107+f],[34,-101+f],[26,-100+f],[31,-94+f],[22,-94+f],[26,-88+f],[14,-90+f],[2,-92]]);S('#c8a45a',1,[[2,-96],[30,-100+f]]);c.restore()});NG();
-  O('#ffe9a0',0,-99,3.6);O('#ffffff',0,-99,1.6)}
- else if(k=='vajra'){const pu=.6+.4*Math.sin(t*6);   // the thunderbolt: golden grip, curved prongs closing round a blazing spike
-  S('#2a1c08',5.6,[[0,16],[0,-6]]);S('#d4af37',3.6,[[0,14],[0,-4]]);[12,6,0].forEach(y=>S('#8a6a18',4.8,[[-1.6,y],[1.6,y]]));
-  GL('#6fc8ff',11);O('#d4af37',0,-8,6.2);O('#fff2c0',-1.6,-9.6,2.2);
-  [1,-1].forEach(sd=>{c.beginPath();c.moveTo(sd*3,-13);c.bezierCurveTo(sd*20,-24,sd*18,-46,sd*2.4,-62);c.strokeStyle='#0a1c3a';c.lineWidth=5;c.stroke();c.strokeStyle=GR(0,-12,0,-62,'#d4af37','#9fe8ff');c.lineWidth=3;c.stroke();
-   c.beginPath();c.moveTo(sd*2,-13);c.bezierCurveTo(sd*9,-26,sd*8,-40,sd*1.6,-52);c.strokeStyle='#d4af37';c.lineWidth=2;c.stroke()});
-  P(GR(0,-12,0,-76,'#2a6ad0','#f2fbff'),[[-3,-13],[0,-78],[3,-13]]);NG();
-  O('rgba(150,230,255,'+pu+')',0,-66,4);O('#ffffff',0,-66,1.8);
-  for(let i=0;i<2;i++){const r1=Math.sin((Math.floor(t*14)+i*5)*12.9)*43758.5453,q=r1-Math.floor(r1);S('rgba(200,240,255,.9)',1,[[0,-64],[(q-.5)*26,-52],[(q-.5)*10+(i?8:-8),-40]])}}
- else if(k=='chakra'){S('#3a2412',3.6,[[0,14],[0,-8]]);S('#d4af37',4,[[0,8],[0,4]]);O('#d4af37',0,15,2.2);   // the discus spins on a fingertip rod
-  c.save();c.translate(0,-28);const sp=t*9;GL('#ffb040',12);c.rotate(sp);for(let i=0;i<12;i++){c.rotate(.5236);P('#ffb040',[[-3,-20],[0,-31],[3,-20]])}
+ else if(k=='gandiva'){c.translate(-20,35);c.lineCap='round';   // longbow held upright, bulging forward, string toward the knight
+  const bow=()=>{c.beginPath();c.moveTo(-3,22);c.bezierCurveTo(30,0,30,-70,-3,-92)};
+  GL('#ffb84a',12);bow();c.strokeStyle='#241006';c.lineWidth=7.4;c.stroke();NG();
+  bow();c.strokeStyle=GR(0,22,0,-92,'#8a5410','#ffe08a');c.lineWidth=4.4;c.stroke();bow();c.strokeStyle='rgba(255,250,220,.6)';c.lineWidth=1;c.stroke();
+  S('#7a1010',6.4,[[21.7,-29],[21.7,-41]]);S('#ffd24a',1.5,[[21.7,-27],[21.7,-43]]);O('#ffe08a',-3,22,2.6);O('#ffe08a',-3,-92,2.6);
+  const fly=performance.now()-(window._bowFly||0)<160,pl=-10-3*Math.sin(t*3);S('rgba(255,244,200,.95)',1.3,[[-3,22],[pl,-35],[-3,-92]]);
+  if(!fly){GL('#6fe8ff',12);S('#bff6ff',2.6,[[pl,-35],[46,-35]]);P('#e6fdff',[[46,-40],[60,-35],[46,-30]]);NG();S('#ffffff',1,[[pl,-35],[46,-35]]);P('#6fe8ff',[[pl,-35],[pl+7,-40],[pl+7,-30]])}}
+ else if(k=='kery'){   // bladed three-section staff: three bars joined by short chains, a spear blade on the end, a blade on the butt
+  const sw=Math.sin(t*2);let x=0,y=18,ang=0;
+  const seg=(len,wid,col)=>{const nx=x+Math.sin(ang)*len,ny=y-Math.cos(ang)*len;S('#0c0a10',wid+2.4,[[x,y],[nx,ny]]);S(col,wid,[[x,y],[nx,ny]]);[.2,.8].forEach(q=>{const cx=x+(nx-x)*q,cy=y+(ny-y)*q;S('#d4af37',wid+1.6,[[cx,cy],[cx+(nx-x)*.05,cy+(ny-y)*.05]])});x=nx;y=ny};
+  const link=()=>{const nx=x+Math.sin(ang)*5,ny=y-Math.cos(ang)*5;S('#c8c8d6',2.2,[[x,y],[nx,ny]]);O('#e8ecf8',x,y,1.8);x=nx;y=ny};
+  P('#d8dcec',[[-3,18],[0,26],[3,18]]);
+  seg(32,4.6,'#5a3a1c');link();ang=.28+.2*sw;seg(32,4.2,'#8a6a40');link();ang=.62+.3*Math.sin(t*2.4+1);seg(30,3.8,'#5a3a1c');
+  c.save();c.translate(x,y);c.rotate(ang);GL('#bfe8ff',8);P(GR(-5,0,5,0,'#6a7490','#f4f8ff'),[[-4.4,0],[0,-28],[4.4,0],[0,3]]);NG();S('#ffffff',.8,[[0,-2],[0,-24]]);c.restore()}
+ else if(k=='vajra'){   // chain blade: a grip, a long chain that sways like a whip, a leaf blade on the end
+  S('#1a1208',5,[[0,16],[0,-2]]);S('#7a5a2a',3,[[0,14],[0,0]]);[12,6].forEach(y=>S('#c8c8d6',4,[[-1.4,y],[1.4,y]]));O('#c8c8d6',0,17,2.4);
+  let px=0,py=-4;GL('#9fd8ff',6);
+  for(let i=1;i<=11;i++){const q=i/11,nx=Math.sin(t*3+i*.55)*(5+q*16)+q*q*10,ny=-4-i*6.4;c.strokeStyle='#e4e8f2';c.lineWidth=2.8;c.beginPath();c.moveTo(px,py);c.lineTo(nx,ny);c.stroke();c.strokeStyle='#5a6078';c.lineWidth=1;c.stroke();px=nx;py=ny}
+  NG();P(GR(px-6,py,px+6,py,'#6a7490','#f4f8ff'),[[px-4.4,py+2],[px,py-28],[px+4.4,py+2],[px,py+6]]);S('#ffffff',.8,[[px,py+2],[px,py-24]])}
+ else if(k=='chakra'){S('#3a2412',3.6,[[0,14],[0,-8]]);S('#d4af37',4,[[0,8],[0,4]]);O('#d4af37',0,15,2.2);   // the wheel spins above the fist (it is thrown when you click)
+  if(!(performance.now()-(window._chkFly||0)<160)){c.save();c.translate(0,-28);const sp=t*9;GL('#ffb040',12);c.rotate(sp);for(let i=0;i<12;i++){c.rotate(.5236);P('#ffb040',[[-3,-20],[0,-31],[3,-20]])}
   c.beginPath();c.arc(0,0,21,0,6.3);c.fillStyle=GR(-20,-20,20,20,'#ffe08a','#c0541a');c.fill();NG();
   c.strokeStyle='#fff2c0';c.lineWidth=1.6;c.beginPath();c.arc(0,0,21,0,6.3);c.stroke();c.beginPath();c.arc(0,0,12,0,6.3);c.fillStyle='#2a0e04';c.fill();c.strokeStyle='#ffd060';c.lineWidth=1.2;c.stroke();
-  c.rotate(-sp*2);for(let i=0;i<6;i++){c.rotate(1.0472);S('#ffd060',1,[[3,0],[10,0]])}c.restore()}
- else if(k=='lyre'){S('#2a1408',4,[[0,16],[0,-8]]);O('#d4af37',0,17,2.4);   // lyre: sound-box, two curved arms, a crossbar and shimmering strings
-  GL('#ff7bd5',8);c.beginPath();c.ellipse(0,-16,10,8,0,0,6.3);c.fillStyle=GR(-10,-16,10,-16,'#8a4a1a','#e0a860');c.fill();c.strokeStyle='#d4af37';c.lineWidth=1.4;c.stroke();NG();O('#2a1408',0,-16,2.6);
-  [1,-1].forEach(sd=>{const pts=[[sd*8,-18],[sd*14,-34],[sd*11,-54],[sd*14,-62]];S('#2a1408',5,pts);S('#d4af37',3,pts);O('#ff7bd5',sd*14,-63,2.2)});
-  S('#d4af37',3.2,[[-13,-56],[13,-56]]);
-  for(let i=0;i<5;i++){const x=-8+i*4,v=Math.sin(t*22+i*1.7)*1.2;S('rgba(255,240,255,.95)',.9,[[x,-56],[x+v,-36],[x,-22]])}
-  c.save();c.font='bold 13px serif';c.textAlign='center';for(let i=0;i<3;i++){const u=(t*.8+i/3)%1;c.globalAlpha=1-u;c.fillStyle=i%2?'#7bf0ff':'#ff7bd5';c.fillText(['♪','♫','♬'][i],Math.sin(i*3+u*4)*16,-62-u*34)}c.restore()}
- else if(k=='aegis'){S('#3a2412',3.8,[[0,14],[0,-4]]);O('#d4af37',0,15,2.2);   // round bronze shield with a living snake fringe and Medusa at its heart
-  c.save();c.translate(0,-26);GL('#ffd060',10);c.beginPath();c.arc(0,0,23,0,6.3);c.fillStyle=GR(-20,-20,20,20,'#e8c070','#7a4a10');c.fill();NG();
-  c.strokeStyle='#ffe08a';c.lineWidth=2.4;c.stroke();c.beginPath();c.arc(0,0,17.5,0,6.3);c.strokeStyle='rgba(60,30,6,.7)';c.lineWidth=1;c.stroke();
-  for(let i=0;i<10;i++){const a=i*.628+t*.6,x=Math.cos(a)*23,y=Math.sin(a)*23;S('#3ddc84',2,[[x*.9,y*.9],[x*1.12+Math.sin(t*6+i)*1.5,y*1.12+Math.cos(t*6+i)*1.5]])}
-  for(let i=0;i<8;i++){const a=i*.785+.3;S('#2a8a44',1.5,[[Math.cos(a)*5,Math.sin(a)*5-1],[Math.cos(a)*11,Math.sin(a)*11-1]])}
-  O('#d9d4c0',0,0,6.4);O('#10301a',-2.4,-1,1.3);O('#10301a',2.4,-1,1.3);const gl=.6+.4*Math.sin(t*5);O('rgba(120,255,140,'+gl+')',-2.4,-1,.8);O('rgba(120,255,140,'+gl+')',2.4,-1,.8);S('#10301a',1,[[-2.4,3.6],[2.4,3.6]]);c.restore()}
+  c.rotate(-sp*2);for(let i=0;i<6;i++){c.rotate(1.0472);S('#ffd060',1,[[3,0],[10,0]])}c.restore()}}
+ else if(k=='lyre'){c.translate(0,34);const ex=.82+.18*Math.sin(t*2),e2=-30-62*ex,e3=e2-58*ex;   // extending bo: three nested sections slide in and out
+  GL('#7fe0ff',8);S('#0c1018',7,[[0,26],[0,e3]]);NG();
+  S('#5a3a1c',5.4,[[0,26],[0,-30]]);for(let y=22;y>-28;y-=7)S('#c8a45a',1.2,[[-2.8,y],[2.8,y]]);
+  S('#aab4c8',4.2,[[0,-30],[0,e2]]);S('#eef4ff',1,[[-1,-30],[-1,e2]]);S('#c8d4e8',3,[[0,e2],[0,e3]]);S('#ffffff',.8,[[-.7,e2],[-.7,e3]]);
+  [-30,e2].forEach(y=>S('#d4af37',1.8,[[-3.6,y],[3.6,y]]));P('#d4af37',[[-3,e3],[0,e3-9],[3,e3]]);O('#d4af37',0,27,2.6);
+  for(let i=0;i<3;i++){const u=(t*.8+i/3)%1;c.globalAlpha=1-u;O('#bff6ff',Math.sin(i*3)*5,e3-u*20,1.3)}c.globalAlpha=1}
+ else if(k=='aegis'){c.translate(0,8);const pu=.6+.4*Math.sin(t*6);   // hand-cannon: wooden grip, big drum, long barrel, cursed green glow
+  P('#4a2a12',[[-4,20],[4,20],[6,2],[-6,0]]);S('#c8a45a',1,[[-3,18],[-4,4]]);
+  P('#2e313c',[[-7,2],[7,2],[8,-14],[-8,-14]]);P('#8a8fa4',[[-7,2],[-5,2],[-6,-14],[-8,-14]]);
+  GL('#7dff6a',8);P('#1c1f28',[[-9,-6],[9,-6],[9,-22],[-9,-22]]);NG();for(let i=0;i<4;i++)S('#7dff6a',1,[[-6+i*4,-8],[-6+i*4,-20]]);
+  P(GR(-5,0,5,0,'#6a7088','#d8dcec'),[[-4,-22],[4,-22],[3.4,-60],[-3.4,-60]]);P('#2a2e3a',[[-5,-58],[5,-58],[5,-64],[-5,-64]]);P('#d8dcec',[[-1,-64],[1,-64],[0,-69]]);
+  c.strokeStyle='#2e313c';c.lineWidth=1.8;c.beginPath();c.arc(1,7,6,.2,2.9);c.stroke();
+  GL('#7dff6a',10);O('rgba(125,255,106,'+pu+')',0,-64,2.6);NG()}
  else if(k=='vemb'){c.scale(1.3,1.3);   // SINGLE-BEVEL AXE: one cutting edge on the front, flat poll behind, bevel ground on one face only
   S('#3a2412',3.4,[[0,24],[0,-60]]);S('#7a5a30',1,[[0,20],[0,-56]]);[10,2,-8].forEach(y=>S('#d4af37',4.2,[[-1.5,y],[1.5,y]]));
   P('#2e313c',[[-8,-57],[1.8,-57],[1.8,-44],[-8,-44]]);P('#8a8fa4',[[-8,-57],[1.8,-57],[1.8,-55],[-8,-55]]);   // flat poll
@@ -9095,12 +9094,12 @@ const WX={
  flail:['⚔️ Ganjiang & Moye','Streak reward. Chinese legend: the twin swords forged by the smith Ganjiang and his wife Moye. One in each hand: two-handed.','#7ffff0','127,255,240',[[30,100,100],[127,255,240],[235,255,252]]],
  naginata:['🌸 Iwatōshi','Streak reward. Japanese legend: the naginata of the warrior monk Benkei, said to be able to pierce solid rock.','#a8c8ff','168,200,255',[[60,76,110],[168,200,255],[245,250,255]]],
  xiuh:['🐍 Xiuhcoatl Blaster','Streak reward. Aztec myth: the Fire Serpent, the turquoise weapon of the sun god Huitzilopochtli. It fires a blazing beam.','#2fe6d0','47,230,208',[[10,80,90],[47,230,208],[255,240,200]]],
- gandiva:['🏹 Bow of Odysseus','Streak reward. Greek epic: the great bow that no suitor could string. Only its true master could draw it.','#ffd24a','255,210,74',[[110,60,10],[255,210,74],[255,245,200]]],
- kery:['🪽 Kerykeion','Streak reward. Greek legend: the winged staff of the swift messenger Hermes, entwined by two serpents.','#3ddc84','61,220,132',[[20,80,50],[61,220,132],[255,240,180]]],
- vajra:['⚡ Keraunos','Streak reward. Greek legend: the thunderbolt hammered out by the Cyclopes in their forge.','#6fc8ff','111,200,255',[[30,50,110],[111,200,255],[240,250,255]]],
- chakra:['🌀 Discus of Perseus','Streak reward. Greek legend: the spinning bronze discus thrown by the hero Perseus.','#ff9a30','255,154,48',[[120,40,10],[255,154,48],[255,240,190]]],
- lyre:['🎶 Lyre of Orpheus','Streak reward. Greek legend: the lyre whose music charmed wild beasts, trees and even stone.','#ff7bd5','255,123,213',[[90,30,90],[255,123,213],[200,250,255]]],
- aegis:['🛡️ Shield of Perseus','Streak reward. Greek legend: the polished bronze shield that let Perseus face the snake-haired Medusa without being turned to stone.','#c9d4e8','201,212,232',[[60,60,80],[201,212,232],[255,236,170]]],
+ gandiva:['🏹 Bow of Odysseus','Streak reward. Greek epic: the great bow that no suitor could string. Click and it looses a bolt of pure energy.','#6fe8ff','111,232,255',[[20,80,110],[111,232,255],[255,255,255]]],
+ chakra:['🌀 Sunwheel of Icarus','Streak reward. Greek legend: a blazing wheel of gold. Click and it spins out of your hand, then flies back.','#ff9a30','255,154,48',[[120,40,10],[255,154,48],[255,240,190]]],
+ lyre:['🦯 Bō of Musashi','Streak reward. Legend of the swordmaster Miyamoto Musashi: a staff that slides out to twice its length.','#7fe0ff','127,224,255',[[40,50,70],[170,190,215],[255,255,255]]],
+ aegis:['🔫 Freikugel','Streak reward. German legend: a flintlock loaded with cursed bullets that never miss.','#7dff6a','125,255,106',[[20,60,20],[125,255,106],[240,255,230]]],
+ vajra:['⛓️ Gleipnir Chainblade','Streak reward. Norse legend: an unbreakable chain ending in a razor blade. It lashes out like a whip.','#9fd8ff','159,216,255',[[40,50,80],[159,216,255],[255,255,255]]],
+ kery:['🐲 Sanjiegun of Zhao Yun','Streak reward. Three Kingdoms legend: the bladed three-section staff of the hero Zhao Yun. It whips out and snaps straight.','#ffd24a','255,210,74',[[110,60,10],[255,210,74],[255,245,200]]],
  gungnir:['🔱 Gungnir','Streak reward. Norse myth: the spear of Odin, forged by the dwarves. It never misses its mark.','#8fd0ff','143,208,255',[[40,70,120],[143,208,255],[240,250,255]]]};
 for(const k in WX){const [n,d,c,rgb,pal]=WX[k];WPNS[k]={n,p:0,d,c,rgb,st:1};WPAL[k]=pal;NEWW.add(k)}
 
@@ -9238,46 +9237,43 @@ T.xiuh=function(e,k){const t=e.t,C=pal(k);const dx=e.x-e.hx,dy=e.y-(e.hy-4),L0=M
  const iu=u-.04;if(iu>0){ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,170*swE(iu/.1)+20,'255,160,50',.65*a);swGlow(e.x,e.y,70,'255,255,230',.8*a);ctx.globalCompositeOperation='source-over';
   ctx.globalAlpha=a;ctx.strokeStyle='#ffffff';ctx.lineWidth=2.5;for(let i=0;i<14;i++){const an=i*.449+.3,r0=14+iu*40,r1=40+iu*180;ctx.beginPath();ctx.moveTo(e.x+Math.cos(an)*r0,e.y+Math.sin(an)*r0);ctx.lineTo(e.x+Math.cos(an)*r1,e.y+Math.sin(an)*r1);ctx.stroke()}ctx.globalAlpha=1;
   swSparks(e,iu/.8,50,['#2fe6d0','#ffb347','#ffffff'],210,30,5)}};
-/* Gandiva: a volley of gold arrows streaks through the target, then a rain of arrows falls */
-T.gandiva=function(e,k){const t=e.t,C=pal(k);swArc(e,96,[C[2],C[0],C[1]]);const u=t-.14;if(u<0)return;const a=1-swC((u-.8)/.34),fy=e.y+28,ang=Math.atan2(e.y-e.hy,e.x-e.hx),D=Math.hypot(e.x-e.hx,e.y-e.hy),ca=Math.cos(ang),sa=Math.sin(ang);
- ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,170,rgbOf(k),.5*a);ctx.globalCompositeOperation='source-over';
- for(let i=0;i<7;i++){const v=u-i*.03;if(v<0)continue;const g=swE(v/.08),o=(i-3)*9;swSlash(e.hx+ca*(D+280)/2-sa*o,e.hy+sa*(D+280)/2+ca*o,ang,(D+280)*g,5*(1-swC((v-.1)/.3)),C[0],'#ffffff',a)}
- for(let i=0;i<12;i++){const v=u-(.12+i*.03);if(v<0||v>.5)continue;const gx=e.x+(i-5.5)*22,drop=swE(v/.09),y=-40+(fy-8+40)*drop,al=a*(1-swC((v-.3)/.2));ctx.save();ctx.globalAlpha=al;ctx.shadowColor=C[0];ctx.shadowBlur=10;swPoly(C[0],[[gx,y],[gx-3,y-14],[gx,y-70],[gx+3,y-14]]);ctx.shadowBlur=0;swPoly('#ffffff',[[gx,y],[gx-1,y-14],[gx,y-58],[gx+1,y-14]]);ctx.restore()}
- swRing(e.x,fy,10+swE((u-.12)/.4)*110,C[0],4,a);impact(e,k,u,a,32)};
-/* Kerykeion: two serpents spiral up round the target while feathers drift and a green-gold wave spreads */
-T.kery=function(e,k){const t=e.t,C=pal(k);swArc(e,90,[C[2],C[0],C[1]]);const u=t-.14;if(u<0)return;const a=1-swC((u-.8)/.34),fy=e.y+28;
- ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,150,'61,220,132',.45*a);swGlow(e.x,e.y-20,100,'255,233,160',.3*a);ctx.globalCompositeOperation='source-over';
- for(let s=0;s<2;s++){ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=s?'#ffe9a0':C[0];ctx.lineWidth=6-s;ctx.shadowColor=C[0];ctx.shadowBlur=12;ctx.lineCap='round';ctx.beginPath();for(let i=0;i<=34;i++){const q=i/34,g=swE(u/.28),y=fy-q*150*g,x=e.x+Math.sin(q*13-u*12+s*3.1416)*(38*(1-q*.45));i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();ctx.restore()}
- for(let i=0;i<14;i++){const v=swC(u/.9-swR(e.seed,i)*.25);if(v<=0)continue;const x=e.x+(swR(e.seed,i+3)-.5)*170+Math.sin(u*5+i)*10,y=fy-20-v*(120+swR(e.seed,i+7)*50);ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(u*4+i)*.8+.6);ctx.globalAlpha=a*Math.sin(v*Math.PI);ctx.fillStyle='#fff7dc';ctx.shadowColor='#ffe9a0';ctx.shadowBlur=8;ctx.beginPath();ctx.ellipse(0,0,10,3,0,0,6.3);ctx.fill();ctx.restore()}
- swRing(e.x,fy,12+swE(u/.4)*115,C[0],5,a);swRing(e.x,fy,8+swE((u-.06)/.4)*80,'#ffe9a0',3,a);impact(e,k,u,a,30)};
-/* Vajra: Indra's thunderbolt. A column of lightning from the sky, a ring of arcs and a white flash */
-T.vajra=function(e,k){const t=e.t,C=pal(k);swArc(e,88,[C[2],C[0],C[1]]);const u=t-.14;if(u<0)return;const a=1-swC((u-.6)/.38),fy=e.y+28;
- if(u<.1){ctx.fillStyle='rgba(210,240,255,'+.55*(1-u/.1)+')';ctx.fillRect(0,0,W,H)}
- ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,190,'111,200,255',.6*a);ctx.globalCompositeOperation='source-over';
- if(u<.4){ctx.globalAlpha=Math.min(1,(1-u/.4)*1.4);for(let j=0;j<3;j++)swBolt(e.x+(j-1)*6,-10,e.x+(j-1)*4,fy,16,2.2-j*.5,e.seed+j*5);for(let i=0;i<8;i++){const an=i*.785+u*3;swBolt(e.x,e.y,e.x+Math.cos(an)*(70+swR(e.seed,i)*50),e.y+Math.sin(an)*(50+swR(e.seed,i+3)*30),9,1.2,e.seed+i*11)}ctx.globalAlpha=1}
- swRing(e.x,fy,14+swE(u/.3)*140,'#ffffff',6,a);swRing(e.x,fy,10+swE((u-.05)/.3)*100,C[0],5,a);impact(e,k,u,a,40)};
-/* Sudarshana Chakra: razor discs orbit the target, spinning faster and faster, then fly out */
-T.chakra=function(e,k){const t=e.t,C=pal(k);swArc(e,92,[C[2],C[0],C[1]]);const u=t-.14;if(u<0)return;const a=1-swC((u-.8)/.34),fy=e.y+28;
- ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,160,rgbOf(k),.5*a);ctx.globalCompositeOperation='source-over';
- for(let i=0;i<5;i++){const v=u-i*.05;if(v<0)continue;const R=26+swE(v/.35)*(78+i*8),an=v*13+i*1.2566,x=e.x+Math.cos(an)*R,y=e.y+Math.sin(an)*R*.55,al=a*(1-swC((v-.45)/.3));
-  ctx.save();ctx.translate(x,y);ctx.rotate(v*30);ctx.globalAlpha=al;ctx.shadowColor=C[0];ctx.shadowBlur=14;ctx.fillStyle=C[0];ctx.beginPath();for(let j=0;j<24;j++){const rr=j%2?13:20,aa=j*.2618;ctx.lineTo(Math.cos(aa)*rr,Math.sin(aa)*rr)}ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#2a0e04';ctx.beginPath();ctx.arc(0,0,7,0,6.3);ctx.fill();ctx.strokeStyle='#ffffff';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(0,0,12,0,6.3);ctx.stroke();ctx.restore()}
- swSlash(e.x,e.y,.5*e.f,260*swE(u/.07),10*(1-swC((u-.1)/.35)),C[0],'#ffffff',a);
- swRing(e.x,fy,12+swE(u/.4)*120,C[0],5,a);impact(e,k,u,a,30)};
-/* Lyre of Orpheus: rings of sound roll out and glowing notes float up from the target */
-T.lyre=function(e,k){const t=e.t,C=pal(k);swArc(e,86,[C[2],C[0],C[1]]);const u=t-.14;if(u<0)return;const a=1-swC((u-.8)/.34),fy=e.y+28;
- ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,170,'255,123,213',.5*a);swGlow(e.x,e.y,110,'123,240,255',.3*a);ctx.globalCompositeOperation='source-over';
- for(let i=0;i<5;i++){const v=u-i*.07;if(v<0)continue;const R=14+swE(v/.55)*(70+i*26);ctx.save();ctx.globalAlpha=a*(1-swC(v/.7))*.9;ctx.strokeStyle=i%2?'#7bf0ff':C[0];ctx.lineWidth=4-i*.4;ctx.shadowColor=C[0];ctx.shadowBlur=12;ctx.beginPath();ctx.ellipse(e.x,e.y,R,R*.6,0,0,6.3);ctx.stroke();ctx.restore()}
- ctx.save();ctx.font='bold 30px serif';ctx.textAlign='center';for(let i=0;i<10;i++){const v=swC(u/.95-swR(e.seed,i)*.25);if(v<=0)continue;ctx.globalAlpha=a*Math.sin(v*Math.PI);ctx.fillStyle=i%2?'#7bf0ff':'#ff7bd5';ctx.fillText(['♪','♫','♩','♬','♪'][i%5],e.x+(swR(e.seed,i+4)-.5)*190+Math.sin(u*6+i)*10,e.y+24-v*(110+swR(e.seed,i+8)*50))}ctx.restore();
- swRing(e.x,fy,12+swE(u/.4)*110,'#ff7bd5',4,a);impact(e,k,u,a,26)};
-/* Aegis of Athena: the shield slams in, Medusa's face blazes and the ground cracks to stone */
-T.aegis=function(e,k){const t=e.t,C=pal(k);swArc(e,84,[C[2],C[0],C[1]]);const u=t-.14;if(u<0)return;const a=1-swC((u-.7)/.36),fy=e.y+28;
- if(u<.1){ctx.fillStyle='rgba(220,255,225,'+.45*(1-u/.1)+')';ctx.fillRect(0,0,W,H)}
- ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,170,'120,255,150',.5*a);swGlow(e.x,e.y,120,'255,224,140',.35*a);ctx.globalCompositeOperation='source-over';
- {const g=swE(u/.12);ctx.save();ctx.translate(e.x,e.y);ctx.globalAlpha=a;ctx.shadowColor='#ffd060';ctx.shadowBlur=18;ctx.beginPath();ctx.arc(0,0,22+g*34,0,6.3);ctx.fillStyle='rgba(224,176,80,.85)';ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#fff2c0';ctx.lineWidth=3;ctx.stroke();
-  ctx.fillStyle='#d9d4c0';ctx.beginPath();ctx.arc(0,0,12*(.6+g*.6),0,6.3);ctx.fill();ctx.fillStyle='rgba(120,255,140,'+(.7+.3*Math.sin(u*30))+')';ctx.beginPath();ctx.arc(-4,-2,2.6,0,6.3);ctx.arc(4,-2,2.6,0,6.3);ctx.fill();
-  ctx.strokeStyle='#3ddc84';ctx.lineWidth=2.4;for(let i=0;i<10;i++){const an=i*.628+u*2,r=26+g*36;ctx.beginPath();ctx.moveTo(Math.cos(an)*r*.7,Math.sin(an)*r*.7);ctx.lineTo(Math.cos(an+.3)*r,Math.sin(an+.3)*r);ctx.stroke()}ctx.restore()}
- ctx.globalAlpha=a;ctx.strokeStyle='#cfd6e6';ctx.lineWidth=2.4;for(let i=0;i<7;i++){const an=i*.9+.4,r=swE(u/.2)*(70+swR(e.seed,i)*50);ctx.beginPath();ctx.moveTo(e.x,fy);ctx.lineTo(e.x+Math.cos(an)*r*.5,fy+Math.sin(an)*r*.1);ctx.lineTo(e.x+Math.cos(an)*r,fy+Math.sin(an)*r*.16);ctx.stroke()}ctx.globalAlpha=1;
- swRing(e.x,fy,14+swE(u/.35)*135,'#ffe9a0',6,a);swRing(e.x,fy,8+swE((u-.05)/.35)*95,'#7dffa0',4,a);impact(e,k,u,a,30)};
+const whipPath=(e,u,reach,amp)=>{const dx=e.x-e.hx,dy=e.y-e.hy,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ex=swE(u/.1),pts=[];for(let i=0;i<=24;i++){const q=i/24,d=q*(L+reach)*ex,off=Math.sin(q*9-u*30)*amp*(1-q*.4)*(1-swC((u-.15)/.3));pts.push([e.hx+ux*d+px*off,e.hy+uy*d+py*off])}return pts};
+/* Bow of Odysseus: one big ENERGY ARROW is loosed from the bow, streaks through the target and bursts */
+T.gandiva=function(e,k){const t=e.t,C=pal(k);if(t<.3)window._bowFly=performance.now();const u=t-.02;if(u<0)return;const a=1-swC((u-.8)/.34),fy=e.y+28,dx=e.x-e.hx,dy=e.y-e.hy,D=Math.hypot(dx,dy)||1,ux=dx/D,uy=dy/D,ang=Math.atan2(dy,dx),s=swE(u/.14),len=D+260,hx=e.hx+ux*len*s,hy=e.hy+uy*len*s;
+ ctx.globalCompositeOperation='lighter';swGlow(hx,hy,70,'111,232,255',.7*(1-swC((u-.2)/.2)));ctx.globalCompositeOperation='source-over';
+ const tl=Math.min(len*s,170);swSlash(hx-ux*tl/2,hy-uy*tl/2,ang,tl,9*(1-swC((u-.14)/.3)),C[0],'#ffffff',1-swC((u-.16)/.25));
+ if(u<.3){ctx.save();ctx.translate(hx,hy);ctx.rotate(ang);ctx.shadowColor=C[0];ctx.shadowBlur=18;swPoly('#e6fdff',[[26,0],[-4,-11],[6,0],[-4,11]]);ctx.restore()}
+ if(u>.1){const v=u-.1,b=1-swC((v-.7)/.34);swGlow(e.x,e.y,150,'111,232,255',.55*b);swRing(e.x,fy,12+swE(v/.4)*110,C[0],5,b);impact(e,k,v,b,34)}};
+/* Sunwheel of Icarus: the wheel LEAVES the hand, spins out through the target and flies back */
+T.chakra=function(e,k){const t=e.t,C=pal(k),p=t/.8;
+ if(p<1){window._chkFly=performance.now();const sN=Math.sin(p*Math.PI);
+  for(let g=3;g>=0;g--){const pg=Math.max(0,p-g*.025),sg=Math.sin(pg*Math.PI),x=e.hx+(e.x-e.hx)*sg,y=e.hy-14+(e.y-e.hy+14)*sg+Math.sin(pg*Math.PI*2)*-14;
+   ctx.save();ctx.translate(x,y);ctx.rotate(t*46-g*.6);ctx.globalAlpha=g?.22/g:1;ctx.shadowColor=C[0];ctx.shadowBlur=g?0:16;ctx.fillStyle=C[0];ctx.beginPath();for(let j=0;j<24;j++){const rr=j%2?14:22,aa=j*.2618;ctx.lineTo(Math.cos(aa)*rr,Math.sin(aa)*rr)}ctx.closePath();ctx.fill();
+   if(!g){ctx.shadowBlur=0;ctx.fillStyle='#2a0e04';ctx.beginPath();ctx.arc(0,0,8,0,6.3);ctx.fill();ctx.strokeStyle='#ffffff';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(0,0,13,0,6.3);ctx.stroke()}ctx.restore()}}
+ const v=t-.4;if(v>0){const a=1-swC((v-.6)/.34),fy=e.y+28;ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,150,rgbOf(k),.5*a);ctx.globalCompositeOperation='source-over';swRing(e.x,fy,12+swE(v/.4)*110,C[0],5,a);impact(e,k,v,a,32)}};
+/* Bo of Musashi: the staff slides out to twice its length and cracks the target */
+T.lyre=function(e,k){const t=e.t,C=pal(k);swArc(e,86,[C[2],C[0],C[1]]);const u=t-.1;if(u<0)return;const a=1-swC((u-.7)/.34),fy=e.y+28,dx=e.x-e.hx,dy=e.y-e.hy,D=Math.hypot(dx,dy)||1,ux=dx/D,uy=dy/D,ang=Math.atan2(dy,dx),g=swE(u/.08),len=(D+90)*g;
+ swSlash(e.hx+ux*len/2,e.hy+uy*len/2,ang,len,10*(1-swC((u-.25)/.4)),C[0],'#ffffff',1-swC((u-.3)/.3));swSlash(e.hx+ux*len*.5,e.hy+uy*len*.5,ang,len,5,'#d4af37','#fff7c0',1-swC((u-.3)/.3));
+ ctx.save();ctx.globalAlpha=a*.9;ctx.strokeStyle=C[1];ctx.lineWidth=5;ctx.shadowColor=C[0];ctx.shadowBlur=12;const R=26+swE(u/.3)*70,ph=u*16;ctx.beginPath();ctx.ellipse(e.x,e.y,R,R*.45,0,ph,ph+3.6);ctx.stroke();ctx.restore();
+ swRing(e.x,fy,12+swE(u/.4)*105,C[0],5,a);impact(e,k,u,a,30)};
+/* Freikugel: three cursed green bullets from the muzzle, each with a flash and a tracer */
+T.aegis=function(e,k){const t=e.t,C=pal(k),dx=e.x-e.hx,dy=e.y-(e.hy-4),L0=Math.hypot(dx,dy)||1,ux=dx/L0,uy=dy/L0,ang=Math.atan2(dy,dx),mx=e.hx+ux*48,my=e.hy-4+uy*48,u=t-.04;if(u<0)return;const a=1-swC((u-.7)/.34),fy=e.y+28;
+ for(let i=0;i<3;i++){const v=u-i*.11;if(v<0)continue;ctx.globalCompositeOperation='lighter';swGlow(mx,my,70,'180,255,150',.9*(1-swC(v/.1)));ctx.globalCompositeOperation='source-over';
+  const g=swE(v/.07),len=(Math.max(20,L0-48)+240)*g;swSlash(mx+ux*len/2,my+uy*len/2,ang,len,5*(1-swC((v-.08)/.3)),C[0],'#ffffff',1-swC((v-.2)/.3));
+  if(v>.05){const w=v-.05,b=1-swC((w-.4)/.3);swRing(e.x+(i-1)*8,fy,8+swE(w/.3)*(50+i*14),C[0],3,b)}}
+ impact(e,k,u-.05,a,30)};
+/* Gleipnir Chainblade: the chain whips out in a wave, the blade snaps onto the target */
+T.vajra=function(e,k){const t=e.t,C=pal(k);swArc(e,96,[C[2],C[0],C[1]]);const u=t-.14;if(u<0)return;const a=1-swC((u-.7)/.34),fy=e.y+28,P0=whipPath(e,u,90,26);
+ ctx.save();ctx.globalAlpha=a;ctx.shadowColor=C[0];ctx.shadowBlur=10;P0.forEach((p,i)=>{if(i%2==0){ctx.fillStyle=i%4?'#e8ecf8':'#8a92ac';ctx.beginPath();ctx.arc(p[0],p[1],3.4,0,6.3);ctx.fill()}});
+ const q=P0[24],r=P0[22];ctx.translate(q[0],q[1]);ctx.rotate(Math.atan2(q[1]-r[1],q[0]-r[0]));swPoly('#f4f8ff',[[0,-6],[38,0],[0,6],[-7,0]]);ctx.restore();
+ swSlash(e.x,e.y,.4*e.f,200*swE(u/.07),8*(1-swC((u-.1)/.3)),C[0],'#ffffff',a);
+ if(u>.08)swRing(e.x,fy,10+swE((u-.08)/.4)*100,'#ffffff',5,a);impact(e,k,u,a,30)};
+/* Sanjiegun of Zhao Yun: the three sections whip out and snap straight, bladed tip cutting through */
+T.kery=function(e,k){const t=e.t,C=pal(k);swArc(e,100,[C[2],C[0],C[1]]);swArc(e,80,[C[2],C[0],C[1]],.08,.5);const u=t-.14;if(u<0)return;const a=1-swC((u-.75)/.34),fy=e.y+28,P0=whipPath(e,u,70,34);
+ ctx.save();ctx.globalAlpha=a;ctx.lineCap='round';[[0,7,'#5a3a1c'],[9,15,'#8a6a40'],[17,23,'#5a3a1c']].forEach(([i0,i1,col])=>{ctx.beginPath();for(let i=i0;i<=i1;i++){i==i0?ctx.moveTo(P0[i][0],P0[i][1]):ctx.lineTo(P0[i][0],P0[i][1])}ctx.strokeStyle='#0c0a10';ctx.lineWidth=11;ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=7;ctx.stroke();ctx.strokeStyle='#d4af37';ctx.lineWidth=2;ctx.stroke()});
+ const q=P0[24],r=P0[22];ctx.translate(q[0],q[1]);ctx.rotate(Math.atan2(q[1]-r[1],q[0]-r[0]));ctx.shadowColor=C[0];ctx.shadowBlur=12;swPoly('#f4f8ff',[[0,-7],[44,0],[0,7],[-6,0]]);ctx.restore();
+ swSlash(e.x,e.y,-.5*e.f,240*swE(u/.07),12*(1-swC((u-.1)/.3)),C[0],'#ffffff',a);
+ swRing(e.x,fy,12+swE(u/.4)*115,C[0],5,a);impact(e,k,u,a,32)};
 T.flail1=T.flail2=T.flail;
 for(const k of Object.keys(WX)){const f=T[k];if(f){SWDRAW[k]=e=>f(e,k);SW_DUR[k]=(k=='naginata'?1.5:1.25)}}
 /* the 9 mythic recolours each get their OWN effect (no two share one) */
@@ -10121,7 +10117,7 @@ function pvSkin(cv,g,k,t){const cx=52;bg(g,cx);const sk=SKINS[k];
 /* ---- blades: drawn with the game's own blade art (weaponDraw), on the knight in the armour you have equipped ---- */
 function pvWpn(cv,g,k,t){const cx=44,skin=shopS().eq.skin;bg(g,cx);
  DJ.pv(g,skin,cx+2,FY-81,t,0);const fcx=knight(g,cx,skin,t);DJ.tex(g,skin,(skin&&skin!='none')?SPR_OLD.idle:SPR_NEW.idle,Math.floor(t*10)%10,fcx-60*SC,FY-80*SC,120*SC,80*SC,'i');DJ.pv(g,skin,cx+2,FY-81,t,1);if(!k||!WPNS[k])return;
- g.save();g.translate(fcx+5,FY-41);g.rotate(.55+Math.sin(t*2)*.03);if(k=='halberd')g.rotate(1.35);if(k=='tidal')g.scale(1.2,1.2);if(k=='slay')g.scale(1.45,1.45);if(k=='void')g.scale(1.2,1.2);if(BIG[k]){const q=BIG[k]*.92;g.scale(q,q)}{if(k=='scythe')g.translate(-10,8);const pq={scythe:.34,hammer:.62,waxe:.5,trident:.44,mace:.46,arcstaff:.66,halberd:1.05,katana:.8,flail:.85,vemb:.55,gandiva:.7,kery:.52,vajra:.85,chakra:.95,lyre:.85,aegis:.95}[k];if(pq)g.scale(pq,pq)}wdFor(cv,g)(k,t);g.restore()}
+ g.save();g.translate(fcx+5,FY-41);g.rotate(.55+Math.sin(t*2)*.03);if(k=='halberd')g.rotate(1.35);if(k=='tidal')g.scale(1.2,1.2);if(k=='slay')g.scale(1.45,1.45);if(k=='void')g.scale(1.2,1.2);if(BIG[k]){const q=BIG[k]*.92;g.scale(q,q)}{if(k=='scythe')g.translate(-10,8);const pq={scythe:.34,hammer:.62,waxe:.5,trident:.44,mace:.46,arcstaff:.66,halberd:1.05,katana:.8,flail:.85,vemb:.55,gandiva:.7,kery:.62,vajra:.8,chakra:.95,lyre:.55,aegis:.95}[k];if(pq)g.scale(pq,pq)}wdFor(cv,g)(k,t);g.restore()}
 /* ---- pets: the game's own creature art (petCreature / horseDraw) re-bound to the preview canvas, auto-fitted so a T-Rex and a crow both fit ---- */
 let _pmk=null;const PFIT={},PFLY={crow:1,dragon:1,phoenix:1,bison:1};
 function petMk(){if(!_pmk)_pmk=new Function('ctx',[petCreature,petCreature0,horseDraw0,horseDraw,hfTexture,hfTint].map(f=>f.toString()).join('\n')+'\nreturn{pc:petCreature,hd:horseDraw}');return _pmk}
