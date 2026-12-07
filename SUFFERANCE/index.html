@@ -7352,7 +7352,8 @@ SHOP_ITEMS.orb.p=200;SHOP_ITEMS.key.p=1000;   // fixed prices chosen by hand
 // every one-time item gets its own price: when two items would cost the same, the later one goes up in steps of 25 until nobody shares a price
 {const all=[];[SMOVES,SKINS,WPNS,PETS,SHOP_ITEMS].forEach(L=>Object.keys(L).forEach(k=>{if(L[k].p>0)all.push(L[k])}));
  all.sort((x,y)=>x.p-y.p);let last=0;all.forEach(i=>{if(i.p<=last)i.p=last+25;last=i.p})}
-function shopS(){if(!S.shop)S.shop={};const h=S.shop;h.inv=h.inv||{};h.own=h.own||{};h.eq=h.eq||{};if(h.own.petrfrog){delete h.own.petrfrog;h.own.petraccoon=1}if(h.eq.pet=='rfrog')h.eq.pet='raccoon';return h}
+const OLDW={fvio:'gandiva',igold:'kery',bvio:'vajra',sjade:'chakra',irose:'lyre',hazu:'aegis'};
+function shopS(){if(!S.shop)S.shop={};const h=S.shop;h.inv=h.inv||{};h.own=h.own||{};h.eq=h.eq||{};for(const o in OLDW){if(h.own['wpn'+o]){h.own['wpn'+OLDW[o]]=1;delete h.own['wpn'+o]}if(h.eq.wpn==o)h.eq.wpn=OLDW[o]}if(h.own.petrfrog){delete h.own.petrfrog;h.own.petraccoon=1}if(h.eq.pet=='rfrog')h.eq.pet='raccoon';return h}
 let shopTab='items',shopPaused=0;
 function shopGold(){const g=document.querySelector('#gold');if(g)g.textContent='🪙 '+S.gold}
 function shopHTML(){const h=shopS(),row=(n,d,r,pv)=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid #3a3a2a;border-radius:6px;margin:6px 0${pv&&pv[0]=='p'?';flex-wrap:wrap':''}"><div style="display:flex;gap:10px;align-items:center;min-width:0${pv&&pv[0]=='p'?';flex:1 1 230px':''}">${pv?`<canvas class="pv" data-pv="${pv}" title="Preview"></canvas>`:''}<div style="font-size:15px"><b>${n}</b><div style="font-size:14px;line-height:1.35;color:#d4d4d8;margin-top:2px">${d||''}</div></div></div>${r}</div>`,btn=(a,t,ok)=>`<button data-a="${a}" style="padding:4px 10px;border-radius:5px;background:${ok?'#14532d':'#27272a'};color:${ok?'#bbf7d0':'#71717a'};white-space:nowrap">${t}</button>`;let o='';
@@ -9074,9 +9075,9 @@ const WV={
  fvio:['flame',250,'🔥 Laevateinn','Streak reward. Norse myth: the fire-sword Laevateinn, tied to Loki and the fire giant Surtr.'],
  igold:['ice',-140,'☀️ Claíomh Solais','Streak reward. Irish myth: the Sword of Light of the Tuatha Dé Danann.'],
  irose:['ice',110,'🌹 Durendal','Streak reward. Charlemagne legend: the sword of the paladin Roland.'],
- bvio:['bolt',215,'🌙 Zulfiqar','Streak reward. Islamic tradition: the legendary sword of Imam Ali.'],
+ bvio:['bolt',215,'🌙 Zulfiqar','Streak reward. a legendary forked sword.'],
  sjade:['sakura',200,'🐉 Totsuka-no-Tsurugi','Streak reward. Japanese myth: the sword of the storm god Susanoo that slew the serpent Yamata no Orochi.'],
- hazu:['holy',200,'👼 Sword of Michael','Streak reward. Revelation 12:7: the archangel Michael and his angels go to war against the dragon.']
+ hazu:['holy',200,'👼 Sword of Michael','Streak reward. a blade of white-blue light.']
 };
 for(const k in WV){const [b,deg,n,d]=WV[k],B=WPNS[b],rgb=B.rgb.split(',').map(Number),r2=hs(rgb,deg);
  WPNS[k]={n,p:0,d,c:hex(r2),rgb:r2.join(','),st:1,base:b};WPAL[k]=WPAL[b].map(c=>hs(c,deg));if(BIG[b])BIG[k]=BIG[b];NEWW.add(k);WVAR[k]={b,f:TINT[k]||'hue-rotate('+deg+'deg)'}}
@@ -9090,16 +9091,16 @@ const WX={
  arcstaff:['🐒 Ruyi Jingu Bang','Streak reward. Chinese myth: the golden staff of Sun Wukong, the Monkey King, in Journey to the West.','#ffd84a','255,216,74',[[150,100,10],[255,216,74],[255,250,210]]],
  rapier:['🦅 Macuahuitl','Streak reward. Aztec war and myth: the toothed sword-club of the eagle warriors, set with obsidian blades.','#ff9a30','255,154,48',[[60,62,74],[255,154,48],[255,240,200]]],
  halberd:['🪭 Bajiao Shan','Streak reward. Chinese myth: the great fan of Princess Iron Fan in Journey to the West, said to put out the Flaming Mountains.','#e8302a','232,48,42',[[120,10,10],[232,48,42],[255,220,150]]],
- vemb:['🪓 Parashu of Parashurama','Streak reward. Hindu myth: the single-bladed axe that Shiva gave to Parashurama.','#ff7a2a','255,122,42',[[50,54,70],[201,207,228],[255,196,150]]],
+ vemb:['🪓 Parashu of Parashurama','Streak reward. Legend: the single-bladed axe of the warrior-sage Parashurama.','#ff7a2a','255,122,42',[[50,54,70],[201,207,228],[255,196,150]]],
  flail:['⚔️ Ganjiang & Moye','Streak reward. Chinese legend: the twin swords forged by the smith Ganjiang and his wife Moye. One in each hand: two-handed.','#7ffff0','127,255,240',[[30,100,100],[127,255,240],[235,255,252]]],
  naginata:['🌸 Iwatōshi','Streak reward. Japanese legend: the naginata of the warrior monk Benkei, said to be able to pierce solid rock.','#a8c8ff','168,200,255',[[60,76,110],[168,200,255],[245,250,255]]],
  xiuh:['🐍 Xiuhcoatl Blaster','Streak reward. Aztec myth: the Fire Serpent, the turquoise weapon of the sun god Huitzilopochtli. It fires a blazing beam.','#2fe6d0','47,230,208',[[10,80,90],[47,230,208],[255,240,200]]],
- gandiva:['🏹 Gandiva','Streak reward. Hindu myth: the divine bow of Arjuna, given to him by the fire god Agni. Its quiver never runs dry.','#ffd24a','255,210,74',[[110,60,10],[255,210,74],[255,245,200]]],
- kery:['🪽 Kerykeion','Streak reward. Greek myth: the winged staff of Hermes, the messenger of the gods, entwined by two serpents.','#3ddc84','61,220,132',[[20,80,50],[61,220,132],[255,240,180]]],
- vajra:['⚡ Vajra','Streak reward. Hindu and Buddhist myth: the thunderbolt of Indra, king of the gods, forged from the bones of the sage Dadhichi.','#6fc8ff','111,200,255',[[30,50,110],[111,200,255],[240,250,255]]],
- chakra:['🌀 Sudarshana Chakra','Streak reward. Hindu myth: the spinning razor-edged discus of Vishnu, which always returns to its master.','#ff9a30','255,154,48',[[120,40,10],[255,154,48],[255,240,190]]],
- lyre:['🎶 Lyre of Orpheus','Streak reward. Greek myth: the lyre whose music charmed beasts, trees and even the rulers of the Underworld.','#ff7bd5','255,123,213',[[90,30,90],[255,123,213],[200,250,255]]],
- aegis:['🛡️ Aegis of Athena','Streak reward. Greek myth: the shield of Athena, set with the snake-haired head of Medusa that turns foes to stone.','#c9d4e8','201,212,232',[[60,60,80],[201,212,232],[255,236,170]]],
+ gandiva:['🏹 Bow of Odysseus','Streak reward. Greek epic: the great bow that no suitor could string. Only its true master could draw it.','#ffd24a','255,210,74',[[110,60,10],[255,210,74],[255,245,200]]],
+ kery:['🪽 Kerykeion','Streak reward. Greek legend: the winged staff of the swift messenger Hermes, entwined by two serpents.','#3ddc84','61,220,132',[[20,80,50],[61,220,132],[255,240,180]]],
+ vajra:['⚡ Keraunos','Streak reward. Greek legend: the thunderbolt hammered out by the Cyclopes in their forge.','#6fc8ff','111,200,255',[[30,50,110],[111,200,255],[240,250,255]]],
+ chakra:['🌀 Discus of Perseus','Streak reward. Greek legend: the spinning bronze discus thrown by the hero Perseus.','#ff9a30','255,154,48',[[120,40,10],[255,154,48],[255,240,190]]],
+ lyre:['🎶 Lyre of Orpheus','Streak reward. Greek legend: the lyre whose music charmed wild beasts, trees and even stone.','#ff7bd5','255,123,213',[[90,30,90],[255,123,213],[200,250,255]]],
+ aegis:['🛡️ Shield of Perseus','Streak reward. Greek legend: the polished bronze shield that let Perseus face the snake-haired Medusa without being turned to stone.','#c9d4e8','201,212,232',[[60,60,80],[201,212,232],[255,236,170]]],
  gungnir:['🔱 Gungnir','Streak reward. Norse myth: the spear of Odin, forged by the dwarves. It never misses its mark.','#8fd0ff','143,208,255',[[40,70,120],[143,208,255],[240,250,255]]]};
 for(const k in WX){const [n,d,c,rgb,pal]=WX[k];WPNS[k]={n,p:0,d,c,rgb,st:1};WPAL[k]=pal;NEWW.add(k)}
 
@@ -9337,6 +9338,7 @@ for(const k in WV){SW_DUR[k]=1.3;const f=V[k];SWDRAW[k]=f?e=>f(e):SWDRAW[WV[k][0
 const SBIG=1.45;
 for(const k of [...Object.keys(WX),...Object.keys(WV)]){const f=SWDRAW[k];if(!f)continue;SWDRAW[k]=e=>{ctx.save();ctx.translate(e.x,e.y);ctx.scale(SBIG,SBIG);ctx.translate(-e.x,-e.y);try{f(Object.assign({},e,{hx:e.x+(e.hx-e.x)/SBIG,hy:e.y+(e.hy-e.y)/SBIG}))}finally{ctx.restore()}}}
 })();
+;['fvio','igold','irose','bvio','sjade','hazu'].forEach(k=>{delete WPNS[k]});   // the six recolour blades are retired
 try{shopRender()}catch(e){}
 })();
 function wSheet(){SKOFF=1;try{return wSheet0()}finally{SKOFF=0}}
