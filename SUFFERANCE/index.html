@@ -8280,7 +8280,8 @@ function swArc(e,r,cols,delay,tilt){const t=e.t-(delay||0);if(t<0||t>.42)return;
  ctx.restore()}
 function swSlash(x,y,ang,len,w,col,core,a){if(a<=0||len<=0)return;ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.globalAlpha=a;ctx.shadowColor=col;ctx.shadowBlur=16;
  swPoly(col,[[-len/2,0],[0,-w],[len/2,0],[0,w]]);ctx.shadowBlur=0;swPoly(core,[[-len*.46,0],[0,-w*.38],[len*.46,0],[0,w*.38]]);ctx.restore()}
-function swRing(x,y,rx,col,w,a){if(a<=0)return;ctx.globalAlpha=a;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.ellipse(x,y,rx,rx*.3,0,0,6.3);ctx.stroke();ctx.globalAlpha=1}
+function swRing(x,y,rx,col,w,a){return;   // ground rings removed on purpose
+ if(a<=0)return;ctx.globalAlpha=a;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.ellipse(x,y,rx,rx*.3,0,0,6.3);ctx.stroke();ctx.globalAlpha=1}
 function swSparks(e,u,n,cols,spd,grav,sz){if(u<0||u>1)return;for(let i=0;i<n;i++){const a=swR(e.seed,i)*6.283,v=spd*(.35+swR(e.seed,i+50)),x=e.x+Math.cos(a)*v*u,y=e.y+Math.sin(a)*v*u*.75+grav*u*u,s=sz*(1-u)+.6;
  ctx.globalAlpha=1-u;ctx.fillStyle=cols[i%cols.length];swPoly(ctx.fillStyle,[[x,y-s*1.6],[x+s*.7,y],[x,y+s*1.6],[x-s*.7,y]])}ctx.globalAlpha=1}
 function swFlame(x,y,h,w,sway,a){ctx.globalAlpha=a;for(const [c,q] of [['#d91e05',1],['#ff7a10',.7],['#ffd53a',.44],['#fff6c8',.2]]){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x-w*q,y);ctx.quadraticCurveTo(x-w*q*1.1,y-h*q*.5,x+sway*q,y-h*q);ctx.quadraticCurveTo(x+w*q*.3,y-h*q*.55,x+w*q,y);ctx.quadraticCurveTo(x,y+w*q*.7,x-w*q,y);ctx.fill()}ctx.globalAlpha=1}
@@ -9234,6 +9235,7 @@ const flash=(a,c)=>{if(a>0){ctx.fillStyle='rgba('+c+','+a.toFixed(2)+')';ctx.fil
 const twinkle=(x,y,r,col,a)=>{if(a<=0||r<=0)return;ctx.save();ctx.globalAlpha=Math.min(1,a);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x,y-r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.quadraticCurveTo(x,y,x,y+r);ctx.quadraticCurveTo(x,y,x-r,y);ctx.quadraticCurveTo(x,y,x,y-r);ctx.fill();ctx.restore()};
 const flare=(x,y,L,a,col)=>{if(a<=0||L<=0)return;ctx.save();ctx.globalAlpha=Math.min(1,a);ctx.globalCompositeOperation='lighter';let g=ctx.createLinearGradient(x-L,y,x+L,y);g.addColorStop(0,'rgba('+col+',0)');g.addColorStop(.5,'rgba('+col+',1)');g.addColorStop(1,'rgba('+col+',0)');ctx.fillStyle=g;ctx.fillRect(x-L,y-3,2*L,6);g=ctx.createLinearGradient(x,y-L*.7,x,y+L*.7);g.addColorStop(0,'rgba('+col+',0)');g.addColorStop(.5,'rgba('+col+',1)');g.addColorStop(1,'rgba('+col+',0)');ctx.fillStyle=g;ctx.fillRect(x-2,y-L*.7,4,L*1.4);ctx.restore()};
 const shards=(e,v,n,col,r,a)=>{if(a<=0)return;ctx.save();ctx.globalAlpha=Math.min(1,a);ctx.fillStyle=col;for(let i=0;i<n;i++){const an=swR(e.seed,i)*6.283,d=swE(v/.5)*r*(.5+swR(e.seed,i+9)*.7);ctx.save();ctx.translate(e.x+Math.cos(an)*d,e.y+Math.sin(an)*d*.7);ctx.rotate(an+v*8);ctx.beginPath();ctx.moveTo(-6,-2);ctx.lineTo(9,0);ctx.lineTo(-6,2);ctx.fill();ctx.restore()}ctx.restore()};
+window.__fx={rays,flare,twinkle,shards,flash};
 /* Bow of Odysseus: the bow charges, one huge energy arrow streaks out wrapped in a spiral, bursts in rays and split arrows rain down */
 T.gandiva=function(e,k){const t=e.t,C=pal(k);if(t<.35)window._bowFly=performance.now();
  const dx=e.x-e.hx,dy=e.y-e.hy,D=Math.hypot(dx,dy)||1,ux=dx/D,uy=dy/D,px=-uy,py=ux,ang=Math.atan2(dy,dx);
@@ -9300,7 +9302,7 @@ T.gungnir=function(e,k){const t=e.t,C=pal(k);swArc(e,88,['#ffffff','#b9a2ff','#6
  for(let i=0;i<9;i++){const v=u-.06-i*.035;if(v<0||v>.5)continue;const r=swE(v/.12),y=-40+(fy-6+40)*r,x=e.x+(i-4)*28-(1-r)*70,al=a*(1-swC((v-.35)/.15));ctx.save();ctx.globalAlpha=al;swPoly('rgba(170,140,255,.6)',[[x,y],[x-8,y-30],[x-44,y-130],[x+6,y-30]]);swPoly('rgba(255,160,90,.7)',[[x,y],[x-4,y-20],[x-24,y-80],[x+3,y-20]]);ctx.shadowColor='#ffffff';ctx.shadowBlur=14;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,5,0,6.3);ctx.fill();ctx.restore()}
  const bh=swE(u/.2)*(1-swC((u-.65)/.25));if(bh>0){ctx.save();ctx.translate(e.x,e.y);ctx.scale(1,.42);ctx.rotate(u*3);const R=26+bh*58,gr=ctx.createRadialGradient(0,0,R*.3,0,0,R);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.45,'rgba(0,0,0,.9)');gr.addColorStop(.62,'rgba(255,150,60,.95)');gr.addColorStop(.8,'rgba(170,90,255,.7)');gr.addColorStop(1,'rgba(90,40,200,0)');ctx.globalAlpha=bh;ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,0,R,0,6.3);ctx.fill();ctx.restore();
   for(let i=0;i<24;i++){const q=(u*1.6+i/24)%1,an=i*1.1+q*7,r=(1-q)*150;ctx.fillStyle=i%2?'#ffffff':'#b9a2ff';ctx.globalAlpha=bh*Math.sin(q*Math.PI);ctx.beginPath();ctx.arc(e.x+Math.cos(an)*r,e.y+Math.sin(an)*r*.45,2.2,0,6.3);ctx.fill()}ctx.globalAlpha=1}
- ctx.save();ctx.translate(e.x,fy);ctx.scale(1,.34);ctx.globalAlpha=a;const RR=30+swE(u/.3)*110;ctx.strokeStyle='rgba(190,170,255,.7)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,RR,0,6.3);ctx.stroke();ctx.beginPath();for(let i=0;i<=9;i++){const an=i*.698+u*1.2;i?ctx.lineTo(Math.cos(an)*RR*.8,Math.sin(an)*RR*.8):ctx.moveTo(Math.cos(an)*RR*.8,Math.sin(an)*RR*.8)}ctx.stroke();for(let i=0;i<9;i++){const an=i*.698+u*1.2;ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(Math.cos(an)*RR*.8,Math.sin(an)*RR*.8,4,0,6.3);ctx.fill()}ctx.restore();
+ 
  [['#ff9a60',9,1],['#60c8ff',6,-1.6]].forEach(([col,r,sp],i)=>{const an=u*4*sp+i*2,R=60+i*34,px2=e.x+Math.cos(an)*R,py2=e.y+Math.sin(an)*R*.4;ctx.globalAlpha=a*.9*swE(u/.2);ctx.fillStyle=col;ctx.beginPath();ctx.arc(px2,py2,r,0,6.3);ctx.fill();ctx.fillStyle='rgba(0,0,40,.35)';ctx.beginPath();ctx.arc(px2+r*.3,py2+r*.2,r*.8,0,6.3);ctx.fill()});ctx.globalAlpha=1;
  flare(e.x,e.y,210*swE(u/.1),a*(1-swC(u/.45)),'200,180,255');swRing(e.x,fy,12+swE(u/.35)*140,'#b9a2ff',5,a);swRing(e.x,fy,8+swE((u-.05)/.35)*95,'#ffffff',3,a);impact(e,k,u,a,40)};
 T.flail1=T.flail2=T.flail;
@@ -9360,8 +9362,15 @@ hazu(e){const t=e.t;swArc(e,96,['#2a8fb8','#9fe8ff','#ffffff']);const u=t-.14;if
  swRing(e.x,fy,12+swE(u/.4)*110,'#9fe8ff',5,a);swRing(e.x,e.y-70,10+swE(u/.4)*60,'#ffffff',3,a);swSparks(e,u/.8,30,['#9fe8ff','#ffffff'],140,-25,3.8)}};
 for(const k in WV){SW_DUR[k]=1.3;const f=V[k];SWDRAW[k]=f?e=>f(e):SWDRAW[WV[k][0]]}
 /* make every streak swing effect BIGGER: scaled up around the target, with the sword hand kept where it really is */
-const SBIG=1.45;
-for(const k of [...Object.keys(WX),...Object.keys(WV)]){const f=SWDRAW[k];if(!f)continue;SWDRAW[k]=e=>{ctx.save();ctx.translate(e.x,e.y);ctx.scale(SBIG,SBIG);ctx.translate(-e.x,-e.y);try{f(Object.assign({},e,{hx:e.x+(e.hx-e.x)/SBIG,hy:e.y+(e.hy-e.y)/SBIG}))}finally{ctx.restore()}}}
+const SBIG=1.7;
+const BDLY={chakra:.4,aegis:.25,gandiva:.22};
+/* universal extra layer for every streak weapon: big glow, spinning light rays, lens flare, a spark shower and rising twinkles in the weapon's own colours */
+const bonus=(e,k)=>{const F=window.__fx;if(!F)return;const C=pal(k),u=e.t-(BDLY[k]||.1);if(u<0||u>1.3)return;const a=1-swC((u-.7)/.5),r=rgbOf(k);
+ ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,260*swE(u/.15),r,.45*a);ctx.globalCompositeOperation='source-over';
+ F.rays(e.x,e.y,16,14,60+swE(u/.2)*170,'rgba('+r+',.7)',a*(1-swC(u/.55)),u*1.6);F.flare(e.x,e.y,230*swE(u/.1),a*(1-swC(u/.45)),r);
+ swSparks(e,u/1.0,46,[C[0],C[1],'#ffffff'],230,50,4.6);
+ for(let i=0;i<14;i++){const v=swC(u/1-swR(e.seed,i+30)*.3);F.twinkle(e.x+(swR(e.seed,i+40)-.5)*260,e.y+10-v*(70+swR(e.seed,i+60)*90),4+swR(e.seed,i+70)*6,i%2?'#ffffff':C[0],a*Math.sin(v*Math.PI))}};
+for(const k of [...Object.keys(WX),...Object.keys(WV)]){const f=SWDRAW[k];if(!f)continue;SWDRAW[k]=e=>{ctx.save();ctx.translate(e.x,e.y);ctx.scale(SBIG,SBIG);ctx.translate(-e.x,-e.y);try{const e2=Object.assign({},e,{hx:e.x+(e.hx-e.x)/SBIG,hy:e.y+(e.hy-e.y)/SBIG});f(e2);bonus(e2,k)}finally{ctx.restore()}}}
 })();
 ;['fvio','igold','irose','bvio','sjade','hazu'].forEach(k=>{delete WPNS[k]});   // the six recolour blades are retired
 try{shopRender()}catch(e){}
