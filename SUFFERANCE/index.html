@@ -1296,7 +1296,7 @@ sync();
                 </section>
 
                 <!-- Tab: Game Mode (placeholder: the modes get added later into #gm-modes) -->
-                <section id="t-m" hidden class="space-y-6 text-center py-8">
+                <section id="t-m" hidden class="space-y-6 py-8">
                     <h3 class="title-font text-lg font-bold text-emerald-400 border-b border-emerald-950 pb-2 text-left">🎮 Game Mode</h3>
                     <div id="gm-modes" class="flex flex-col items-center gap-3">
                         <button id="gm-soon" type="button" disabled class="w-full max-w-xs bg-zinc-800 text-zinc-400 font-bold py-4 px-6 rounded-lg border border-zinc-700 title-font text-lg cursor-not-allowed">🚧 Coming Soon</button>
@@ -2741,19 +2741,37 @@ ${G}
 
 
         function start(){if(SAVED){galResume();return}if(G&&!G.gal&&!G.ended&&G.deaths>0){S.mem.runs++;S.mem.ld=G.deaths;save()}G=null;keys={};startRun()}   // every click on Descend re-rolls: the questions are shuffled into a new order and every room is generated again
-        function startRun(gq){   // gq = a question: this is a Death Gallery replay (one plain room, nothing counts)
+        function startRun(gq,only){   // gq = a question: this is a Death Gallery replay (one plain room, nothing counts). only = a list of questions: a RETRY quiz of the ones you missed
             const d=S.decks[S.deck];
             if(!gq&&(!d||!d.qs.length))return;
-            let rooms=gq?[{q:gq}]:sh(onlyTypes(d.qs)).map(q=>({q}));   // every question in the deck gets a room
+            let rooms=gq?[{q:gq}]:sh(onlyTypes(only&&only.length?only:d.qs)).map(q=>({q}));   // every question in the deck gets a room
             // one boss room at the very end: the question list is chosen at the gate
             if(!gq)rooms.push({q:null,boss:1,qs:null,qi:0,mode:null});
-            G={gal:gq?1:0,rooms,mq:new Map(),rv:new Map(),rvo:[],stains:[],bl:[],rem:[],i:0,deaths:0,tries:0,right:0,t0:performance.now(),pr:rnd(PR),hx:150,hy:320,face:1,cd:0,sw:0,pj:[],bn:[],hearts:[],xg:0,bar:[],fl:[],cn:[],deb:[],ka:1,fin:0,ct:0,maxX:470};
+            G={gal:gq?1:0,retry:(!gq&&only&&only.length)?1:0,nem:(only&&only.nem)||[],rooms,mq:new Map(),rv:new Map(),rvo:[],stains:[],bl:[],rem:[],i:0,deaths:0,tries:0,right:0,t0:performance.now(),pr:rnd(PR),hx:150,hy:320,face:1,cd:0,sw:0,pj:[],bn:[],hearts:[],xg:0,bar:[],fl:[],cn:[],deb:[],ka:1,fin:0,ct:0,maxX:470};
             $('#bc').style.display='none';
             $('#hub').classList.remove('on');$('#score').classList.remove('on');$('#run').classList.add('on');
             $('#respawn-hint').style.display='none';
             mkRoom();last=performance.now();requestAnimationFrame(loop);
         }
         $('#play').onclick=start;
+        /* GAME MODES TAB: a responsive grid of big cards. To add a mode later, add ONE line to GM_MODES below:
+           {id:'key', icon:'🔁', name:'Name', color:'#fbbf24', desc:'What it does.', key:'S-field-name'}   (key = the true/false value saved in your save file) */
+        const GM_MODES=[
+            {id:'retry',icon:'⚔️',name:'Redemption',color:'#fbbf24',key:'gmRetry',desc:'Finish a run with wrong answers and the Demon Lord sends you back into a quiz of ONLY the questions you missed. At the end he is waiting for a rematch, with the questions that beat you more than once. Beat him for the secret Redemption ending (zero deaths = the perfect one). No gold in Redemption. With this OFF you still get a "Redeem" button on your results.'}
+        ];
+        function gmRender(){
+            const box=$('#gm-modes');if(!box)return;
+            box.className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 w-full text-left';
+            box.innerHTML=GM_MODES.map(m=>{const on=!!S[m.key];return `<div class="rounded-2xl p-5 flex flex-col gap-3 h-full" style="border:2px solid ${on?'#34d399':m.color+'55'};background:linear-gradient(160deg,#1c211e,#0f1311);box-shadow:${on?'0 0 22px rgba(52,211,153,.25)':'none'}">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0"><div class="text-4xl shrink-0">${m.icon}</div><div class="title-font text-xl font-bold leading-tight" style="color:${m.color}">${m.name}</div></div>
+                    <button type="button" data-gm="${m.id}" class="shrink-0 px-5 py-2 rounded-xl font-extrabold text-base border-2 ${on?'bg-emerald-600 border-emerald-300 text-white':'bg-zinc-800 border-zinc-500 text-zinc-200 hover:bg-zinc-700'}">${on?'ON':'OFF'}</button>
+                </div>
+                <div class="text-[15px] leading-relaxed text-zinc-300">${m.desc}</div>
+            </div>`}).join('')+`<div class="rounded-2xl p-5 flex flex-col items-center justify-center text-center gap-2 min-h-[150px]" style="border:2px dashed #3f3f46;background:#0f1311"><div class="text-4xl">🚧</div><div class="title-font text-lg font-bold text-zinc-400">More modes coming soon</div></div>`;
+            box.querySelectorAll('[data-gm]').forEach(b=>b.onclick=()=>{const m=GM_MODES.find(x=>x.id==b.dataset.gm);S[m.key]=S[m.key]?0:1;save();gmRender()});
+        }
+        gmRender();
         let nrT=0;
         $('#newrun').onclick=function(){
             const b=this;
@@ -3851,7 +3869,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
         const WEAK_INTRO=['So THESE are the questions you fear? Delicious.','Face your weakness, little knight. I will enjoy this.'];
         const BONUS_INTRO=['Greedy mortal! Extra questions, extra pain!','Five bonus riddles? You have a death wish!'];
         const BOSS_GREET=['The princess is mine, mortal. Answer my challenge and the gate opens. Choose your trial.','Another fool wants my prisoner? Pick your poison, knight.','You crawled all this way to die at my gate. Choose your trial.'];
-        const bossTaunts=r=>BOSS_TAUNTS.concat(r.mode=='bonus'?BONUS_TAUNTS:WEAK_TAUNTS);
+        const bossTaunts=r=>BOSS_TAUNTS.concat(r.mode=='bonus'?BONUS_TAUNTS:r.mode=='redeem'?REDEEM_TAUNTS:WEAK_TAUNTS);
         function bossSay(txt,secs){G.say={txt,t0:performance.now(),d:(secs||2.2)*1000}}
         const FALLBACK_Q={t:'tf',q:'Knowledge is the sharpest sword.',o:['True','False'],a:true};
         const cloneQ=q=>JSON.parse(JSON.stringify(q));
@@ -3875,6 +3893,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
             return out;
         }
         function showChoice(){
+            if(G.retry){pickRedeem();return}
             const w=weakList();G.wk=w;
             const el=$('#bc');el.style.display='flex';
             const weakTxt=w.flawless?'You were flawless! He picks 1 random question.':`The ${w.qs.length} question${w.qs.length>1?'s':''} that beat you most (${w.deaths} death${w.deaths>1?'s':''}).`;
@@ -3890,6 +3909,19 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
                 <p class="text-[11px] md:text-[13px] text-zinc-500">Press 1 or 2, or click. If you die you just respawn.</p></div>`;
             $('#bc1').onclick=()=>pickTrial('weak');$('#bc2').onclick=()=>pickTrial('bonus');
         }
+        const REDEEM_INTRO=['YOU AGAIN?! I sent you back to rot... and you crawled out of it.','So you came back. Let us see what you learned from your mistakes.','Back for more? These are the questions that broke you. More than once.'];
+        const REDEEM_TAUNTS=['These beat you before. They will beat you again!','Remember how it felt to fall here?','You failed these TWICE. Third time is mine!'];
+        function pickRedeem(){
+            if(!G||G.state!='choose')return;
+            const r=G.rooms[G.i];r.mode='redeem';r.qs=(G.nem&&G.nem.length?G.nem:weakList().qs).slice();r.qi=0;r.q=r.qs[0];
+            $('#bc').style.display='none';mkQ();bossSay(rnd(REDEEM_INTRO),3.4);
+        }
+        function redeemWin(){   // the Redemption boss is beaten: his own ending, not the princess one
+            G.state='retryend';G.tg=[];G.sel=null;G.dr=null;G.moving=0;$('#bc').style.display='none';
+            $('#q').textContent='The Demon Lord kneels. He has nothing left to ask you.';bossSay('...Enough. You have earned this.',3);
+            const g0=G,pn=G.pr.n,flawless=(G.deaths===0);
+            setTimeout(()=>{if(G===g0&&!g0.ended)redeemEnding(pn,flawless,()=>{if(G===g0&&!g0.ended)endRun()})},1800);
+        }
         function pickTrial(m){
             if(!G||G.state!='choose')return;
             const r=G.rooms[G.i];r.mode=m;r.qs=m=='weak'?G.wk.qs.slice():bonusQs();r.qi=0;r.q=r.qs[0];
@@ -3899,6 +3931,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
 
         // ---------- THE FINAL CHOICE: free her (good ending) or take his power (bad ending) ----------
         function endChoice(){
+            if(G.retry){redeemWin();return}
             G.state='endchoice';G.tg=[];G.sel=null;G.dr=null;G.moving=0;G.sw=0;
             $('#q').textContent='The Demon Lord kneels. His crown of power crackles, and the gate to the princess waits behind him...';
             bossSay('Finish it... or TAKE it. The crown chooses its next master. Hahaha...',4);
@@ -3938,7 +3971,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
         function qAns(q){return Array.isArray(q.as)&&q.as.length>1?q.as.map(i=>q.o[i]).filter(x=>x!=null).join(' / '):String(q.o&&q.o[q.a]!=null?q.o[q.a]:'')}
         function mkQ(){
             const r=G.rooms[G.i],q=r.q;G.wide=!r.boss;G.lm=null;G.tg=[];G.sel=null;G.state='play';G.dr=null;G.w0=null;G.last=0;
-            const tag=r.boss?(r.mode=='bonus'?'💎 Bonus ':'🩸 Weakness ')+(r.qi+1)+'/'+r.qs.length+': ':'';
+            const tag=r.boss?(r.mode=='bonus'?'💎 Bonus ':r.mode=='redeem'?'⚔️ Nemesis ':'🩸 Weakness ')+(r.qi+1)+'/'+r.qs.length+': ':'';
             $('#q').textContent=tag+(q.t=='mt'?'Strike a term, then its match on the floor. Strike the same term again, or a chained one, to unchain. A wrong match kills you.':q.q);
             const X=r.boss?STONE_X:575,PXX=r.boss?STONE_X:700;
             if(q.t=='fb') {   // FILL IN THE BLANK: no doors. One demon guards the way and you TYPE the answer
@@ -4908,6 +4941,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
         }
 
         function winStart(){
+            if(G.retry){G.state='retryend';G.tg=[];G.dr=null;G.w0=null;const g0=G;setTimeout(()=>{if(G===g0&&!G.ended)endRun()},60);return}   // Redemption quiz: no cutscene, straight to the results
             if(!G.end)G.end='good';
             cv.style.transform='';SND.sfx('win');G.state='win';G.wt=0;G.tg=[];G.dr=null;G.w0=null;G.hearts=[];G.kiss=0;G.moving=0;G.sw=.35;G.ka=1;G.face=1;G.ti=0;
             const pn=G.pr.n,dn=G.deaths;
@@ -4922,8 +4956,62 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
             }
         }
 
-        function endRun(){
-            G.ended=1;trackStat('f');   // this run is over: Descend / Descend Again must start a fresh one (and re-roll the rooms)
+        /* SECRET ENDING: clear a Redemption quiz with ZERO deaths while the Redemption mode is ON */
+        function redeemEnding(pn,flawless,done){
+            if(document.getElementById('redeemEnd')){if(done)done();return}
+            const first=!S.redeemEnd,firstP=flawless&&!S.redeemPerfect;S.redeemEnd=(S.redeemEnd||0)+1;if(flawless)S.redeemPerfect=(S.redeemPerfect||0)+1;if(first)S.gold+=500;if(firstP)S.gold+=250;save();try{SND.sfx('win')}catch(e){}
+            if(!document.getElementById('rxcss')){const st=document.createElement('style');st.id='rxcss';st.textContent='@keyframes rxspin{to{transform:rotate(360deg)}}@keyframes rxup{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-110vh) scale(1.2);opacity:0}}@keyframes rxglow{0%,100%{filter:drop-shadow(0 0 18px #fbbf24)}50%{filter:drop-shadow(0 0 46px #fde68a)}}@keyframes rxin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}';document.head.appendChild(st)}
+            const L=[['','The Demon Lord sent you back. You returned with every mistake in your hands.'],
+                ['👹 The Demon Lord','You again... I broke you on these questions. Twice. Three times.'],
+                ['👹 The Demon Lord','And still you came back. WHY?'],
+                ['👸 '+pn,'(from beyond the gate) Because he never leaves a question unanswered.'],
+                ['👹 The Demon Lord','...Then the crown was never mine. It belongs to whoever understood.']];
+            if(flawless)L.push(['','Not one death. Not a single fall.'],['👹 The Demon Lord','Flawless. I have no more words. Take the crown, and take her. You earned both.']);
+            const o=document.createElement('div');o.id='redeemEnd';o.style.cssText='position:fixed;inset:0;z-index:99999;background:radial-gradient(circle at 50% 40%,#2a1a05,#000 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;padding:24px;text-align:center';
+            let emb='';for(let i=0;i<40;i++)emb+=`<span style="position:absolute;bottom:-20px;left:${Math.random()*100}%;width:${3+Math.random()*5}px;height:${3+Math.random()*5}px;border-radius:50%;background:${i%3?'#fbbf24':'#fff7cc'};box-shadow:0 0 10px #fbbf24;animation:rxup ${5+Math.random()*7}s linear ${Math.random()*6}s infinite"></span>`;
+            o.innerHTML=`<div style="position:absolute;width:160vmax;height:160vmax;left:50%;top:40%;margin:-80vmax 0 0 -80vmax;background:conic-gradient(from 0deg,transparent 0 8%,rgba(251,191,36,.16) 10%,transparent 14% 33%,rgba(251,191,36,.12) 35%,transparent 39% 58%,rgba(251,191,36,.16) 60%,transparent 64% 83%,rgba(251,191,36,.12) 85%,transparent 89%);animation:rxspin 40s linear infinite"></div>${emb}
+                <div id="rx-emblem" style="font-size:96px;line-height:1;animation:rxglow 3s ease-in-out infinite;position:relative">⚔️</div>
+                <div id="rx-who" class="title-font" style="position:relative;margin-top:26px;font-size:22px;font-weight:800;color:#fbbf24;min-height:30px"></div>
+                <div id="rx-txt" style="position:relative;margin-top:10px;font-size:24px;line-height:1.5;color:#f5f5f4;max-width:760px;min-height:110px;text-shadow:0 2px 10px #000"></div>
+                <div id="rx-fin" style="position:relative;display:none;max-width:760px"></div>
+                <button id="rx-skip" type="button" style="position:absolute;right:18px;bottom:16px;background:#1c1917;color:#a8a29e;border:1px solid #57534e;border-radius:10px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer;z-index:2">Skip ▶▶</button>`;
+            document.body.appendChild(o);
+            const who=o.querySelector('#rx-who'),txt=o.querySelector('#rx-txt'),fin=o.querySelector('#rx-fin'),emb2=o.querySelector('#rx-emblem');
+            let i=-1,typing=0,tm=0,full='';
+            const close=()=>{clearTimeout(tm);o.remove();if(done)try{done()}catch(e){}};
+            const finale=()=>{clearTimeout(tm);who.textContent='';txt.textContent='';emb2.textContent='👑';emb2.style.fontSize='120px';fin.style.display='block';
+                fin.innerHTML=`<div style="animation:rxin 1s both;font-size:16px;letter-spacing:.35em;color:#fde68a;font-weight:800">SECRET ENDING</div><div class="title-font" style="animation:rxin 1s .5s both;font-size:54px;font-weight:900;color:#fbbf24;text-shadow:0 0 30px #f59e0b;margin:6px 0">${flawless?"PERFECT REDEMPTION":"REDEMPTION"}</div><div style="animation:rxin 1s 1.1s both;font-size:20px;color:#e7e5e4;line-height:1.5">Every mistake became a lesson,<br>and every lesson became a weapon.</div><div style="animation:rxin 1s 1.8s both;margin-top:18px;font-size:16px;color:#86efac;font-weight:800">${first?'🏅 Secret ending unlocked! +500 gold':'You have seen this ending '+S.redeemEnd+' times'}${firstP?'<br>✨ Flawless bonus: +250 gold':''}</div><button id="rx-go" type="button" style="animation:rxin 1s 2.3s both;margin-top:22px;background:#d97706;color:#fff;border:0;border-radius:12px;padding:12px 28px;font-weight:900;font-size:18px;cursor:pointer">Continue</button>`;
+                fin.querySelector('#rx-go').onclick=e=>{e.stopPropagation();close()};try{SND.sfx('ding')}catch(e){}if(first)try{toast('🏅 Secret ending unlocked: Redemption! +500 gold')}catch(e){}};
+            const next=()=>{i++;if(i>=L.length){finale();return}who.textContent=L[i][0];full=L[i][1];txt.textContent='';typing=1;let c=0;const tick=()=>{c++;txt.textContent=full.slice(0,c);if(c<full.length)tm=setTimeout(tick,28);else{typing=0;tm=setTimeout(next,2200)}};tick()};
+            o.onclick=()=>{if(fin.style.display=='block')return;if(typing){clearTimeout(tm);txt.textContent=full;typing=0;tm=setTimeout(next,1800)}else{clearTimeout(tm);next()}};
+            o.querySelector('#rx-skip').onclick=e=>{e.stopPropagation();finale()};
+            tm=setTimeout(next,900);
+        }
+        function retryPick(){try{if(!G||G.gal||G.retry)return[];const ent=[...G.rv].filter(([q,e])=>e.wrong>0&&!e.boss&&!e.bonus),out=ent.map(([q])=>q),srt=ent.filter(([q])=>q.t!='mt').sort((x,y)=>y[1].wrong-x[1].wrong);   // matching questions can't be boss questions
+            let nem=srt.filter(([q,e])=>e.wrong>=2).slice(0,3).map(([q])=>q);if(!nem.length&&srt.length)nem=[srt[0][0]];out.nem=nem;return out}catch(e){return[]}}
+        function startRetry(qs){
+            if(!qs||!qs.length)return;
+            if(SAVED){SAVED=null;const nav=document.querySelector('#hub nav');if(nav)nav.style.display='';$('#galink').style.display='';$('#galx').style.display=$('#galprev').style.display=$('#galnext').style.display='none'}
+            G=null;keys={};$('#bc').style.display='none';$('#respawn-hint').style.display='none';$('#pz').style.display='none';$('#rp').style.display='none';
+            $('#run').classList.remove('on');$('#score').classList.remove('on');
+            toast('⚔️ Redemption: '+qs.length+' question'+(qs.length>1?'s':'')+' you missed. No gold here.');
+            setTimeout(()=>startRun(null,qs),80);
+        }
+        const TAUNT=['Wrong answers? Then you are not leaving yet. Back you go.','You beat me with holes in your head. Go fill them.','I do not lose to half-learned lessons. Again.','Sloppy. Go back and learn it properly.','Every mistake follows you. Go and face them.'];
+        function retryOffer(qs){
+            if(!qs||!qs.length)return;const sc=$('#score');if(!sc)return;
+            const box=document.createElement('div');box.id='retrybox';box.className='bg-zinc-900 border border-amber-500/60 rounded-xl p-4 text-center mb-4 shadow-[0_0_20px_rgba(245,158,11,.25)]';
+            let n=S.gmRetry?6:0,iv=0;
+            box.innerHTML=`<div class="title-font font-black text-amber-300 text-base">⚔️ Redemption: redo the ${qs.length} you missed</div>${S.gmRetry?`<div class="text-sm italic text-red-300 mt-2">👹 "${TAUNT[(Math.random()*TAUNT.length)|0]}"</div>`:''}<div id="rtmsg" class="text-xs text-zinc-300 mt-1"></div><div class="mt-3 flex gap-2 justify-center"><button id="rtgo" type="button" class="bg-amber-600 hover:bg-amber-500 text-white font-bold py-2 px-4 rounded-lg title-font text-sm">▶ Start Redemption</button><button id="rtno" type="button" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold py-2 px-4 rounded-lg border border-zinc-600 text-sm" style="display:${S.gmRetry?'':'none'}">Stay here</button></div>`;
+            sc.insertBefore(box,sc.firstChild);
+            const msg=box.querySelector('#rtmsg'),paint=()=>{msg.textContent=S.gmRetry?'Redemption mode: teleporting in '+n+'…':'A quiz of only the questions you got wrong, ending in a rematch with the Demon Lord. No gold.'};paint();
+            const stop=()=>{clearInterval(iv)},go=()=>{stop();if(!document.body.contains(box))return;box.remove();startRetry(qs)};
+            box.querySelector('#rtgo').onclick=go;box.querySelector('#rtno').onclick=()=>{stop();msg.textContent='Okay. Press Start whenever you are ready.';box.querySelector('#rtno').style.display='none'};
+            if(S.gmRetry)iv=setInterval(()=>{if(!document.body.contains(box)||!sc.classList.contains('on')){stop();return}n--;if(n<=0)go();else paint()},1000);
+        }
+        function endRun(){const _rq=retryPick();endRun0();try{retryOffer(_rq)}catch(e){}}
+        function endRun0(){
+            G.ended=1;if(!G.retry)trackStat('f');   // this run is over: Descend / Descend Again must start a fresh one (and re-roll the rooms)
             const secs=(performance.now()-G.t0)/1e3,acc=G.right/Math.max(1,G.tries),sc=acc*100-Math.max(0,secs-G.rooms.length*25)/4;
             const g=sc>=90?'S':sc>=75?'A':sc>=55?'B':'C';
             let gold=Math.round(20+{S:150,A:100,B:60,C:30}[g]+acc*80+Math.max(0,G.rooms.length*30-secs)/3);
@@ -4934,17 +5022,18 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
             gold=Math.max(80,Math.round(gold*1.6));   // GOLD BOOST: every finished run pays 1.6x and never less than 80
             const currentDeck = S.decks[S.deck];
             let bonusAwarded = 0;
-            if (currentDeck && currentDeck.bonusReward && !S.completedBonus.includes(currentDeck.id)) {
+            if (!G.retry && currentDeck && currentDeck.bonusReward && !S.completedBonus.includes(currentDeck.id)) {
                 bonusAwarded = currentDeck.bonusReward;
                 gold += bonusAwarded;
                 S.completedBonus.push(currentDeck.id);
             }
 
             const n=currentDeck ? currentDeck.name : 'Deck';
-            S.gold+=gold;if('CBAS'.indexOf(g)>'CBAS'.indexOf(S.best[n]||'-'))S.best[n]=g;save();
+            if(G.retry)gold=0;   // retry quizzes pay nothing (so wrong answers can never be farmed)
+            S.gold+=gold;if(!G.retry&&'CBAS'.indexOf(g)>'CBAS'.indexOf(S.best[n]||'-'))S.best[n]=g;save();
             const bossRoom=G.rooms[G.rooms.length-1],trialMode=bossRoom.mode;
-            const rvl=G.rvo.slice();
-            const newB=(G.newB||[]).slice(),pn=G.pr.n,dd=G.deaths,ending=G.end||'good';if(!S.badges)S.badges={good:0,bad:0};const firstBadge=!S.badges[ending],wasBoth=S.badges.good&&S.badges.bad;S.badges[ending]=(S.badges[ending]||0)+1;if(!wasBoth&&S.badges.good&&S.badges.bad){newB.push('Duality');toast('🏅 Badge unlocked: Duality!')}S.mem.runs++;S.mem.ld=dd;save();G.state='done';G=null;
+            const rvl=G.rvo.slice(),wasRetry=!!G.retry;
+            const newB=(G.newB||[]).slice(),pn=G.pr.n,dd=G.deaths,ending=G.end||'good';if(!S.badges)S.badges={good:0,bad:0};const firstBadge=!S.badges[ending],wasBoth=S.badges.good&&S.badges.bad;if(!G.retry)S.badges[ending]=(S.badges[ending]||0)+1;if(!wasBoth&&S.badges.good&&S.badges.bad){newB.push('Duality');toast('🏅 Badge unlocked: Duality!')}if(!G.retry){S.mem.runs++;S.mem.ld=dd}save();G.state='done';G=null;
             const missed=rvl.filter(e=>e.wrong>0).sort((a,b)=>b.wrong-a.wrong),clean=rvl.filter(e=>!e.wrong);
             const cnt=a=>{const m=new Map();a.forEach(x=>m.set(x,(m.get(x)||0)+1));return[...m].map(([k,v])=>esc(k)+(v>1?' <span class="text-red-400">×'+v+'</span>':'')).join(', ')};
             const whyD=e=>e.why?`<details class="mt-1.5"><summary class="cursor-pointer text-[11px] font-bold text-amber-300 select-none">💡 Why?</summary><div class="text-[11px] text-zinc-200 mt-1 leading-relaxed bg-black/30 border border-amber-700/30 rounded p-2">${esc(e.why)}</div></details>`:'';
@@ -4961,6 +5050,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
                 ${clean.length?`<details class="mt-3 text-xs"><summary class="cursor-pointer text-zinc-400">✅ Right on the first click (${clean.length})</summary><div class="mt-1.5 space-y-1 max-h-40 overflow-y-auto pr-1">${clean.map(e=>`<div class="text-zinc-300">${e.bonus?'💎 ':e.boss?'🩸 ':''}${esc(e.q)} <span class="text-emerald-400">→ ${esc(e.a)}</span>${whyD(e)}</div>`).join('')}</div></details>`:''}
             </div>`;
             $('#run').classList.remove('on');$('#score').classList.add('on');
+            if(wasRetry){$('#score').innerHTML=`<div class="bg-zinc-900 border border-amber-700/50 p-8 rounded-xl text-center space-y-5"><div class="text-5xl">⚔️</div><h2 class="title-font text-2xl font-extrabold text-amber-300">Redemption complete!</h2><div class="text-sm text-zinc-300">${clean.length} right first try · ${missed.length} missed</div>${review}<button id="back" class="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold py-3 rounded title-font transition">🏰 Back to Hub</button></div>`;$('#back').onclick=()=>{$('#score').classList.remove('on');$('#hub').classList.add('on');hub()};return}
             $('#score').innerHTML=`
                 <div class="bg-zinc-900 border border-emerald-900/50 p-8 rounded-xl shadow-[0_0_30px_rgba(16,185,129,0.2)] text-center space-y-6">
                     <div class="text-5xl">${ending=='bad'?'😈':'👑'}</div>
@@ -8184,12 +8274,13 @@ function weaponDrawX(k,t,c){
   c.beginPath();c.arc(0,0,17,0,6.3);c.fillStyle=GR(-16,-16,16,16,'#ffe08a','#c0541a');c.fill();NG();
   c.strokeStyle='#fff2c0';c.lineWidth=1.6;c.beginPath();c.arc(0,0,17,0,6.3);c.stroke();c.beginPath();c.arc(0,0,9,0,6.3);c.fillStyle='#2a0e04';c.fill();c.strokeStyle='#ffd060';c.lineWidth=1.2;c.stroke();
   S('#ffd060',1.6,[[0,0],[9,0]]);O('#ffffff',12.5,0,2.6);O('#ffffff',-12.5,0,1.4);c.restore()}}
- else if(k=='lyre'){c.translate(0,34);const ex=.82+.18*Math.sin(t*2),e2=-30-62*ex,e3=e2-58*ex;   // extending bo: three nested sections slide in and out
-  GL('#7fe0ff',8);S('#0c1018',7,[[0,26],[0,e3]]);NG();
-  S('#5a3a1c',5.4,[[0,26],[0,-30]]);for(let y=22;y>-28;y-=7)S('#c8a45a',1.2,[[-2.8,y],[2.8,y]]);
-  S('#aab4c8',4.2,[[0,-30],[0,e2]]);S('#eef4ff',1,[[-1,-30],[-1,e2]]);S('#c8d4e8',3,[[0,e2],[0,e3]]);S('#ffffff',.8,[[-.7,e2],[-.7,e3]]);
-  [-30,e2].forEach(y=>S('#d4af37',1.8,[[-3.6,y],[3.6,y]]));P('#d4af37',[[-3,e3],[0,e3-9],[3,e3]]);O('#d4af37',0,27,2.6);
-  for(let i=0;i<3;i++){const u=(t*.8+i/3)%1;c.globalAlpha=1-u;O('#bff6ff',Math.sin(i*3)*5,e3-u*20,1.3)}c.globalAlpha=1}
+ else if(k=='lyre'){c.translate(0,36);const ex=.93+.07*Math.sin(t*2),top=-150*ex;   // the Monkey King's staff: gold shaft, red-lacquered ends, gold caps, it breathes in and out
+  GL('#ffd24a',10);S('#3a1a04',8.4,[[0,30],[0,top]]);NG();
+  S(GR(-4,0,4,0,'#b8860b','#fff0a0'),6.2,[[0,28],[0,top+2]]);
+  S('#c0201a',6.6,[[0,28],[0,8]]);S('#c0201a',6.6,[[0,top+2],[0,top+22]]);   // red ends
+  [8,top+22,-40,-80].forEach(y=>S('#ffd24a',2,[[-4.6,y],[4.6,y]]));
+  P('#ffd24a',[[-4.4,28],[4.4,28],[3,34],[-3,34]]);P('#ffd24a',[[-4.4,top+2],[4.4,top+2],[3,top-6],[-3,top-6]]);O('#fff2c0',0,top-6,2.2);
+  for(let i=0;i<4;i++){const u=(t*.7+i/4)%1;c.globalAlpha=Math.sin(u*3.14)*.8;S('#ffffff',1,[[-1.2,28-u*(28-top)],[-1.2,28-u*(28-top)-14]])}c.globalAlpha=1}
  else if(k=='aegis'){c.translate(0,14);const fly=performance.now()-(window._rpgFly||0)<260,pu=.6+.4*Math.sin(t*6);   // RPG launcher: grip, long tube, rear flare, optic, rocket warhead
   P('#3a2a14',[[-3,12],[3,12],[4,-4],[-4,-4]]);
   P(GR(-7,0,7,0,'#3d4a2a','#8a9a64'),[[-6,6],[6,6],[5.5,-72],[-5.5,-72]]);
@@ -9098,7 +9189,7 @@ const WX={
  xiuh:['🐍 Xiuhcoatl Blaster','Streak reward. Aztec myth: the Fire Serpent, the turquoise weapon of the sun god Huitzilopochtli. It fires a blazing beam.','#2fe6d0','47,230,208',[[10,80,90],[47,230,208],[255,240,200]]],
  gandiva:['🏹 Bow of Odysseus','Streak reward. Greek epic: the great bow that no suitor could string. Click and it looses a bolt of pure energy.','#6fe8ff','111,232,255',[[20,80,110],[111,232,255],[255,255,255]]],
  chakra:['🌀 Sunwheel of Icarus','Streak reward. Greek legend: a blazing wheel of gold. Click and it spins out of your hand, then flies back.','#ff9a30','255,154,48',[[120,40,10],[255,154,48],[255,240,190]]],
- lyre:['🦯 Bō of Musashi','Streak reward. Legend of the swordmaster Miyamoto Musashi: a staff that slides out to twice its length.','#7fe0ff','127,224,255',[[40,50,70],[170,190,215],[255,255,255]]],
+ lyre:['🐵 Staff of the Monkey King','Streak reward. Legend of Sun Wukong, the Monkey King: a golden staff that stretches out as far as he wants, then shrinks back.','#ffd24a','255,210,74',[[120,60,10],[255,210,74],[255,245,200]]],
  aegis:['🚀 Hellfire RPG','Streak reward. A shoulder-fired rocket launcher. Click and the rocket streaks out and blows up on the target.','#ff8a30','255,138,48',[[60,40,10],[255,138,48],[255,240,190]]],
  vajra:['⛓️ Gleipnir Chainblade','Streak reward. Norse legend: an unbreakable chain ending in a razor blade. It lashes out like a whip.','#9fd8ff','159,216,255',[[40,50,80],[159,216,255],[255,255,255]]],
  kery:['🐲 Sanjiegun of Zhao Yun','Streak reward. Three Kingdoms legend: the bladed three-section staff of the hero Zhao Yun. It whips out and snaps straight.','#ffd24a','255,210,74',[[110,60,10],[255,210,74],[255,245,200]]],
@@ -9249,23 +9340,23 @@ T.gandiva=function(e,k){const t=e.t,C=pal(k);if(t<.35)window._bowFly=performance
   for(let i=0;i<9;i++){const w=v-.05-i*.025;if(w<0||w>.45)continue;const gx=e.x+(i-4)*24,yy=-40+(fy-6+40)*swE(w/.08);ctx.save();ctx.globalAlpha=b*(1-swC((w-.3)/.15));ctx.shadowColor=C[0];ctx.shadowBlur=10;swPoly(C[0],[[gx,yy],[gx-3,yy-14],[gx,yy-64],[gx+3,yy-14]]);ctx.restore()}
   flare(e.x,e.y,190*swE(v/.12),b*(1-swC(v/.4)),'180,245,255');for(let i=0;i<12;i++)twinkle(e.x+(swR(e.seed,i)-.5)*230,e.y+(swR(e.seed,i+7)-.5)*170-v*40,5+swR(e.seed,i+3)*7,'#e6fdff',b*Math.sin(Math.min(1,v/.8)*Math.PI));swRing(e.x,fy,12+swE(v/.4)*130,C[0],6,b);swRing(e.x,fy,8+swE((v-.05)/.4)*90,'#ffffff',3,b);swRing(e.x,fy,8+swE((v-.12)/.4)*160,C[0],3,b*.7);impact(e,k,v,b,42)}};
 /* Sunwheel of Icarus: a fiery wheel leaves the hand, saws through the target in a shower of sparks, and flies back with a flash */
-T.chakra=function(e,k){const t=e.t,C=pal(k),p=t/.8;
+T.chakra=function(e,k){const t=e.t,C=pal(k),p=t/.95,DD=Math.hypot(e.x-e.hx,e.y-e.hy)||1,K=1+340/DD;   // K: the wheel flies out to far beyond the target
  if(p<1){window._chkFly=performance.now();
-  for(let g=6;g>=0;g--){const pg=Math.max(0,p-g*.022),sg=Math.sin(pg*Math.PI),x=e.hx+(e.x-e.hx)*sg,y=e.hy-14+(e.y-e.hy+14)*sg-Math.sin(pg*Math.PI*2)*14;
+  for(let g=6;g>=0;g--){const pg=Math.max(0,p-g*.022),sg=Math.sin(pg*Math.PI),x=e.hx+(e.x-e.hx)*sg*K,y=e.hy-14+(e.y-e.hy+14)*sg*K-Math.sin(pg*Math.PI*2)*14;
    ctx.save();ctx.translate(x,y);ctx.rotate(t*46-g*.6);ctx.globalAlpha=g?.3/g:1;ctx.shadowColor=g?'#ff5a10':C[0];ctx.shadowBlur=g?10:18;ctx.fillStyle=g>2?'#ff5a10':C[0];for(let j=0;j<6;j++){ctx.rotate(1.0472);ctx.beginPath();ctx.moveTo(8,-4);ctx.lineTo(22,-14);ctx.lineTo(27,-2);ctx.lineTo(20,3);ctx.closePath();ctx.fill()}ctx.beginPath();ctx.arc(0,0,17,0,6.3);ctx.fill();
    if(!g){ctx.shadowBlur=0;ctx.fillStyle='#2a0e04';ctx.beginPath();ctx.arc(0,0,8,0,6.3);ctx.fill();ctx.strokeStyle='#ffffff';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(0,0,13,0,6.3);ctx.stroke();ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(12.5,0,2.8,0,6.3);ctx.fill()}ctx.restore()}
-  for(let i=0;i<10;i++){const pg=Math.max(0,p-.04-i*.02),sg=Math.sin(pg*Math.PI);ctx.globalAlpha=1-i/10;ctx.fillStyle=i%2?'#ffd060':'#ff7a20';ctx.beginPath();ctx.arc(e.hx+(e.x-e.hx)*sg+(swR(e.seed,i)-.5)*22,e.hy-14+(e.y-e.hy+14)*sg+(swR(e.seed,i+5)-.5)*22,2.4,0,6.3);ctx.fill()}ctx.globalAlpha=1;
-  for(let i=0;i<8;i+=2){const pg=Math.max(0,p-.05-i*.03),sg=Math.sin(pg*Math.PI);swFlame(e.hx+(e.x-e.hx)*sg,e.hy-8+(e.y-e.hy+14)*sg,26,8,Math.sin(t*20+i)*3,.7*(1-i/8))}
-  if(p>.4&&p<.66){swSparks(e,(p-.4)/.26,30,[C[0],'#ffffff','#ff7a20'],130,30,3.6);ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,120,'255,160,50',.6);ctx.globalCompositeOperation='source-over'}}
+  for(let i=0;i<10;i++){const pg=Math.max(0,p-.04-i*.02),sg=Math.sin(pg*Math.PI);ctx.globalAlpha=1-i/10;ctx.fillStyle=i%2?'#ffd060':'#ff7a20';ctx.beginPath();ctx.arc(e.hx+(e.x-e.hx)*sg*K+(swR(e.seed,i)-.5)*22,e.hy-14+(e.y-e.hy+14)*sg*K+(swR(e.seed,i+5)-.5)*22,2.4,0,6.3);ctx.fill()}ctx.globalAlpha=1;
+  for(let i=0;i<8;i+=2){const pg=Math.max(0,p-.05-i*.03),sg=Math.sin(pg*Math.PI);swFlame(e.hx+(e.x-e.hx)*sg*K,e.hy-8+(e.y-e.hy+14)*sg*K,26,8,Math.sin(t*20+i)*3,.7*(1-i/8))}
+  if(Math.sin(Math.min(1,p)*Math.PI)*K>.8&&Math.sin(Math.min(1,p)*Math.PI)*K<1.25){swSparks(e,((p%.5)/.5),30,[C[0],'#ffffff','#ff7a20'],130,30,3.6);ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,120,'255,160,50',.6);ctx.globalCompositeOperation='source-over'}}
  if(p>.93&&p<1.2){ctx.globalCompositeOperation='lighter';swGlow(e.hx,e.hy-14,60*(1-swC((p-.93)/.27)),'255,200,90',.9);ctx.globalCompositeOperation='source-over'}
- const v=t-.4;if(v>0){const a=1-swC((v-.6)/.34),fy=e.y+28;flash(.3*(1-swC(v/.08)),'255,220,160');ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,160,rgbOf(k),.55*a);ctx.globalCompositeOperation='source-over';rays(e.x,e.y,10,10,30+swE(v/.2)*80,'rgba(255,190,90,.8)',a*(1-swC(v/.45)),-v*2);for(let i=0;i<5;i++)swFlame(e.x+(i-2)*15,e.y+30,(46+swR(e.seed,i)*40)*swE(v/.2)*a,11,Math.sin(v*14+i)*4,.85*a);flare(e.x,e.y,160*swE(v/.1),a*(1-swC(v/.4)),'255,200,100');shards(e,v,10,'#ffb040',110,a*(1-swC((v-.3)/.4)));swRing(e.x,fy,12+swE(v/.4)*120,C[0],5,a);swRing(e.x,fy,8+swE((v-.05)/.4)*80,'#ffffff',3,a);impact(e,k,v,a,32)}};
+ const v=t-.14;if(v>0){const a=1-swC((v-.6)/.34),fy=e.y+28;flash(.3*(1-swC(v/.08)),'255,220,160');ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,160,rgbOf(k),.55*a);ctx.globalCompositeOperation='source-over';rays(e.x,e.y,10,10,30+swE(v/.2)*80,'rgba(255,190,90,.8)',a*(1-swC(v/.45)),-v*2);for(let i=0;i<5;i++)swFlame(e.x+(i-2)*15,e.y+30,(46+swR(e.seed,i)*40)*swE(v/.2)*a,11,Math.sin(v*14+i)*4,.85*a);flare(e.x,e.y,160*swE(v/.1),a*(1-swC(v/.4)),'255,200,100');shards(e,v,10,'#ffb040',110,a*(1-swC((v-.3)/.4)));swRing(e.x,fy,12+swE(v/.4)*120,C[0],5,a);swRing(e.x,fy,8+swE((v-.05)/.4)*80,'#ffffff',3,a);impact(e,k,v,a,32)}};
 /* Bo of Musashi: speed lines, the staff slides out and hammers the target, the ground cracks and rings spin round it */
-T.lyre=function(e,k){const t=e.t,C=pal(k);swArc(e,92,[C[2],C[0],C[1]]);swArc(e,74,[C[2],C[0],C[1]],.08,.5);const u=t-.08;if(u<0)return;const a=1-swC((u-.75)/.34),fy=e.y+28,dx=e.x-e.hx,dy=e.y-e.hy,D=Math.hypot(dx,dy)||1,ux=dx/D,uy=dy/D,px=-uy,py=ux,ang=Math.atan2(dy,dx),g=swE(u/.07),len=(D+100)*g,cx=e.hx+ux*len/2,cy=e.hy+uy*len/2,fd=1-swC((u-.28)/.35);
- for(let j=-3;j<=3;j++)swSlash(cx+px*j*8,cy+py*j*8,ang,len*(1-Math.abs(j)*.1),(j?2:12)*fd,C[0],'#ffffff',(j?.45:1)*fd);swSlash(cx,cy,ang,len,5,'#d4af37','#fff7c0',fd);
- if(u>.05){const v=u-.05,b=1-swC((v-.7)/.34);flash(.4*(1-swC(v/.08)),'210,245,255');ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,170,'127,224,255',.6*b);ctx.globalCompositeOperation='source-over';rays(e.x,e.y,12,10,30+swE(v/.2)*100,'rgba(160,235,255,.8)',b*(1-swC(v/.5)),v);
-  ctx.save();ctx.strokeStyle='#cfe6f4';ctx.lineWidth=3;ctx.globalAlpha=b;for(let i=0;i<6;i++){const an=-.4+i*.3+(e.f>0?0:Math.PI),r=swE(v/.2)*(60+swR(e.seed,i)*60);ctx.beginPath();ctx.moveTo(e.x,fy);ctx.lineTo(e.x+Math.cos(an)*r*.5,fy+(swR(e.seed,i+4)-.5)*8);ctx.lineTo(e.x+Math.cos(an)*r,fy+Math.sin(an)*r*.12);ctx.stroke()}ctx.restore();
+T.lyre=function(e,k){const t=e.t,C=pal(k);swArc(e,92,[C[2],C[0],C[1]]);swArc(e,74,[C[2],C[0],C[1]],.08,.5);const u=t-.08;if(u<0)return;const a=1-swC((u-.75)/.34),fy=e.y+28,dx=e.x-e.hx,dy=e.y-e.hy,D=Math.hypot(dx,dy)||1,ux=dx/D,uy=dy/D,px=-uy,py=ux,ang=Math.atan2(dy,dx),g=swE(u/.09),len=(D+520)*g,cx=e.hx+ux*len/2,cy=e.hy+uy*len/2,fd=1-swC((u-.28)/.35);
+ for(let j=-3;j<=3;j++)swSlash(cx+px*j*8,cy+py*j*8,ang,len*(1-Math.abs(j)*.1),(j?3:24)*fd,C[0],'#ffffff',(j?.45:1)*fd);swSlash(cx,cy,ang,len,9,'#c0201a','#ffd24a',fd);
+ if(u>.05){const v=u-.05,b=1-swC((v-.7)/.34);flash(.4*(1-swC(v/.08)),'255,240,200');ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,170,'255,210,74',.6*b);ctx.globalCompositeOperation='source-over';rays(e.x,e.y,12,10,30+swE(v/.2)*100,'rgba(255,220,120,.8)',b*(1-swC(v/.5)),v);
+  ctx.save();ctx.strokeStyle='#ffe08a';ctx.lineWidth=3;ctx.globalAlpha=b;for(let i=0;i<6;i++){const an=-.4+i*.3+(e.f>0?0:Math.PI),r=swE(v/.2)*(60+swR(e.seed,i)*60);ctx.beginPath();ctx.moveTo(e.x,fy);ctx.lineTo(e.x+Math.cos(an)*r*.5,fy+(swR(e.seed,i+4)-.5)*8);ctx.lineTo(e.x+Math.cos(an)*r,fy+Math.sin(an)*r*.12);ctx.stroke()}ctx.restore();
   for(let j=0;j<2;j++){ctx.save();ctx.globalAlpha=b*.9;ctx.strokeStyle=j?'#ffffff':C[0];ctx.lineWidth=6-j*2;ctx.shadowColor=C[0];ctx.shadowBlur=12;const R=28+swE(v/.3)*(70+j*22),ph=v*18+j*3;ctx.beginPath();ctx.ellipse(e.x,e.y,R,R*.45,j?.5:-.3,ph,ph+3.6);ctx.stroke();ctx.restore()}
-  shards(e,v,14,'#9fb4c8',140,b*(1-swC((v-.3)/.4)));flare(e.x,e.y,170*swE(v/.1),b*(1-swC(v/.4)),'180,235,255');ctx.save();ctx.globalAlpha=b*(1-swC(v/.4));for(let i=0;i<5;i++){const an=i*1.2566+v*2;swBolt(e.x,e.y,e.x+Math.cos(an)*(70+swR(e.seed,i)*40),e.y+Math.sin(an)*(45+swR(e.seed,i+3)*25),8,1.1,e.seed+i*13)}ctx.restore();swRing(e.x,fy,12+swE(v/.4)*115,C[0],6,b);swRing(e.x,fy,8+swE((v-.06)/.4)*150,'#ffffff',3,b*.7);impact(e,k,v,b,36)}};
+  shards(e,v,14,'#e8b923',140,b*(1-swC((v-.3)/.4)));flare(e.x,e.y,170*swE(v/.1),b*(1-swC(v/.4)),'255,225,140');ctx.save();ctx.globalAlpha=b*(1-swC(v/.4));for(let i=0;i<5;i++){const an=i*1.2566+v*2;swBolt(e.x,e.y,e.x+Math.cos(an)*(70+swR(e.seed,i)*40),e.y+Math.sin(an)*(45+swR(e.seed,i+3)*25),8,1.1,e.seed+i*13)}ctx.restore();swRing(e.x,fy,12+swE(v/.4)*115,C[0],6,b);swRing(e.x,fy,8+swE((v-.06)/.4)*150,'#ffffff',3,b*.7);impact(e,k,v,b,36)}};
 /* Hellfire RPG: backblast, a rocket with a flame and smoke trail, then a huge fireball with flames, smoke and a shockwave */
 T.aegis=function(e,k){const t=e.t,C=pal(k),dx=e.x-e.hx,dy=e.y-(e.hy-4),L0=Math.hypot(dx,dy)||1,ux=dx/L0,uy=dy/L0,ang=Math.atan2(dy,dx),mx=e.hx+ux*72,my=e.hy-4+uy*72;if(t<.3)window._rpgFly=performance.now();
  const u=t-.03;if(u<0)return;const a=1-swC((u-.8)/.34),fy=e.y+28;
@@ -9363,7 +9454,7 @@ hazu(e){const t=e.t;swArc(e,96,['#2a8fb8','#9fe8ff','#ffffff']);const u=t-.14;if
 for(const k in WV){SW_DUR[k]=1.3;const f=V[k];SWDRAW[k]=f?e=>f(e):SWDRAW[WV[k][0]]}
 /* make every streak swing effect BIGGER: scaled up around the target, with the sword hand kept where it really is */
 const SBIG=1.7;
-const BDLY={chakra:.4,aegis:.25,gandiva:.22};
+const BDLY={chakra:.14,aegis:.25,gandiva:.22};
 /* universal extra layer for every streak weapon: big glow, spinning light rays, lens flare, a spark shower and rising twinkles in the weapon's own colours */
 const bonus=(e,k)=>{const F=window.__fx;if(!F)return;const C=pal(k),u=e.t-(BDLY[k]||.1);if(u<0||u>1.3)return;const a=1-swC((u-.7)/.5),r=rgbOf(k);
  ctx.globalCompositeOperation='lighter';swGlow(e.x,e.y,260*swE(u/.15),r,.45*a);ctx.globalCompositeOperation='source-over';
@@ -10155,7 +10246,7 @@ function pvSkin(cv,g,k,t){const cx=52;bg(g,cx);const sk=SKINS[k];
 /* ---- blades: drawn with the game's own blade art (weaponDraw), on the knight in the armour you have equipped ---- */
 function pvWpn(cv,g,k,t){const cx=44,skin=shopS().eq.skin;bg(g,cx);
  DJ.pv(g,skin,cx+2,FY-81,t,0);const fcx=knight(g,cx,skin,t);DJ.tex(g,skin,(skin&&skin!='none')?SPR_OLD.idle:SPR_NEW.idle,Math.floor(t*10)%10,fcx-60*SC,FY-80*SC,120*SC,80*SC,'i');DJ.pv(g,skin,cx+2,FY-81,t,1);if(!k||!WPNS[k])return;
- g.save();g.translate(fcx+5,FY-41);g.rotate(.55+Math.sin(t*2)*.03);if(k=='halberd')g.rotate(1.35);if(k=='tidal')g.scale(1.2,1.2);if(k=='slay')g.scale(1.45,1.45);if(k=='void')g.scale(1.2,1.2);if(BIG[k]){const q=BIG[k]*.92;g.scale(q,q)}{if(k=='scythe')g.translate(-10,8);const pq={scythe:.34,hammer:.62,waxe:.5,trident:.44,mace:.46,arcstaff:.66,halberd:1.05,katana:.8,flail:.85,vemb:.55,gandiva:.95,kery:.62,vajra:.8,chakra:.95,lyre:.55,aegis:.8}[k];if(pq)g.scale(pq,pq)}wdFor(cv,g)(k,t);g.restore()}
+ g.save();g.translate(fcx+5,FY-41);g.rotate(.55+Math.sin(t*2)*.03);if(k=='halberd')g.rotate(1.35);if(k=='tidal')g.scale(1.2,1.2);if(k=='slay')g.scale(1.45,1.45);if(k=='void')g.scale(1.2,1.2);if(BIG[k]){const q=BIG[k]*.92;g.scale(q,q)}{if(k=='scythe')g.translate(-10,8);const pq={scythe:.34,hammer:.62,waxe:.5,trident:.44,mace:.46,arcstaff:.66,halberd:1.05,katana:.8,flail:.85,vemb:.55,gandiva:.95,kery:.62,vajra:.8,chakra:.95,lyre:.42,aegis:.8}[k];if(pq)g.scale(pq,pq)}wdFor(cv,g)(k,t);g.restore()}
 /* ---- pets: the game's own creature art (petCreature / horseDraw) re-bound to the preview canvas, auto-fitted so a T-Rex and a crow both fit ---- */
 let _pmk=null;const PFIT={},PFLY={crow:1,dragon:1,phoenix:1,bison:1};
 function petMk(){if(!_pmk)_pmk=new Function('ctx',[petCreature,petCreature0,horseDraw0,horseDraw,hfTexture,hfTint].map(f=>f.toString()).join('\n')+'\nreturn{pc:petCreature,hd:horseDraw}');return _pmk}
