@@ -204,7 +204,7 @@ function sendForm(){if(!Q&&!(D&&!D.over)&&!(GR&&!GR.over)&&!W&&!QW)HOLD=0;
   <label class="wg-lb">DECK</label><select id="wg-deck" class="wg-in">${deckOpts()}</select>
   <label class="wg-lb">QUESTION TYPES</label><div>${typeBoxes('wg-t')}</div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-   <div><label class="wg-lb">HOW MANY QUESTIONS</label><input id="wg-n" class="wg-in" type="number" min="1" max="30" value="10"></div>
+   <div><label class="wg-lb">HOW MANY QUESTIONS</label><input id="wg-n" class="wg-in" type="number" min="1" max="100" value="10"></div>
    <div><label class="wg-lb">PASS MARK (%)</label><input id="wg-pass" class="wg-in" type="number" min="1" max="100" value="70"></div>
    <div><label class="wg-lb">THEIR STAKE 🪙 (they lose it if they fail)</label><input id="wg-stake" class="wg-in" type="number" min="0" value="50"></div>
    <div><label class="wg-lb">🎲 ODDS (you pay stake × this if they pass)</label><select id="wg-mult" class="wg-in"><option value="1">×1 even</option><option value="2">×2</option><option value="3">×3</option><option value="5">×5 risky</option></select></div>
@@ -230,7 +230,7 @@ async function sendQuiz(){
   if(pass<1||pass>100)return say('Pass mark must be 1-100%.');
   if(!stake)return say('Set a stake above 0.');
   if(payout>(S.gold|0))return say("You don't have 🪙"+payout+' to cover that.');
-  const qs=shuffle(pool(deck,types)).slice(0,Math.max(1,Math.min(30,n)));
+  const qs=shuffle(pool(deck,types)).slice(0,Math.max(1,Math.min(100,n)));
   if(!qs.length)return say('That deck has no usable questions of those types.');
   busy=true;
   const r=await rpc('challenge_create',{p_target:to,p_title:title,p_questions:qs,p_stake:stake,p_payout:payout,p_pass:pass,p_secs:secs});
