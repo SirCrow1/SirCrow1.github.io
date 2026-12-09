@@ -15,6 +15,7 @@ Object.assign(ERR,{no_special:'Buy and equip a Special Move in the Armory first.
 const $=s=>document.querySelector(s);
 const say=m=>{try{toast(m)}catch(e){alert(m)}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let HOLD=0,DOCKED=false;
 let QW=null,qwPoll=0,qwTick=0,qwPolling=false,RP=null;
 let sb=null,modal=null,tab='inbox',Q=null,D=null,GR=null,W=null,gPoll=0,gTick=0,gPolling=false,qTimer=0,dPoll=0,dTick=0,wPoll=0,wTick=0,wPolling=false,busy=false;
 
@@ -51,6 +52,11 @@ const pickTypes=p=>['mc','tf','fb'].filter(k=>$('#'+p+'-'+k).checked);
 
 // ---------- UI shell ----------
 const STYLE=`<style>
+#wg-modal.wg-dock{background:#14101c!important;align-items:stretch!important;overflow:hidden!important;border-radius:12px;border:2px solid #a78bfa;box-sizing:border-box;z-index:30}
+#wg-modal.wg-dock>div{width:100%!important;max-height:none!important;height:100%;border:0!important;border-radius:0!important;box-sizing:border-box;padding:10px 14px!important;overflow:auto;display:flex;flex-direction:column}
+#wg-modal.wg-dock .wg-tab{display:none}
+#wg-modal.wg-dock #wg-body{flex:1;overflow:auto;border-radius:8px!important}
+#wg-modal.wg-dock .wg-arena{max-width:min(100%,640px)}
 #wg-modal button{cursor:pointer}
 .wg-b{color:#fff;font-weight:700;padding:7px 14px;border-radius:6px;border:1px solid #0004}
 .wg-g{background:#15803d}.wg-r{background:#b91c1c}.wg-y{background:#a16207}.wg-z{background:#3f3f46}.wg-p{background:#6d28d9}
@@ -96,6 +102,32 @@ const MODAL=`<div id="wg-modal" style="display:none;position:fixed;inset:0;z-ind
 <div style="display:flex;gap:4px;flex-wrap:wrap"><button class="wg-tab" data-tab="inbox">📬 Inbox</button><button class="wg-tab" data-tab="send">📨 Send quiz</button><button class="wg-tab" data-tab="duel">🥊 Duel</button><button class="wg-tab" data-tab="group">👥 Group</button><button class="wg-tab" data-tab="watch">👁 Watch</button></div>
 <div id="wg-body" style="border:1px solid #2f2a3d;border-radius:0 8px 8px 8px;padding:10px 12px;background:#1a1526"></div>
 </div></div>`;
+
+// ---- BIG-BOX MODE: while a quiz / duel / group game / spectate / replay is running, the wagers window is
+// ---- stretched over the main game box (question banner + canvas) instead of floating as a small popup.
+const liveNow=()=>!!(HOLD||Q||D||GR||W||QW);
+function dockRect(){
+  const cv=document.getElementById('c');if(!cv||!cv.parentElement)return null;
+  const box=cv.parentElement.getBoundingClientRect();if(box.width<50||box.height<50)return null;
+  const qb=document.getElementById('q');let top=box.top;
+  if(qb){const r=qb.getBoundingClientRect();if(r.height>0&&r.bottom<=box.top+4)top=r.top}
+  return {l:box.left,t:top,w:box.width,h:box.bottom-top};
+}
+function syncDock(){
+  if(!modal)return;
+  const open=modal.style.display!=='none';
+  const want=open&&liveNow()&&!!dockRect();
+  if(want){
+    const r=dockRect();
+    if(!DOCKED){modal.classList.add('wg-dock');DOCKED=true}
+    const st=modal.style;st.position='fixed';st.inset='auto';
+    st.left=r.l+'px';st.top=r.t+'px';st.width=r.w+'px';st.height=r.h+'px';
+  }else if(DOCKED){
+    modal.classList.remove('wg-dock');DOCKED=false;
+    const st=modal.style;st.position='fixed';st.inset='0';st.left=st.top=st.width=st.height='';
+  }
+}
+setInterval(syncDock,250);window.addEventListener('resize',syncDock);window.addEventListener('scroll',syncDock,true);
 const view=h=>{const b=$('#wg-body');if(b)b.innerHTML=h};
 const body=()=>$('#wg-body');
 
@@ -129,9 +161,10 @@ async function open(){
   if(!await loggedIn()){tab='inbox';mark();view('<div style="padding:14px;text-align:center">Sign in with Google first (👤 Account) to send quizzes and duel other players.</div>');return}
   collect();go(tab);
 }
-function close(){modal.style.display='none';clearInterval(gPoll);clearInterval(gTick);clearInterval(dPoll);clearInterval(dTick);clearInterval(qTimer);clearInterval(wPoll);clearInterval(wTick);W=null;stopQW();RP=null}
+function close(){HOLD=0;modal.style.display='none';syncDock();clearInterval(gPoll);clearInterval(gTick);clearInterval(dPoll);clearInterval(dTick);clearInterval(qTimer);clearInterval(wPoll);clearInterval(wTick);W=null;stopQW();RP=null}
 const mark=()=>modal.querySelectorAll('.wg-tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===tab));
 function go(t){
+  if(!Q&&!(D&&!D.over)&&!(GR&&!GR.over))HOLD=0;
   tab=t;mark();clearInterval(dPoll);clearInterval(dTick);clearInterval(gPoll);clearInterval(gTick);clearInterval(wPoll);clearInterval(wTick);W=null;stopQW();RP=null;
   if(Q){showQ();return}
   if(t==='inbox')inbox();else if(t==='send')sendForm();else if(t==='group')groupHome();else if(t==='watch')watchHome();else duelHome();
@@ -141,7 +174,7 @@ function go(t){
 const STAT={pending:['⏳ waiting','#fcd34d'],active:['▶ in progress','#93c5fd'],passed:['✅ passed','#86efac'],failed:['❌ failed','#fca5a5'],declined:['🚫 declined','#a1a1aa'],cancelled:['🚫 cancelled','#a1a1aa'],expired:['⌛ expired','#a1a1aa'],forfeit:['💤 timed out','#fca5a5']};
 const chip=s=>{const c=STAT[s]||[s,'#ccc'];return`<span class="wg-s" style="color:${c[1]}">${c[0]}</span>`};
 const rules=c=>`${c.n} question${c.n==1?'':'s'} · pass at ${c.pass_pct}%${c.secs_per_q?' · '+c.secs_per_q+'s each':' · no time limit'}`;
-async function inbox(){
+async function inbox(){if(!Q&&!(D&&!D.over)&&!(GR&&!GR.over)&&!W&&!QW)HOLD=0;
   view('Loading…');
   const r=await rpc('challenge_list');if(!r||tab!=='inbox')return;
   collect();
@@ -165,7 +198,7 @@ async function inbox(){
 }
 
 // ---------- SEND A QUIZ ----------
-function sendForm(){
+function sendForm(){if(!Q&&!(D&&!D.over)&&!(GR&&!GR.over)&&!W&&!QW)HOLD=0;
   view(`<div style="font-size:12px;color:#fca5a5">🚫 Items are banned while a wager quiz is running.</div><div style="font-size:12px;color:#a1a1aa">Pick a deck and a player. If they score at least the pass mark they win gold from you; if they miss it, you win their stake.</div>
   <label class="wg-lb">SEND TO (exact player name)</label><input id="wg-to" class="wg-in" maxlength="16" placeholder="Player_1234abcd">
   <label class="wg-lb">DECK</label><select id="wg-deck" class="wg-in">${deckOpts()}</select>
@@ -216,9 +249,9 @@ async function closeCh(id){
 async function play(id,stake){
   if(busy)return;
   if(stake>0&&(S.gold|0)<stake)return say('You need 🪙'+stake+' to accept this.');
-  busy=true;const r=await rpc('challenge_play',{p_id:id});busy=false;
-  if(!r)return;
-  if(!r.ok){say(errMsg(r.err));return inbox()}
+  HOLD=1;busy=true;const r=await rpc('challenge_play',{p_id:id});busy=false;
+  if(!r){HOLD=0;return}
+  if(!r.ok){HOLD=0;say(errMsg(r.err));return inbox()}
   if(r.fresh&&r.stake>0)setGold(-r.stake);
   Q={id:r.id,title:r.title,qs:r.questions,i:0,ans:[],secs:r.secs,pass:r.pass,stake:r.stake,payout:r.payout};
   showQ();
@@ -282,7 +315,7 @@ async function joinByCode(){
     if(kind==='duel')startDuel(id);else startGroup(id);
   }else if(r)say(errMsg(r));
 }
-async function duelHome(){
+async function duelHome(){if(!Q&&!(D&&!D.over)&&!(GR&&!GR.over)&&!W&&!QW)HOLD=0;if(!Q&&!(D&&!D.over)&&!(GR&&!GR.over)&&!W&&!QW)HOLD=0;
   view('Loading…');
   const r=await rpc('duel_lobby');if(!r||tab!=='duel')return;
   collect();
@@ -326,7 +359,7 @@ async function joinDuel(id,stake){
   busy=true;await syncGear();const r=await rpc('duel_join',{p_id:id});busy=false;
   if(r==='ok'){setGold(-stake);startDuel(id)}else if(r){say(errMsg(r));duelHome()}
 }
-function startDuel(id){
+function startDuel(id){HOLD=1;
   if(!D||D.id!==id)D={id,seen:0,rnd:-1,feed:[],hp:[100,100],built:false,paid:false,answered:false,deadline:0,me:0,over:false};
   D.built=false;tab='duel';mark();
   clearInterval(dPoll);clearInterval(dTick);
@@ -753,7 +786,7 @@ async function duelAnswer(v){
 function duelFb(){const f=$('#dfb');if(!f||f.disabled)return;duelAnswer(f.value.trim()||'')}
 
 // ---------- GROUP TRIVIA (2-10 players, host picks) ----------
-async function groupHome(){
+async function groupHome(){if(!Q&&!(D&&!D.over)&&!(GR&&!GR.over)&&!W&&!QW)HOLD=0;if(!Q&&!(D&&!D.over)&&!(GR&&!GR.over)&&!W&&!QW)HOLD=0;
   view('Loading…');
   const r=await rpc('trivia_lobby');if(!r||tab!=='group')return;
   collect();
@@ -799,7 +832,7 @@ async function joinGroup(id,stake){
   busy=true;await syncGear();const r=await rpc('trivia_join',{p_id:id});busy=false;
   if(r==='ok'){setGold(-stake);startGroup(id)}else if(r){say(errMsg(r));groupHome()}
 }
-function startGroup(id){
+function startGroup(id){HOLD=1;
   if(!GR||GR.id!==id)GR={id,rnd:-1,phase:'',answered:false,deadline:0,over:false,paid:false};
   GR.phase='';tab='group';mark();
   clearInterval(gPoll);clearInterval(gTick);
@@ -890,7 +923,7 @@ async function groupAnswer(v){
 function groupFb(){const f=$('#gfb');if(!f||f.disabled)return;groupAnswer(f.value.trim()||'')}
 
 // ---------- WATCH (spectate other players' duels and group trivia, read-only) ----------
-async function watchHome(){
+async function watchHome(){if(!Q&&!(D&&!D.over)&&!(GR&&!GR.over)&&!W&&!QW)HOLD=0;if(!Q&&!(D&&!D.over)&&!(GR&&!GR.over)&&!W&&!QW)HOLD=0;
   W=null;view('Loading…');
   const [r0,ch]=await Promise.all([rpc('watch_list',null,true),rpc('challenge_list',null,true)]);if(tab!=='watch')return;
   const r=r0||{duels:[],parties:[]};
@@ -916,7 +949,7 @@ async function watchByCode(){
   if(typeof r==='string'&&r.indexOf('ok:')===0){const p=r.split(':');startWatch(p[1],p[2],code)}else if(r)say(errMsg(r));
 }
 function stopWatch(){clearInterval(wPoll);clearInterval(wTick);W=null}
-function startWatch(kind,id,code){
+function startWatch(kind,id,code){HOLD=1;
   W={kind,id,code:code||null,seen:0,feed:[],rnd:-1,built:false,over:false,deadline:0,hp:[100,100]};
   tab='watch';mark();clearInterval(wPoll);clearInterval(wTick);
   wPoll=setInterval(pollWatch,1100);wTick=setInterval(tickWatch,200);pollWatch();
@@ -1010,7 +1043,7 @@ function renderWatchGroup(st){
 // ---------- WATCH A QUIZ YOU SENT (live) + REPLAY IT AFTERWARDS ----------
 function stopQW(){clearInterval(qwPoll);clearInterval(qwTick);QW=null}
 const qwBack=()=>`<button class="wg-b wg-z" data-act="qwback">⬅ Back</button>`;
-function startQW(id,from){
+function startQW(id,from){HOLD=1;
   stopQW();QW={id,from:from||'inbox',since:0,at:0,secs:null,over:false};
   view('Connecting to the quiz…');
   qwPoll=setInterval(pollQW,1500);qwTick=setInterval(tickQW,250);pollQW();
@@ -1054,7 +1087,7 @@ function renderReplayOrResult(st){
   RP={items:st.replay,i:0,who:st.who,title:st.title,correct:st.correct,total:st.total,status:st.status,pass:st.pass,from:QW?QW.from:'inbox'};
   renderReplay();
 }
-async function openReplay(id,from){
+async function openReplay(id,from){HOLD=1;
   stopQW();QW={id,from:from||'inbox',over:true};view('Loading replay…');
   const st=await rpc('challenge_watch',{p_id:id},true);
   if(!QW||QW.id!==id)return;
