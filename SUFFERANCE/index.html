@@ -3861,6 +3861,33 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
         const WT={door0:2.8,doorD:1.6,walk0:3.4,walkD:2.4,show:4.4,run0:6.0,runD:1.1,kiss:7.3,skip:12,end:20},BAD_END=18.5,BT={dis:11.4,orb:12.8};
         const KT={x:385,y:214};     // where the knight stands inside the open gate
         const PD={x:432,y:199};     // where the princess waits deeper inside
+        const RT={door0:6.4,show:7.8,run0:13.6,fade:11.6,end:18.5,endP:21.5};   // REDEMPTION ending timeline (seconds)
+        function rendFx(now){   // the Redemption ending: a flash at the slam, then gold light and rising motes from his cracked crown
+            const w=G.wt,cx=BZ.cx,cy=BZ.hy;
+            const fl=Math.max(0,1-Math.abs(w-2.0)/.22);if(fl>0){ctx.fillStyle='rgba(255,240,200,'+(.65*fl)+')';ctx.fillRect(0,0,W,H)}
+            if(w<2.2&&w>.2){ctx.save();ctx.strokeStyle='rgba(255,70,90,'+(.8*Math.min(1,w))+')';ctx.lineWidth=2;ctx.shadowColor='#ff2040';ctx.shadowBlur=8;for(let j=0;j<3;j++){ctx.beginPath();let x=cx,y=cy;ctx.moveTo(x,y);for(let n=1;n<=7;n++){const t=n/7;x=cx+(G.hx-cx)*t+(Math.random()-.5)*30*(1-t*.3);y=cy+(G.hy-KH*.45-cy)*t+(Math.random()-.5)*24;ctx.lineTo(x,y)}ctx.stroke()}ctx.restore()}   // his rage crackles toward you
+            const k=Math.max(0,Math.min(1,(w-2.6)/1.4))*(G.perf?Math.max(0,1-(w-RT.fade)/1.4):1);
+            if(k>0){ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(cx,cy,6,cx,cy,140);g.addColorStop(0,'rgba(255,215,100,'+(.55*k)+')');g.addColorStop(1,'rgba(255,150,40,0)');ctx.fillStyle=g;ctx.fillRect(cx-150,cy-150,300,300);
+                for(let j=0;j<18;j++){const sd=((j*7919)%97)/97,ph=(now/(2400+sd*1800)+j*.11)%1;ctx.fillStyle='rgba(255,230,140,'+(.9*(1-ph)*k)+')';ctx.fillRect(cx+(sd-.5)*150+Math.sin(now/500+j)*8,cy+50-ph*170,2.5,2.5)}ctx.restore()}
+            if(w>RT.show-.4){const o=Math.min(1,(w-RT.show+.4)/1.2);ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(PD.x,PD.y-30,4,PD.x,PD.y-30,90);g.addColorStop(0,'rgba(255,190,230,'+(.45*o)+')');g.addColorStop(1,'rgba(255,120,200,0)');ctx.fillStyle=g;ctx.fillRect(PD.x-100,PD.y-130,200,200);ctx.restore()}   // her light behind the gate
+        }
+        /* TELEPORT: a vortex swallows the screen (out), a flash, then it opens up again on the new place (in). cb runs at the flash. */
+        function teleportFx(text,cb){
+            if(!document.getElementById('tpcss')){const st=document.createElement('style');st.id='tpcss';st.textContent='@keyframes tpspin{to{transform:translate(-50%,-50%) rotate(360deg)}}@keyframes tpin{0%{transform:translate(-50%,-50%) scale(3.4) rotate(0);opacity:0}25%{opacity:1}100%{transform:translate(-50%,-50%) scale(.05) rotate(540deg);opacity:1}}@keyframes tpout{0%{transform:translate(-50%,-50%) scale(.05) rotate(0);opacity:1}100%{transform:translate(-50%,-50%) scale(3.6) rotate(-540deg);opacity:0}}@keyframes tpflash{0%{opacity:0}100%{opacity:1}}@keyframes tptxt{0%{opacity:0;letter-spacing:.9em}30%{opacity:1}100%{opacity:1;letter-spacing:.25em}}';document.head.appendChild(st)}
+            const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99999;background:#000;overflow:hidden;opacity:0;transition:opacity .45s';
+            const ring=(i,c,w2)=>`<div style="position:absolute;left:50%;top:50%;width:${w2}vmin;height:${w2}vmin;border-radius:50%;border:${3+i}px solid ${c};box-shadow:0 0 30px ${c},inset 0 0 30px ${c};animation:tpin 1.3s cubic-bezier(.6,0,.9,.5) ${i*.07}s forwards;transform:translate(-50%,-50%)"></div>`;
+            o.innerHTML=`<div style="position:absolute;left:50%;top:50%;width:140vmax;height:140vmax;margin:0;background:conic-gradient(from 0deg,#000,#5a0a2a,#000,#7a1020,#000,#3a0a4a,#000);transform:translate(-50%,-50%);animation:tpspin 2.2s linear infinite;opacity:.8"></div>
+                ${ring(0,'#ff3050',90)}${ring(1,'#ff9a60',70)}${ring(2,'#ffd0a0',50)}${ring(3,'#ffffff',30)}
+                <div class="title-font" style="position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#fecaca;font-size:clamp(18px,3.4vw,38px);font-weight:900;text-shadow:0 0 24px #ff2040;animation:tptxt 1.4s ease-out both">${text}</div>
+                <div id="tpwhite" style="position:absolute;inset:0;background:#fff;opacity:0"></div>`;
+            document.body.appendChild(o);try{SND.sfx('win')}catch(e){}
+            requestAnimationFrame(()=>{o.style.opacity='1'});
+            setTimeout(()=>{const wh=o.querySelector('#tpwhite');wh.style.animation='tpflash .28s ease-in forwards'},1150);
+            setTimeout(()=>{try{cb()}catch(e){}
+                o.innerHTML=`<div style="position:absolute;inset:0;background:#fff;opacity:1;transition:opacity .8s" id="tpw2"></div><div style="position:absolute;left:50%;top:50%;width:30vmin;height:30vmin;border-radius:50%;border:5px solid #ffd0a0;box-shadow:0 0 40px #ff9a60;animation:tpout .9s ease-out forwards"></div><div style="position:absolute;left:50%;top:50%;width:60vmin;height:60vmin;border-radius:50%;border:4px solid #ff3050;box-shadow:0 0 40px #ff3050;animation:tpout .9s ease-out .08s forwards"></div>`;
+                requestAnimationFrame(()=>{const w2=o.querySelector('#tpw2');if(w2)w2.style.opacity='0'});o.style.background='transparent';
+                setTimeout(()=>o.remove(),1000)},1480);
+        }
         // ---- the Demon Lord's own voice ----
         const BOSS_TAUNTS=['Is that the best your pitiful brain can do?','My gate has crushed better knights than you!','The princess will grow old waiting for you.','Another body for my collection! Hahaha!','Your wrong answers are delicious.','She is watching you fail. Hehehe.','Did you even READ your notes, little knight?','Die again! I love that sound!'];
         const WEAK_TAUNTS=['I told you: this is your weakness!','Same mistake, same grave. Predictable!','Your weakness is my favorite snack.','You fell to this before. Hahaha!','Study harder, you stumbling fool!'];
@@ -3916,11 +3943,18 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
             const r=G.rooms[G.i];r.mode='redeem';r.qs=(G.nem&&G.nem.length?G.nem:weakList().qs).slice();r.qi=0;r.q=r.qs[0];
             $('#bc').style.display='none';mkQ();bossSay(rnd(REDEEM_INTRO),3.4);
         }
-        function redeemWin(){   // the Redemption boss is beaten: his own ending, not the princess one
-            G.state='retryend';G.tg=[];G.sel=null;G.dr=null;G.moving=0;$('#bc').style.display='none';
-            $('#q').textContent='The Demon Lord kneels. He has nothing left to ask you.';bossSay('...Enough. You have earned this.',3);
-            const g0=G,pn=G.pr.n,flawless=(G.deaths===0);
-            setTimeout(()=>{if(G===g0&&!g0.ended)redeemEnding(pn,flawless,()=>{if(G===g0&&!g0.ended)endRun()})},1800);
+        function redeemWin(){   // the Redemption boss is beaten: his own in-game ending (the princess ending is skipped)
+            const pn=G.pr.n,flawless=(G.deaths===0),first=!S.redeemEnd,firstP=flawless&&!S.redeemPerfect;
+            S.redeemEnd=(S.redeemEnd||0)+1;if(flawless)S.redeemPerfect=(S.redeemPerfect||0)+1;if(first)S.gold+=500;if(firstP)S.gold+=250;save();
+            cv.style.transform='';try{SND.sfx('win')}catch(e){}
+            G.state='rend';G.end='redeem';G.perf=flawless?1:0;G.wt=0;G.ti=0;G.bi=0;G.tg=[];G.sel=null;G.dr=null;G.w0=null;G.hearts=[];G.moving=0;G.sw=.35;G.ka=1;G.face=1;$('#bc').style.display='none';
+            const rw=(first?'🏅 Secret ending unlocked! +500 gold':'You have seen this ending '+S.redeemEnd+' times')+(firstP?'  ✨ Flawless bonus: +250 gold':'');
+            G.tl=[[.2,'The Demon Lord sent you back. You returned with every mistake in your hands.'],[3.0,'He slams his fist into the ground... and the crown on his head cracks.'],[4.6,'The Demon Lord kneels. The seal on the gate flickers and goes dark.'],
+                [RT.door0+.6,'The gate opens, and a soft light spills out.'],
+                [RT.show+.8,pn+' (from beyond the gate): "You came back for the ones you got wrong. That is the bravest kind of answer."'],
+                ...(flawless?[[11.2,'Not one death. Not a single fall.'],[RT.run0+.2,pn+': "Come here, you impossible, flawless idiot."'],[16.4,'💖 The mistakes made you. The Demon Lord could not break you.'],[18.8,'⚔️ PERFECT REDEMPTION. '+rw]]
+                    :[[12.0,'The Demon Lord lowers his head. "Take it. The crown belongs to whoever understood."'],[15.2,'⚔️ SECRET ENDING: REDEMPTION. Every mistake became a lesson, and every lesson became a weapon.'],[16.8,rw]])];
+            G.bl=[[.5,'...You came back. I sent you back to be broken.',2.4],[2.2,'These questions beat you. TWICE. And still you came!',2.4],[3.8,'NO... why...? WHY DO YOU NOT FALL?!',2.4],[5.6,'...Enough. You have earned this.',2.4],[RT.show+3.6,'Then the crown was never mine.',2.8],...(flawless?[[11.0,'Flawless. I have no more words. Take the crown. Take her.',3]]:[])];
         }
         function pickTrial(m){
             if(!G||G.state!='choose')return;
@@ -4749,7 +4783,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
         function skipCutscene(){
             if(!G)return;
             if(G.kr){G.kr=null;return}
-            if(G.state=='win'){if(!G.ended)endRun();return}
+            if(G.state=='win'||G.state=='rend'){if(!G.ended)endRun();return}
             if(G.state=='clear'){   // walking through the door: finish the transition right now (same step the timer does at its end)
                 G.sk=null;G.ka=1;
                 if(G.last){winStart();return}
@@ -4770,7 +4804,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
             if(!G)return false;
             if(G.kr)return true;
             if(G.gal)return false;
-            if(G.state=='win')return !G.ended;
+            if(G.state=='win'||G.state=='rend')return !G.ended;
             if(G.state=='clear'||G.state=='bclear')return true;
             return G.state=='dying'||G.state=='secretDie';
         }
@@ -4924,6 +4958,11 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
                 G.ct+=dt*KSLOW;const r=G.rooms[G.i],lastQ=r.qi>=r.qs.length-1;
                 if(G.ct>(lastQ?1.0:1.5)){r.qi++;if(r.qi>=r.qs.length)endChoice();else{r.q=r.qs[r.qi];mkQ()}}
             }
+            if(s=='rend'){G.wt+=dt;const w=G.wt;G.face=1;G.moving=0;
+                while(G.tl&&G.ti<G.tl.length&&w>=G.tl[G.ti][0]){$('#q').textContent=G.tl[G.ti][1];G.ti++}
+                while(G.bl&&G.bi<G.bl.length&&w>=G.bl[G.bi][0]){bossSay(G.bl[G.bi][1],G.bl[G.bi][2]||3);G.bi++}
+                if(w>(G.perf?RT.endP:RT.end)&&!G.ended)endRun();
+            }
             if(s=='win'){
                 G.wt+=dt*(G.end=='bad'?.6:1);const w=G.wt;
                 G.face=1;G.moving=0;
@@ -4956,48 +4995,18 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
             }
         }
 
-        /* SECRET ENDING: clear a Redemption quiz with ZERO deaths while the Redemption mode is ON */
-        function redeemEnding(pn,flawless,done){
-            if(document.getElementById('redeemEnd')){if(done)done();return}
-            const first=!S.redeemEnd,firstP=flawless&&!S.redeemPerfect;S.redeemEnd=(S.redeemEnd||0)+1;if(flawless)S.redeemPerfect=(S.redeemPerfect||0)+1;if(first)S.gold+=500;if(firstP)S.gold+=250;save();try{SND.sfx('win')}catch(e){}
-            if(!document.getElementById('rxcss')){const st=document.createElement('style');st.id='rxcss';st.textContent='@keyframes rxspin{to{transform:rotate(360deg)}}@keyframes rxup{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-110vh) scale(1.2);opacity:0}}@keyframes rxglow{0%,100%{filter:drop-shadow(0 0 18px #fbbf24)}50%{filter:drop-shadow(0 0 46px #fde68a)}}@keyframes rxin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}';document.head.appendChild(st)}
-            const L=[['','The Demon Lord sent you back. You returned with every mistake in your hands.'],
-                ['👹 The Demon Lord','You again... I broke you on these questions. Twice. Three times.'],
-                ['👹 The Demon Lord','And still you came back. WHY?'],
-                ['👸 '+pn,'(from beyond the gate) Because he never leaves a question unanswered.'],
-                ['👹 The Demon Lord','...Then the crown was never mine. It belongs to whoever understood.']];
-            if(flawless)L.push(['','Not one death. Not a single fall.'],['👹 The Demon Lord','Flawless. I have no more words. Take the crown, and take her. You earned both.']);
-            const o=document.createElement('div');o.id='redeemEnd';o.style.cssText='position:fixed;inset:0;z-index:99999;background:radial-gradient(circle at 50% 40%,#2a1a05,#000 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;padding:24px;text-align:center';
-            let emb='';for(let i=0;i<40;i++)emb+=`<span style="position:absolute;bottom:-20px;left:${Math.random()*100}%;width:${3+Math.random()*5}px;height:${3+Math.random()*5}px;border-radius:50%;background:${i%3?'#fbbf24':'#fff7cc'};box-shadow:0 0 10px #fbbf24;animation:rxup ${5+Math.random()*7}s linear ${Math.random()*6}s infinite"></span>`;
-            o.innerHTML=`<div style="position:absolute;width:160vmax;height:160vmax;left:50%;top:40%;margin:-80vmax 0 0 -80vmax;background:conic-gradient(from 0deg,transparent 0 8%,rgba(251,191,36,.16) 10%,transparent 14% 33%,rgba(251,191,36,.12) 35%,transparent 39% 58%,rgba(251,191,36,.16) 60%,transparent 64% 83%,rgba(251,191,36,.12) 85%,transparent 89%);animation:rxspin 40s linear infinite"></div>${emb}
-                <div id="rx-emblem" style="font-size:96px;line-height:1;animation:rxglow 3s ease-in-out infinite;position:relative">⚔️</div>
-                <div id="rx-who" class="title-font" style="position:relative;margin-top:26px;font-size:22px;font-weight:800;color:#fbbf24;min-height:30px"></div>
-                <div id="rx-txt" style="position:relative;margin-top:10px;font-size:24px;line-height:1.5;color:#f5f5f4;max-width:760px;min-height:110px;text-shadow:0 2px 10px #000"></div>
-                <div id="rx-fin" style="position:relative;display:none;max-width:760px"></div>
-                <button id="rx-skip" type="button" style="position:absolute;right:18px;bottom:16px;background:#1c1917;color:#a8a29e;border:1px solid #57534e;border-radius:10px;padding:8px 14px;font-weight:700;font-size:14px;cursor:pointer;z-index:2">Skip ▶▶</button>`;
-            document.body.appendChild(o);
-            const who=o.querySelector('#rx-who'),txt=o.querySelector('#rx-txt'),fin=o.querySelector('#rx-fin'),emb2=o.querySelector('#rx-emblem');
-            let i=-1,typing=0,tm=0,full='';
-            const close=()=>{clearTimeout(tm);o.remove();if(done)try{done()}catch(e){}};
-            const finale=()=>{clearTimeout(tm);who.textContent='';txt.textContent='';emb2.textContent='👑';emb2.style.fontSize='120px';fin.style.display='block';
-                fin.innerHTML=`<div style="animation:rxin 1s both;font-size:16px;letter-spacing:.35em;color:#fde68a;font-weight:800">SECRET ENDING</div><div class="title-font" style="animation:rxin 1s .5s both;font-size:54px;font-weight:900;color:#fbbf24;text-shadow:0 0 30px #f59e0b;margin:6px 0">${flawless?"PERFECT REDEMPTION":"REDEMPTION"}</div><div style="animation:rxin 1s 1.1s both;font-size:20px;color:#e7e5e4;line-height:1.5">Every mistake became a lesson,<br>and every lesson became a weapon.</div><div style="animation:rxin 1s 1.8s both;margin-top:18px;font-size:16px;color:#86efac;font-weight:800">${first?'🏅 Secret ending unlocked! +500 gold':'You have seen this ending '+S.redeemEnd+' times'}${firstP?'<br>✨ Flawless bonus: +250 gold':''}</div><button id="rx-go" type="button" style="animation:rxin 1s 2.3s both;margin-top:22px;background:#d97706;color:#fff;border:0;border-radius:12px;padding:12px 28px;font-weight:900;font-size:18px;cursor:pointer">Continue</button>`;
-                fin.querySelector('#rx-go').onclick=e=>{e.stopPropagation();close()};try{SND.sfx('ding')}catch(e){}if(first)try{toast('🏅 Secret ending unlocked: Redemption! +500 gold')}catch(e){}};
-            const next=()=>{i++;if(i>=L.length){finale();return}who.textContent=L[i][0];full=L[i][1];txt.textContent='';typing=1;let c=0;const tick=()=>{c++;txt.textContent=full.slice(0,c);if(c<full.length)tm=setTimeout(tick,28);else{typing=0;tm=setTimeout(next,2200)}};tick()};
-            o.onclick=()=>{if(fin.style.display=='block')return;if(typing){clearTimeout(tm);txt.textContent=full;typing=0;tm=setTimeout(next,1800)}else{clearTimeout(tm);next()}};
-            o.querySelector('#rx-skip').onclick=e=>{e.stopPropagation();finale()};
-            tm=setTimeout(next,900);
-        }
         function retryPick(){try{if(!G||G.gal||G.retry)return[];const ent=[...G.rv].filter(([q,e])=>e.wrong>0&&!e.boss&&!e.bonus),out=ent.map(([q])=>q),srt=ent.filter(([q])=>q.t!='mt').sort((x,y)=>y[1].wrong-x[1].wrong);   // matching questions can't be boss questions
             let nem=srt.filter(([q,e])=>e.wrong>=2).slice(0,3).map(([q])=>q);if(!nem.length&&srt.length)nem=[srt[0][0]];out.nem=nem;return out}catch(e){return[]}}
         function startRetry(qs){
             if(!qs||!qs.length)return;
-            if(SAVED){SAVED=null;const nav=document.querySelector('#hub nav');if(nav)nav.style.display='';$('#galink').style.display='';$('#galx').style.display=$('#galprev').style.display=$('#galnext').style.display='none'}
-            G=null;keys={};$('#bc').style.display='none';$('#respawn-hint').style.display='none';$('#pz').style.display='none';$('#rp').style.display='none';
-            $('#run').classList.remove('on');$('#score').classList.remove('on');
-            toast('⚔️ Redemption: '+qs.length+' question'+(qs.length>1?'s':'')+' you missed. No gold here.');
-            setTimeout(()=>startRun(null,qs),80);
+            teleportFx('👹 THE DEMON LORD SENDS YOU BACK',()=>{
+                if(SAVED){SAVED=null;const nav=document.querySelector('#hub nav');if(nav)nav.style.display='';$('#galink').style.display='';$('#galx').style.display=$('#galprev').style.display=$('#galnext').style.display='none'}
+                G=null;keys={};$('#bc').style.display='none';$('#respawn-hint').style.display='none';$('#pz').style.display='none';$('#rp').style.display='none';
+                $('#run').classList.remove('on');$('#score').classList.remove('on');
+                startRun(null,qs);
+                try{toast('⚔️ Redemption: '+qs.length+' question'+(qs.length>1?'s':'')+' you missed. No gold here.')}catch(e){}
+            });
         }
-        const TAUNT=['Wrong answers? Then you are not leaving yet. Back you go.','You beat me with holes in your head. Go fill them.','I do not lose to half-learned lessons. Again.','Sloppy. Go back and learn it properly.','Every mistake follows you. Go and face them.'];
         function retryOffer(qs){
             if(!qs||!qs.length)return;const sc=$('#score');if(!sc)return;
             const box=document.createElement('div');box.id='retrybox';box.className='bg-zinc-900 border border-amber-500/60 rounded-xl p-4 text-center mb-4 shadow-[0_0_20px_rgba(245,158,11,.25)]';
@@ -6638,7 +6647,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
 
         // the massive gate with the princess behind it
         function gateDraw(now){
-            const o=G.state=='win'?Math.max(0,Math.min(1,(G.wt-WT.door0)/WT.doorD)):0,e=o*o*(3-2*o);
+            const o=G.state=='win'?Math.max(0,Math.min(1,(G.wt-WT.door0)/WT.doorD)):G.state=='rend'?Math.max(0,Math.min(1,(G.wt-RT.door0)/1.6)):0,e=o*o*(3-2*o);
             const cx=GATE.cx,R=GATE.w/2,top=GATE.top,by=GATE.base;
             // masonry frame made of the same stone as the wall: it is part of the wall, not a sticker on it
             archFrame(cx,top,R,18,by+4,G.pal||THEMES[4],13,34,8);
@@ -6677,6 +6686,12 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
             const sc=BZ.sc,FW=BZ.FW,FH=BZ.FH;let f=Math.floor(now/170)%6,a=1,ox=0,oy=Math.sin(now/420)*3,cx=BZ.cx,base=BZ.base,flip=0,rot=0,lunge=0,dd=-1;
             const dying=G.state=='dying',K=dying&&G.bk,D=dying?G.dt:0;
             if(G.state=='win'){const u=G.wt-.3;f=u<0?0:11+Math.min(21,Math.floor(u*10));oy=0;if(G.wt>3.2)a=Math.max(0,1-(G.wt-3.2)/.8);if(G.end=='bad')a=G.wt>DIS1+.2?0:1}
+            else if(G.state=='rend'){const w=G.wt;   // rages, rears up and SLAMS, then kneels with a cracked crown
+                if(w<1.4){f=Math.floor(now/110)%6;ox=Math.sin(now/28)*2.5;oy=-Math.abs(Math.sin(now/140))*5}
+                else if(w<2.0){f=Math.floor(now/90)%6;oy=-(w-1.4)/.6*26;ox=Math.sin(now/30)*2}
+                else if(w<2.6){f=6+Math.min(3,Math.floor((w-2.0)*6));oy=-26*Math.max(0,1-(w-2.0)/.12);ox=Math.sin(now/30)*4}
+                else{f=10;ox=Math.sin(now/55)*1.2;oy=2}
+                if(G.perf&&w>RT.fade)a=Math.max(0,1-(w-RT.fade)/1.4)}
             else if(G.state=='endchoice'){f=10;ox=Math.sin(now/55)*1.5;oy=2}
             else if(G.state=='bclear'){if(G.ct>=.45&&G.ct<1.15)f=6+Math.min(4,Math.floor((G.ct-.45)*9));ox=(G.ct>=.45&&G.ct<.95)?Math.sin(now/30)*4:0}   // flinches when the sword art lands
             else if(K){   // the Demon Lord walks up to you and does it HIMSELF
@@ -6722,6 +6737,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
         // where the princess is during the finale: 0 hidden, 1 waiting in the doorway, 2 running to the knight, 4 kissing
         function pPos(){
             const w=G.wt,x1=KT.x+26,y1=KT.y+15;
+            if(G.state=='rend'){if(w<RT.show)return{m:0};if(!G.perf||w<RT.run0)return{m:1,x:PD.x,y:PD.y};const p=Math.min(1,(w-RT.run0)/WT.runD);if(p<1){const e=p*.8+(p*p*(3-2*p))*.2;return{m:2,x:PD.x+(x1-PD.x)*e,y:PD.y+(y1-PD.y)*e}}return{m:4,x:x1,y:y1}}
             if(w<WT.show)return{m:0};
             if(w<WT.run0)return{m:1,x:PD.x,y:PD.y};
             const p=Math.min(1,(w-WT.run0)/WT.runD);
@@ -6729,11 +6745,11 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
             return{m:G.end=='bad'?3:4,x:x1,y:y1};   // same run and same side-facing pose as the good ending
         }
         function princessDraw(now){
-            if(G.state!='win'||!PRS.ok)return;
+            if((G.state!='win'&&G.state!='rend')||!PRS.ok)return;
             const P=pPos();if(!P.m)return;
             const k=KH/58,cw=PRS.cw,ch=PRS.ch,ft=PRS.ft;
             let row=2,col=0,rot=0,hop=0,al=1;
-            if(P.m==1){col=Math.floor(now/450)%2;al=Math.min(1,(G.wt-WT.show)/.4)}
+            if(P.m==1){col=Math.floor(now/450)%2;al=Math.min(1,(G.wt-(G.state=='rend'?RT.show:WT.show))/.4)}
             else if(P.m==2){row=0;col=[0,1,0,3][Math.floor(now/110)%4];hop=-Math.abs(Math.sin(now/95))*7}   // side view faces left = toward the knight
             else if(P.m==3){row=0;col=0;const f=Math.max(0,Math.min(1,(G.wt-BT.dis)/1.1));rot=f>0?-.08-f*f*1.4:-.08-Math.sin(now/200)*.012;if(!f)P.x+=Math.sin(now/45)*.8}
             else{row=0;col=0;rot=-.08-Math.sin(now/200)*.012}
@@ -7021,6 +7037,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
                 ctx.restore();
             }
             if(G.state=='win'&&G.end=='bad')badFx(now);
+            if(G.state=='rend')rendFx(now);
             if(!isB){propsDraw(now,true);bitsDraw(now);hoverDraw()}
             if(G.bk){try{ANI.bankai({tt:G.bk.t,fin:G.bk.fin,now,hx:G.hx,hy:G.hy,kind:G.bk.kind})}catch(_){}}   // bankai: shout, flash, chains
             if(G.tst){try{ANI.tstop({tt:G.tst.t,fin:G.tst.fin,now})}catch(_){}}   // time stop: grey world, clock, title
