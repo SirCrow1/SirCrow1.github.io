@@ -1666,7 +1666,7 @@ sync();
                 paw:`<ellipse cx="60" cy="69" rx="12" ry="9.5" fill="${c1}" stroke="${c3}" stroke-width="1.4"/><circle cx="46" cy="57" r="5" fill="${c1}" stroke="${c3}" stroke-width="1.2"/><circle cx="54.5" cy="48.5" r="5" fill="${c1}" stroke="${c3}" stroke-width="1.2"/><circle cx="65.5" cy="48.5" r="5" fill="${c1}" stroke="${c3}" stroke-width="1.2"/><circle cx="74" cy="57" r="5" fill="${c1}" stroke="${c3}" stroke-width="1.2"/>`,
                 shoe:`<path d="M44 82V58A16 16 0 0 1 76 58V82H67V58A7 7 0 0 0 53 58V82Z" fill="${c1}" stroke="${c3}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="48.5" cy="64" r="1.6" fill="${c3}"/><circle cx="48.5" cy="73" r="1.6" fill="${c3}"/><circle cx="71.5" cy="64" r="1.6" fill="${c3}"/><circle cx="71.5" cy="73" r="1.6" fill="${c3}"/><circle cx="52" cy="48" r="1.6" fill="${c3}"/><circle cx="68" cy="48" r="1.6" fill="${c3}"/>`,
                 star:`<path d="M60 38L65.3 53L81 53.6L68.6 63.2L72.9 78.4L60 69.5L47.1 78.4L51.4 63.2L39 53.6L54.7 53Z" fill="${c1}" stroke="${c3}" stroke-width="1.5" stroke-linejoin="round"/>`
-            }[glyph];
+            }[glyph]||`<text x="60" y="62" font-size="30" text-anchor="middle" dominant-baseline="middle">${glyph}</text>`;
             return `<svg viewBox="-12 -2 144 114" class="w-full h-auto block" style="filter:drop-shadow(0 0 ${locked?0:7}px ${c2}aa)${locked?' grayscale(1)':''}" aria-hidden="true">
 <defs><linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset=".45" stop-color="${c2}"/><stop offset="1" stop-color="${c3}"/></linearGradient>
 <linearGradient id="${id}w" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c2}"/><stop offset="1" stop-color="${c1}"/></linearGradient>
@@ -1695,13 +1695,14 @@ ${G}
                 {id:'nd',pal:['#c3fff2','#35cdbd','#0d5f66'],name:'Untouchable',glyph:'shield',desc:'Finish a run without dying even once.',cur:st.nd?1:0,tot:1,done:!!st.nd,unit:'deathless run'},
                 {id:'sp',pal:['#f3ffb0','#a6e22e','#456a0a'],name:'Blitz',glyph:'clock',desc:'Finish a run at 12 seconds per puzzle or faster.',done:!!st.sp,pct:st.bsp?Math.round(Math.min(1,12/st.bsp)*100):0,txt:st.bsp?'Best pace: '+st.bsp.toFixed(1)+' s per puzzle (goal: 12 s)':'Finish a run to set your pace'},
                 {id:'bs',pal:['#ffe0b0','#ff7a1a','#7a2a00'],name:'Inferno',glyph:'flame',desc:'Solve 10 puzzles in a row without dying, in one run.',cur:Math.min(st.bs||0,10),tot:10,done:(st.bs||0)>=10,unit:'in a row (your best)'},
-                {id:'pm',pal:['#d6f6ff','#38c8ff','#0b4f8a'],name:'Flawless',glyph:'eye',desc:'Finish a run without a single wrong answer.',cur:st.pm?1:0,tot:1,done:!!st.pm,unit:'perfect run'},
+                {id:'pm',pal:['#fff1b8','#917e30','#413816'],name:'Flawless',glyph:'eye',desc:'Finish a run without a single wrong answer.',cur:st.pm?1:0,tot:1,done:!!st.pm,unit:'perfect run'},
                 {id:'ng',pal:['#f0b183','#b2692f','#5a2f13'],name:'Relentless',glyph:'sword',desc:'Die 10 or more times in a run, and still win it.',cur:Math.min(st.bng||0,10),tot:10,done:!!st.ng,unit:'deaths in your best win'},
+                {id:'secend',pal:['#b8b8ff','#0d0df2','#040452'],name:'Secret Ending',glyph:'🌙',desc:'???',txt:'???',done:!!S.redeemEnd},
                 {id:'two',pal:['#f5f5f5','#8a8fa0','#15151c'],name:'Duality',glyph:'duality',desc:'Earn both endings: the good one and the bad one.',cur:(S.badges.good?1:0)+(S.badges.bad?1:0),tot:2,done:!!(S.badges.good&&S.badges.bad),unit:'endings earned'},
                 {id:'lair',pal:['#ffd1f4','#e04ad0','#6a0f62'],name:'Wanderer',glyph:'door',desc:'Step into all 20 villain lairs: lava forge, crystal lair, frost cavern, toxic swamp, blood temple, gold hoard, haunted crypt, glowworm grove, storm keep, void sanctum, bone catacomb, sewer vault, thorn garden, obsidian ashlands, sandstone tomb, sunken temple, moonlit shrine, honey hive, steam foundry and shadow realm.',cur:Object.keys(st.lairs||{}).filter(k=>+k>=6&&+k<=25).length,tot:20,done:Object.keys(st.lairs||{}).filter(k=>+k>=6&&+k<=25).length>=20,unit:'lairs entered'},
-                {id:'bond',pal:['#fff3b0','#f5b82e','#7a4a08'],name:'Soulbound',glyph:'flame',desc:'Raise any pet to level 10 by answering correctly with it equipped.',cur:(window.PBOND?window.PBOND.top():1),tot:10,done:(window.PBOND?window.PBOND.top():1)>=10,unit:'pet level'},
+                {id:'bond',pal:['#fff3b0','#f5b82e','#7a4a08'],name:'Soulbound',glyph:'🐾',desc:'Raise any pet to level 10 by answering correctly with it equipped.',cur:(window.PBOND?window.PBOND.top():1),tot:10,done:(window.PBOND?window.PBOND.top():1)>=10,unit:'pet level'},
                 {id:'item',pal:['#ffd8c0','#ff6b4a','#6a1a10'],name:'Alchemist',glyph:'flask',desc:"Use every item: Princess Orb, Demon's Favour, Iron Shield, Phoenix Wing and the Forbidden Key.",cur:['orb','fav','shield','phx','key'].filter(k=>st.items&&st.items[k]).length,tot:5,done:['orb','fav','shield','phx','key'].every(k=>st.items&&st.items[k]),unit:'items used'},
-                {id:'prun',pal:['#fff2a8','#f2b52b','#8a5800'],name:'Conqueror',glyph:'bolt',desc:'Clear every puzzle of your deck in one single run.',cur:Math.min(st.bp||0,st.tot||st.bp||0),tot:st.tot||0,done:!!st.fr,unit:'puzzles in your best run'}
+                {id:'prun',pal:['#b8cbff','#304a91','#162141'],name:'Conqueror',glyph:'bolt',desc:'Clear every puzzle of your deck in one single run.',cur:Math.min(st.bp||0,st.tot||st.bp||0),tot:st.tot||0,done:!!st.fr,unit:'puzzles in your best run'}
             ];
         }
         function renderBadges(){
@@ -2761,13 +2762,13 @@ ${G}
         ];
         function gmRender(){
             const box=$('#gm-modes');if(!box)return;
-            box.className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 w-full text-left';
+            box.className='grid gap-5 w-full text-left';box.style.gridTemplateColumns='repeat(auto-fit,minmax(min(100%,320px),1fr))';
             box.innerHTML=GM_MODES.map(m=>{const on=!!S[m.key];return `<div class="rounded-2xl p-5 flex flex-col gap-3 h-full" style="border:2px solid ${on?'#34d399':m.color+'55'};background:linear-gradient(160deg,#1c211e,#0f1311);box-shadow:${on?'0 0 22px rgba(52,211,153,.25)':'none'}">
-                <div class="flex items-start justify-between gap-3">
-                    <div class="flex items-center gap-3 min-w-0"><div class="text-4xl shrink-0">${m.icon}</div><div class="title-font text-xl font-bold leading-tight" style="color:${m.color}">${m.name}</div></div>
-                    <button type="button" data-gm="${m.id}" class="shrink-0 px-5 py-2 rounded-xl font-extrabold text-base border-2 ${on?'bg-emerald-600 border-emerald-300 text-white':'bg-zinc-800 border-zinc-500 text-zinc-200 hover:bg-zinc-700'}">${on?'ON':'OFF'}</button>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0 flex-1" style="min-width:0"><div class="text-4xl shrink-0">${m.icon}</div><div class="title-font text-xl font-bold leading-tight" style="color:${m.color};overflow-wrap:anywhere">${m.name}</div></div>
+                    <button type="button" data-gm="${m.id}" class="shrink-0 px-6 py-2 rounded-xl font-extrabold text-base border-2 ${on?'bg-emerald-600 border-emerald-300 text-white':'bg-zinc-800 border-zinc-500 text-zinc-200 hover:bg-zinc-700'}">${on?'ON':'OFF'}</button>
                 </div>
-                <div class="text-[15px] leading-relaxed text-zinc-300">${m.desc}</div>
+                <div class="text-base leading-relaxed text-zinc-200" style="overflow-wrap:anywhere;word-break:normal">${m.desc}</div>
             </div>`}).join('')+`<div class="rounded-2xl p-5 flex flex-col items-center justify-center text-center gap-2 min-h-[150px]" style="border:2px dashed #3f3f46;background:#0f1311"><div class="text-4xl">🚧</div><div class="title-font text-lg font-bold text-zinc-400">More modes coming soon</div></div>`;
             box.querySelectorAll('[data-gm]').forEach(b=>b.onclick=()=>{const m=GM_MODES.find(x=>x.id==b.dataset.gm);S[m.key]=S[m.key]?0:1;save();gmRender()});
         }
@@ -3945,7 +3946,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
         }
         function redeemWin(){   // the Redemption boss is beaten: his own in-game ending (the princess ending is skipped)
             const pn=G.pr.n,flawless=(G.deaths===0),first=!S.redeemEnd,firstP=flawless&&!S.redeemPerfect;
-            S.redeemEnd=(S.redeemEnd||0)+1;if(flawless)S.redeemPerfect=(S.redeemPerfect||0)+1;if(first)S.gold+=500;if(firstP)S.gold+=250;save();
+            S.redeemEnd=(S.redeemEnd||0)+1;if(flawless)S.redeemPerfect=(S.redeemPerfect||0)+1;if(first)S.gold+=500;if(firstP)S.gold+=250;save();if(first)try{toast('🏅 Badge unlocked: Secret Ending')}catch(e){}
             cv.style.transform='';try{SND.sfx('win')}catch(e){}
             G.state='rend';G.end='redeem';G.perf=flawless?1:0;G.wt=0;G.ti=0;G.bi=0;G.tg=[];G.sel=null;G.dr=null;G.w0=null;G.hearts=[];G.moving=0;G.sw=.35;G.ka=1;G.face=1;$('#bc').style.display='none';
             const rw=(first?'🏅 Secret ending unlocked! +500 gold':'You have seen this ending '+S.redeemEnd+' times')+(firstP?'  ✨ Flawless bonus: +250 gold':'');
@@ -6450,11 +6451,12 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
             ctx.restore();
         }
 
-        function wrap(t,w){
-            const out=[];let l='';ctx.font='12px sans-serif';
+        function wrap(t,w,mx,fs){
+            const out=[];let l='';ctx.font=(fs||12)+'px sans-serif';
             (t+'').split(' ').forEach(wd=>{const n=l?l+' '+wd:wd;if(ctx.measureText(n).width>w&&l){out.push(l);l=wd}else l=n});
-            out.push(l);return out.slice(0,3);
+            out.push(l);return out.slice(0,mx||3);
         }
+        function wrapAll(t,w,fs){return wrap(t,w,40,fs)}
 
         const PLC=[['#be123c','#fb7185'],['#6d28d9','#c4b5fd'],['#b45309','#fcd34d'],['#0369a1','#7dd3fc'],['#047857','#6ee7b7'],['#a21caf','#f0abfc']];
         function plate(t){
@@ -6465,8 +6467,32 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
             ctx.strokeStyle=G.sel==t?'#ffffff':c[1];ctx.lineWidth=G.sel==t?4:2.5;ctx.strokeRect(x,y,170,50);
             if(t.k=='m'||t.k=='d'){const ry=t.k=='m'?y+50:y;ctx.beginPath();ctx.arc(x+85,ry,5,0,7);ctx.fillStyle='#0b0f1a';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=c[1];ctx.stroke()}   // chain anchor
             ctx.textAlign='center';ctx.font='bold 12px sans-serif';ctx.lineJoin='round';
-            const ls=wrap(t.l,158);
-            ls.forEach((s,i)=>{const tx=x+85,ty=y+20-(ls.length-1)*6+i*13+4;ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.strokeText(s,tx,ty);ctx.fillStyle='#fff';ctx.fillText(s,tx,ty)});
+            const full=wrapAll(t.l,158,12);
+            if(full.length>3){   // too long for the box: shrink the text to fit, and show the whole thing in a highlighted box when the knight is close
+                const near=G.hx!=null&&Math.hypot(G.hx-(t.px??t.x),G.hy-(t.ply??t.y))<110;
+                if(near&&!t.__big){t.__big=1}else if(!near&&t.__big){t.__big=0}
+                let fs=11,ls=wrap(t.l,158,3,fs);while(fs>8){ls=wrap(t.l,158,3,fs);if(wrapAll(t.l,158,fs).length<=3)break;fs--}
+                ctx.font='bold '+fs+'px sans-serif';
+                const lh=fs+2,shown=wrapAll(t.l,158,fs).length<=3?wrapAll(t.l,158,fs):ls;
+                shown.forEach((s,i)=>{const tx=x+85,ty=y+25-(shown.length-1)*lh/2+i*lh+3;ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.strokeText(s,tx,ty);ctx.fillStyle='#fff';ctx.fillText(s,tx,ty)});
+                if(near){PLATE_BIG=t}   // drawn on top later by drawBigPlate()
+            }else{
+                const ls=wrap(t.l,158);
+                ls.forEach((s,i)=>{const tx=x+85,ty=y+20-(ls.length-1)*6+i*13+4;ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.strokeText(s,tx,ty);ctx.fillStyle='#fff';ctx.fillText(s,tx,ty)});
+            }
+        }
+        let PLATE_BIG=null;
+        // the plate the knight stands next to opens into a full-size, glowing box (like the boss room) so long answers can be read
+        function drawBigPlate(now){
+            const t=PLATE_BIG;PLATE_BIG=null;if(!t||G.state!='play')return;
+            const fs=13,ls=wrapAll(t.l,230,fs),lh=fs+4,w=256,h=ls.length*lh+18;
+            const cx=t.px??t.x,cy=t.ply??t.y;
+            const bx=Math.max(6,Math.min(W-6-w,cx-w/2)),by=Math.max(6,Math.min(H-6-h,cy-25-h-6));
+            const c=PLC[Math.max(0,G.tg.indexOf(t))%PLC.length],pu=.6+.4*Math.sin(now/130);
+            ctx.save();ctx.shadowColor='#22e6ff';ctx.shadowBlur=18;ctx.fillStyle='rgba(10,14,26,.96)';rr(bx,by,w,h,8);ctx.fill();
+            ctx.shadowBlur=0;ctx.strokeStyle='rgba(255,255,255,'+pu+')';ctx.lineWidth=3;rr(bx,by,w,h,8);ctx.stroke();
+            ctx.fillStyle='#fff';ctx.font='bold '+fs+'px sans-serif';ctx.textAlign='center';
+            ls.forEach((s,i)=>ctx.fillText(s,bx+w/2,by+9+lh*(i+.8)));ctx.restore();
         }
 
         // ---- matching: coloured chains. Each term owns a colour; a correct match chains its term to the answer in that colour ----
@@ -8339,7 +8365,7 @@ function weaponDraw(k,t,cx){if(WXK.has(k)){const c=cx||ctx;c.save();try{weaponDr
  else{P('#2a0a0a',[[-9,-2],[9,-2],[11,-6],[0,-4],[-11,-6]]);ctx.shadowColor='#d0102e';ctx.shadowBlur=10;P('#3a3a44',[[-5,-5],[-6,-20],[-4,-26],[-6,-32],[0,-44],[6,-32],[4,-26],[6,-20],[5,-5]]);P('#d0102e',[[0,-6],[-2,-22],[0,-40],[2,-22]]);P('#7a0a1c',[[-5,-12],[-9,-14],[-5,-17]])}}
 const FXP=[];let fxT=0;
 function fxSpawn(f,x,y){FXP.push({x:x+(Math.random()-.5)*34,y:y-Math.random()*70,vx:(Math.random()-.5)*20,vy:f.vy*(.6+Math.random()*.8),l:0,m:.7+Math.random()*.7,c:f.c,t:f.t,s:2+Math.random()*3,a:Math.random()*6.28})}
-const _draw=draw;draw=function(now){_draw(now);if(!G||(G.gal&&!window.__ppv)||G.hx==null)return;const h=shopS(),sk=SKINS[h.eq.skin],w=WPNS[h.eq.wpn],p=PETS[h.eq.pet],dt=Math.min(.05,(now-fxT)/1e3||.016);fxT=now;const live=G.state!='dying';
+const _draw=draw;draw=function(now){_draw(now);try{drawBigPlate(now)}catch(e){PLATE_BIG=null}if(!G||(G.gal&&!window.__ppv)||G.hx==null)return;const h=shopS(),sk=SKINS[h.eq.skin],w=WPNS[h.eq.wpn],p=PETS[h.eq.pet],dt=Math.min(.05,(now-fxT)/1e3||.016);fxT=now;const live=G.state!='dying';
   ctx.save();ctx.setTransform(1,0,0,1,0,0);
  for(let i=FXP.length-1;i>=0;i--){const q=FXP[i];q.l+=dt;if(q.l>q.m){FXP.splice(i,1);continue}q.x+=q.vx*dt;q.y+=q.vy*dt;const k=1-q.l/q.m;ctx.globalAlpha=k;ctx.fillStyle=q.c;ctx.strokeStyle=q.c;
   if(q.t=='star'){ctx.fillRect(q.x-q.s/2,q.y-1,q.s,2);ctx.fillRect(q.x-1,q.y-q.s/2,2,q.s)}
@@ -8348,7 +8374,9 @@ const _draw=draw;draw=function(now){_draw(now);if(!G||(G.gal&&!window.__ppv)||G.
   else if(q.t=='bolt'){ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(q.x+8*Math.cos(q.a),q.y+6);ctx.lineTo(q.x-4,q.y+12);ctx.stroke()}
   else if(q.t=='orb'){q.a+=dt*6;ctx.beginPath();ctx.arc(q.x+Math.cos(q.a)*8,q.y+Math.sin(q.a)*8,q.s*1.1,0,6.3);ctx.fill()}
   else{ctx.beginPath();ctx.arc(q.x,q.y,q.s*.7,0,6.3);ctx.fill()}}
- ctx.globalAlpha=1;try{swordFxTick(dt)}catch(e){console.error(e)}if(p&&live&&!mountedNow()){PT.mA=null;petDraw(h.eq.pet,now,dt);petHitFx(dt)}else if(p&&live)mountAtkTick(h.eq.pet,dt);ctx.restore()};
+ ctx.globalAlpha=1;try{swordFxTick(dt)}catch(e){console.error(e)}try{if(p&&live&&!mountedNow()){PT.mA=null;petDraw(h.eq.pet,now,dt);petHitFx(dt)}else if(p&&live)mountAtkTick(h.eq.pet,dt)}
+  catch(e){console.error('pet draw error (skipped):',e);PT.ok=0;PT.atk=null}
+  finally{ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.filter='none';ctx.shadowBlur=0;ctx.restore()}};
 
 /* ===== SWORD SWING EFFECTS: every blade has its own swing and hit effect. The two giant blades (Demon Slayer, Shark Sword) are swung by this code too. ===== */
 const SWFX=[];let _swPrev=0,_swArt=null,_swG=null,_swRoom=null,SWH=null;
@@ -9598,8 +9626,8 @@ const _dd=draw;draw=function(now){_dd(now);try{petDeathReact(now)}catch(e){}};
    breaking a streak of 3+ makes it whimper. A small bond bar sits in the top row of the run screen. Raise any pet to level 10 for the "Soulbound" badge. */
 (function(){
 const MAXL=10,NEED=L=>5*L*(L-1)/2,TITLES=['Stray','Pal','Sidekick','Companion','Loyal','Trusted','Fierce','Legend','Mythic','Soulbound'];
-const SAY={reindeer:['Eep!','*checks your pulse*','Doctor on duty!'],squirrel:['*chitter chitter*','*nibbles a nut*','Squeak!'],crow:['Caw!','Caw caw!','*flaps proudly*'],cat:['Mrrrow!','*purrs loudly*','Meow!'],dragon:['ROOOAR!','*breathes sparks*'],cerb:['WOOF! WOOF! WOOF!','Three heads, one proud grin!'],fox:['Yip yip!','*tails swish*'],tiger:['GRRR-eat!','*happy rumble*'],turtle:['Slow and steady!','*happy wiggle*'],horse:['NEIGH!','*proud stomp*'],phoenix:['SKREEE!','*bursts into sparks*'],frog:['RIBBIT!','*tongue flick*'],raccoon:['Chitter chitter!','*sand sparkles*'],dodo:['DOOO-DOOO!','*flaps tiny wings*'],trex:['ROAAAR!','*STOMP STOMP*'],bison:['Mrooooo!','*fluffs up happily*','*tail wags*']};
-const SAD=['*whimpers*','You can do it!','Shake it off!','*nuzzles you*'];
+const SAY={reindeer:['Eep!','*checks your pulse*','Eep eep!'],squirrel:['*chitter chitter*','*nibbles a nut*','Squeak!'],crow:['Caw!','Caw caw!','*flaps proudly*'],cat:['Mrrrow!','*purrs loudly*','Meow!'],dragon:['ROOOAR!','*breathes sparks*'],cerb:['WOOF! WOOF! WOOF!','*three happy barks*'],fox:['Yip yip!','*tails swish*'],tiger:['GRRRR!','*happy rumble*'],turtle:['*slow happy squeak*','*happy wiggle*'],horse:['NEIGH!','*proud stomp*'],phoenix:['SKREEE!','*bursts into sparks*'],frog:['RIBBIT!','*tongue flick*'],raccoon:['Chitter chitter!','*sand sparkles*'],dodo:['DOOO-DOOO!','*flaps tiny wings*'],trex:['ROAAAR!','*STOMP STOMP*'],bison:['Mrooooo!','*fluffs up happily*','*tail wags*']};
+const SAD=['*whimpers*','*sad noise*','*nuzzles you*'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const base=k=>PETS[k]?PETS[k].n.replace(/\s*\(Mount\)/,'').replace(/^\S+\s+/,''):'Pet';
@@ -9612,11 +9640,11 @@ let hush=0;   // while feeding / petting the pet stays silent: no speech bubbles
 const cheer=(k,kind,l1,l2)=>{if(hush)return;C.push({k,kind,t:performance.now(),lines:[l1,l2]})};
 const MS=n=>n==3||n==5||n==7||n==10||(n>10&&n%5==0);
 
-const TREAT={reindeer:'🍬',squirrel:'🌰',crow:'🌰',cat:'🐟',dragon:'🥩',cerb:'🍖',fox:'🍗',tiger:'🥩',turtle:'🥬',horse:'🥕',phoenix:'🍒',frog:'🪰',raccoon:'🍇',dodo:'🍓',trex:'🥩',bison:'🌾'},FEED=30;
+const TREAT={reindeer:'🍬',squirrel:'🌰',crow:'🪱',cat:'🐟',dragon:'🥓',cerb:'🍖',fox:'🍗',tiger:'🥩',turtle:'🥬',horse:'🥕',phoenix:'🍒',frog:'🪰',raccoon:'🍇',dodo:'🍓',trex:'🦴',bison:'🌾'},FEED=30;
 const inRun=k=>typeof G!='undefined'&&G&&!G.gal&&G.state=='play'&&shopS().eq.pet==k;
 function addXp(k,n){const b=rec(k),l0=lvOf(b.xp);b.xp+=n;const l1=lvOf(b.xp);
  if(l1>l0){try{toast(PETS[k].e+' '+nameOf(k)+' reached level '+l1+' ('+TITLES[l1-1]+')! +'+(l1-1)+' gold per room')}catch(e){}
-  if(inRun(k))cheer(k,'lvl',nameOf(k)+' - LEVEL '+l1+'!',TITLES[l1-1]+'! '+pick(SAY[k]||['Yay!']))}
+  if(inRun(k))cheer(k,'lvl',nameOf(k)+' - LEVEL '+l1+'!',TITLES[l1-1]+'! '+pick(SAY[k]||['*happy noise*']))}
  return l1>l0}
 /* BUY FOOD (shop): costs 30 gold and adds one portion of that pet's own treat to its food stock. */
 function buyFood(k){if(!PETS[k])return'';const b=rec(k);
@@ -9693,8 +9721,8 @@ function onPick(ok){
  const s=G.ps=(G.ps||0)+1;G.pbest=Math.max(G.pbest||0,s);
  if(!has){refresh();return}
  const b=rec(k),up=addXp(k,(s>=5?2:1)*(b.fed>0?2:1));if(b.fed>0)b.fed--;
- if(!up&&MS(s))cheer(k,'cheer',nameOf(k)+': '+s+' IN A ROW!',pick(SAY[k]||['Yay!']));
- else if(!up&&b.fed==0&&b.xp>0&&Math.random()<.12)cheer(k,'sad',nameOf(k),'*stomach growls* Feed me! (F)');
+ if(!up&&MS(s))cheer(k,'cheer',nameOf(k),pick(SAY[k]||['*happy noise*']));
+ else if(!up&&b.fed==0&&b.xp>0&&Math.random()<.12)cheer(k,'sad',nameOf(k),'*stomach growls*');
  save();refresh()}
 (function(){const st=document.createElement('style');st.textContent='@keyframes pbpop{0%{opacity:0;transform:translateY(8px) scale(.6)}25%{opacity:1;transform:translateY(-4px) scale(1.25)}100%{opacity:0;transform:translateY(-22px) scale(1)}}.pbpop{display:inline-block;margin-left:6px;color:#f9a8d4;font-weight:bold;animation:pbpop 1.5s ease-out forwards;pointer-events:none}';document.head.appendChild(st)})();
 const _lp=logPick;logPick=function(lab,ok){try{onPick(!!ok)}catch(e){}return _lp.apply(this,arguments)};
@@ -10118,23 +10146,24 @@ setInterval(sync,400);
 addEventListener('keydown',e=>{if(e.code!='KeyQ'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName))return;try{useAbility()}catch(_){}});
 
 /* ---------------- ACHIEVEMENTS ---------------- */
-const PAL={reindeer:['#f3d9b5','#a9743f','#3b2412'],squirrel:['#ffffff','#9ec7ff','#1d3a6b'],crow:['#d8c8ff','#7c5cd6','#241a4a'],cat:['#efe6d6','#b09a7c','#3a2f22'],dragon:['#c3fff2','#2aa6c9','#0b3a5c'],cerb:['#ffd2b8','#e0501a','#5a1204'],fox:['#fff0c0','#f2a21e','#7a3d05'],tiger:['#f8fbff','#9fb8d4','#34465c'],turtle:['#d8ffc8','#4fb86a','#14502c'],horse:['#ffd0a0','#e8480f','#3a0a02'],phoenix:['#fff4b0','#ff8a1f','#8a1a05'],frog:['#c8f0ff','#2f7fd8','#10305e'],raccoon:['#f6e6c0','#c9a35a','#5a4012'],dodo:['#fff6c0','#e8c030','#6a4c06'],trex:['#d6f2a8','#7aa82a','#2e4a0c'],bison:['#ffffff','#d9d2c4','#6b5a46']};
+const PAL={reindeer:['#b8deff','#0d87f2','#042e52'],squirrel:['#d9ffb8','#5ca51d','#294a0d'],crow:['#b8f5ff','#1d93a5','#0d424a'],cat:['#efe6d6','#b09a7c','#3a2f22'],dragon:['#b8ffe7','#47f5bb','#045238'],cerb:['#ffbcb8','#cf746e','#411916'],fox:['#ffb8d4','#f20d69','#520424'],tiger:['#ffffb8','#a5a51d','#4a4a0d'],turtle:['#d4b8ff','#573091','#271641'],horse:['#bcb8ff','#5347f5','#0a0452'],phoenix:['#b8ffd4','#0df269','#045224'],frog:['#e2b8ff','#960df2','#330452'],raccoon:['#ffb8d9','#cf6e9b','#41162a'],dodo:['#b8ffb8','#0ab80a','#045204'],trex:['#ffe2b8','#e2ac5a','#4a310d'],bison:['#ffffff','#d9d2c4','#6b5a46']};
 const TITLE={reindeer:'Herd Doctor',squirrel:'Frost Whisperer',crow:'Nevermore',cat:'Purrfect Partner',dragon:'Dragonrider',cerb:'Hellhound Handler',fox:"Kitsune's Companion",tiger:'Tiger Tamer',turtle:'Shell Rider',horse:'Hellfire Rider',phoenix:'Ashes to Skies',frog:'Silent Leap',raccoon:'Dune Rider',dodo:'Not Extinct Yet',trex:'Apex Rider',bison:'Sky Nomad'};
 const NEEDR=10;
+const PEMO={reindeer:'🦌',squirrel:'🐿️',crow:'🐦‍⬛',cat:'🐈‍⬛',dragon:'🐉',cerb:'🐕',fox:'🦊',tiger:'🐅',turtle:'🐢',horse:'🐴',phoenix:'🦅',frog:'🐸',raccoon:'🦝',dodo:'🦤',trex:'🦖',bison:'🦬'};
 function myBadges(){const s=ST(),h=shopS(),pr=s.pr,B=[];
  ALL.forEach(k=>{const mt=isMount(k),n=pr[k]||0,nm=petName(k);
-  B.push({id:'pa_'+k,pal:PAL[k],name:TITLE[k],glyph:mt?'shoe':'paw',desc:mt?'Ride the '+nm+' through '+NEEDR+' rooms.':'Clear '+NEEDR+' rooms with the '+nm+' at your side.',cur:Math.min(n,NEEDR),tot:NEEDR,done:n>=NEEDR,unit:mt?'rooms ridden':'rooms cleared'})});
+  B.push({id:'pa_'+k,pal:PAL[k],name:TITLE[k],glyph:PEMO[k]||'🐾',desc:mt?'Ride the '+nm+' through '+NEEDR+' rooms.':'Clear '+NEEDR+' rooms with the '+nm+' at your side.',cur:Math.min(n,NEEDR),tot:NEEDR,done:n>=NEEDR,unit:mt?'rooms ridden':'rooms cleared'})});
  const ridden=MOUNTS.filter(k=>(pr[k]||0)>=1).length,ownM=MOUNTS.filter(k=>h.own['pet'+k]).length,ownA=ALL.filter(k=>h.own['pet'+k]).length,used=ALL.filter(k=>s.ab[k]).length,best=(S.dly&&S.dly.b)||0;
- B.push({id:'saddle',pal:['#ffe2b0','#d9822b','#5c2e08'],name:'Saddle Up',glyph:'shoe',desc:'Ride a mount through your very first room.',cur:Math.min(1,s.rd),tot:1,done:s.rd>=1,unit:'room ridden'});
- B.push({id:'cav',pal:['#ffd8d0','#e0584a','#5c1410'],name:'Cavalry',glyph:'shoe',desc:'Ride every one of the '+MOUNTS.length+' mounts through at least one room.',cur:ridden,tot:MOUNTS.length,done:ridden>=MOUNTS.length,unit:'mounts ridden'});
- B.push({id:'long',pal:['#fff2a8','#f2b52b','#8a5800'],name:'Long Ride',glyph:'shoe',desc:'Ride through 50 rooms in total, on any mounts.',cur:Math.min(50,s.rd),tot:50,done:s.rd>=50,unit:'rooms ridden'});
- B.push({id:'stab',pal:['#c5ffd6','#22c765','#0a5a2c'],name:'Stable Master',glyph:'shoe',desc:'Own all '+MOUNTS.length+' mounts.',cur:ownM,tot:MOUNTS.length,done:ownM>=MOUNTS.length,unit:'mounts owned'});
- B.push({id:'mena',pal:['#f6d2ff','#b25cf2','#511a8a'],name:'Menagerie',glyph:'paw',desc:'Own every one of the '+ALL.length+' animals.',cur:ownA,tot:ALL.length,done:ownA>=ALL.length,unit:'animals owned'});
- B.push({id:'pow',pal:['#e9d5ff','#a78bfa','#3b1f7a'],name:'Awakened',glyph:'star',desc:'Use a pet ability for the first time.',cur:Math.min(1,used),tot:1,done:used>=1,unit:'ability used'});
- B.push({id:'arse',pal:['#fff3b0','#f5b82e','#7a4a08'],name:'Beastmaster',glyph:'star',desc:'Use the special ability of every one of the '+ALL.length+' animals.',cur:used,tot:ALL.length,done:used>=ALL.length,unit:'abilities used'});
- B.push({id:'s3',pal:['#ffd8c0','#ff8a4a','#6a2a10'],name:'Habit Forming',glyph:'flame',desc:'Reach a 3-day daily streak.',cur:Math.min(3,best),tot:3,done:best>=3,unit:'day streak'});
- B.push({id:'s7',pal:['#ffe3a0','#f59e0b','#7a3d05'],name:'Devoted',glyph:'flame',desc:'Reach a 7-day daily streak.',cur:Math.min(7,best),tot:7,done:best>=7,unit:'day streak'});
- B.push({id:'s30',pal:['#fff4b8','#4fd8ff','#c28a10'],name:'Unbreakable',glyph:'flame',desc:'Reach a 30-day daily streak.',cur:Math.min(30,best),tot:30,done:best>=30,unit:'day streak'});
+ B.push({id:'saddle',pal:['#ffb8c6','#913044','#41161e'],name:'Saddle Up',glyph:'🏇',desc:'Ride a mount through your very first room.',cur:Math.min(1,s.rd),tot:1,done:s.rd>=1,unit:'room ridden'});
+ B.push({id:'cav',pal:['#b8ffb8','#0df20d','#045204'],name:'Cavalry',glyph:'🪖',desc:'Ride every one of the '+MOUNTS.length+' mounts through at least one room.',cur:ridden,tot:MOUNTS.length,done:ridden>=MOUNTS.length,unit:'mounts ridden'});
+ B.push({id:'long',pal:['#e7ffb8','#aecf6e','#334116'],name:'Long Ride',glyph:'🛤️',desc:'Ride through 50 rooms in total, on any mounts.',cur:Math.min(50,s.rd),tot:50,done:s.rd>=50,unit:'rooms ridden'});
+ B.push({id:'stab',pal:['#ffb8f1','#91307e','#411638'],name:'Stable Master',glyph:'🏰',desc:'Own all '+MOUNTS.length+' mounts.',cur:ownM,tot:MOUNTS.length,done:ownM>=MOUNTS.length,unit:'mounts owned'});
+ B.push({id:'mena',pal:['#b8b8ff','#1d1da5','#0d0d4a'],name:'Menagerie',glyph:'🦁',desc:'Own every one of the '+ALL.length+' animals.',cur:ownA,tot:ALL.length,done:ownA>=ALL.length,unit:'animals owned'});
+ B.push({id:'pow',pal:['#e9d5ff','#a78bfa','#3b1f7a'],name:'Awakened',glyph:'🪄',desc:'Use a pet ability for the first time.',cur:Math.min(1,used),tot:1,done:used>=1,unit:'ability used'});
+ B.push({id:'arse',pal:['#b8ffd9','#30915e','#16412a'],name:'Beastmaster',glyph:'🐺',desc:'Use the special ability of every one of the '+ALL.length+' animals.',cur:used,tot:ALL.length,done:used>=ALL.length,unit:'abilities used'});
+ B.push({id:'s3',pal:['#fffab8','#f2e30d','#524d04'],name:'Habit Forming',glyph:'🌱',desc:'Reach a 3-day daily streak.',cur:Math.min(3,best),tot:3,done:best>=3,unit:'day streak'});
+ B.push({id:'s7',pal:['#fab8ff','#e30df2','#4d0452'],name:'Devoted',glyph:'🌿',desc:'Reach a 7-day daily streak.',cur:Math.min(7,best),tot:7,done:best>=7,unit:'day streak'});
+ B.push({id:'s30',pal:['#fff4b8','#4fd8ff','#c28a10'],name:'Unbreakable',glyph:'🌳',desc:'Reach a 30-day daily streak.',cur:Math.min(30,best),tot:30,done:best>=30,unit:'day streak'});
  return B}
 const _bdAb=badgeData;badgeData=function(){return _bdAb.apply(this,arguments).concat(myBadges())};
 // toast each of the new achievements once, the moment it is earned (achievements you already had are marked silently on first load)
@@ -10143,8 +10172,9 @@ function bump(fn){try{if(fn)fn()}catch(e){}
  save()}
 {const s=ST();if(!s.ak){s.ak={};myBadges().forEach(b=>{if(b.done)s.ak[b.id]=1});save()}}
 // let the profile (account-v14.js) see the animal / mount / streak achievements, so they show as tiny chips too
-window.myAchList=function(){try{const E={saddle:'🐴',cav:'🏇',long:'🛤️',stab:'🐎',mena:'🦁',pow:'✨',arse:'🌟',s3:'🔥',s7:'🔥',s30:'🔥'};
- return myBadges().map(b=>({id:b.id,name:b.name,done:!!b.done,e:b.id.startsWith('pa_')?((PETS[b.id.slice(3)].n.match(/^\S+/)||['🐾'])[0]):(E[b.id]||'🏅')}))}catch(e){return[]}};
+window.myAchList=function(){try{const E={saddle:'🏇',cav:'🪖',long:'🛤️',stab:'🏰',mena:'🦁',pow:'🪄',arse:'🐺',s3:'🌱',s7:'🌿',s30:'🌳'};
+ const L=myBadges().map(b=>({id:b.id,name:b.name,done:!!b.done,e:b.id.startsWith('pa_')?(PEMO[b.id.slice(3)]||'🐾'):(E[b.id]||'🏅')}));
+ L.push({id:'secend',name:'Secret Ending',done:!!S.redeemEnd,e:'🌙'});return L}catch(e){return[]}};
 {const m=q('#armory-shop');if(m)m.addEventListener('click',()=>{try{bump()}catch(e){}})}   // buying animals can finish a collecting achievement
 
 /* ---------------- DAILY STREAK + REWARDS ---------------- */
