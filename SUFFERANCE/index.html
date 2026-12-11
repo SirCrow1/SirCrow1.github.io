@@ -58,6 +58,8 @@
         #pporb{flex:none;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff,#ff7ad9 40%,#ff1493 100%);box-shadow:0 0 12px 4px rgba(255,20,147,.7)}
         #pptxt{transition:opacity .35s;font-size:clamp(17px,2.3vw,22px);line-height:1.4;font-weight:500;color:#f3e8ff;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 10px rgba(217,70,239,.25)}
         #pp{padding-top:10px!important;padding-bottom:10px!important}
+        #pp{background:linear-gradient(90deg,rgba(136,19,55,.92),rgba(190,24,93,.85))!important;border-color:rgba(251,113,133,.85)!important;box-shadow:0 0 14px rgba(244,63,94,.35)}
+        #pp #pptxt{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.45)}
         @media (max-width:640px){#pporb{width:22px;height:22px;box-shadow:0 0 8px 3px rgba(255,20,147,.7)}#pptxt{font-size:16px}}
         canvas,#run{touch-action:manipulation}
         html{-webkit-tap-highlight-color:transparent}
@@ -7362,7 +7364,7 @@ const bsx=k=>k%2?670:130,bsy=k=>245+(k>>1)*105;   // answer stones flank the bos
             let g=null,st='',ld=0,dmg=0,ox=150,oy=250,rd={},used=new Set(),T=[],lastRoom=-1,gate=0,won=0,pend=null,shown=0,dp={x:150,y:320},sayT=0,fi=1,phx=0,phy=0,pt0=performance.now(),str=0,skipG=0;
             const pick=a=>{let f=a.filter(x=>!used.has(x));if(!f.length){a.forEach(x=>used.delete(x));f=a}const v=rnd(f);used.add(v);return v};
             const DEM=/demon|let them|listen to them|laughing enough|in front of him|he can hear/i;let pz=0;   // pz: a puzzle (question) is on screen, so the princess never talks about the demons
-            const say=(t,ms)=>{if(pz&&DEM.test(t))t=grt();clearTimeout(sayT);pt.style.opacity=0;setTimeout(()=>{pt.textContent=t;pt.style.opacity=1},180);sayT=setTimeout(()=>{pt.style.opacity=.55},(ms||9000))};
+            const say=(t,ms)=>{if(pz&&DEM.test(t))t=grt();clearTimeout(sayT);pt.style.opacity=0;setTimeout(()=>{pt.textContent=t;pt.style.opacity=1},180);sayT=setTimeout(()=>{pt.style.opacity=.85},(ms||9000))};
             const tier=()=>{const n=g.rooms.length||1,p=g.i/n;return p<.34?0:p<.67?1:2};
             const dtier=n=>n<5?0:n<10?1:2;
             const later=(f,ms)=>T.push(setTimeout(f,ms));
